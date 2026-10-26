@@ -1,21 +1,28 @@
 package io.github.tardosakan.jobfinder.data
 
+import io.github.tardosakan.jobfinder.data.network.DecisionDto
+import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FeedApi
 import io.github.tardosakan.jobfinder.data.network.FeedDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 
 /**
- * A hand-written stand-in for the server: answers [feed] and [detail] (or throws [error])
- * and remembers the sorts and job ids asked for. All are `var`s, so a test can change the
- * answer between loads.
+ * A hand-written stand-in for the server: answers [feed] and [detail] (or throws [error]),
+ * saves decisions as [decisionId] (or throws [saveError]), and remembers what it was asked.
+ * All are `var`s, so a test can change the answer between calls. [saveError] is apart from
+ * [error], so a save can fail while the feed still loads.
  */
 internal class FakeFeedApi(
     var feed: FeedDto? = null,
     var error: Exception? = null,
-    var detail: JobDetailDto? = null
+    var detail: JobDetailDto? = null,
+    var decisionId: Long = 1,
+    var saveError: Exception? = null
 ) : FeedApi {
     val sorts = mutableListOf<String>()
     val jobIds = mutableListOf<Long>()
+    val decided = mutableListOf<DecisionInDto>()
+    val undone = mutableListOf<Long>()
 
     override suspend fun feed(sort: String): FeedDto {
         sorts += sort
@@ -27,5 +34,16 @@ internal class FakeFeedApi(
         jobIds += id
         error?.let { throw it }
         return checkNotNull(detail)
+    }
+
+    override suspend fun decide(body: DecisionInDto): DecisionDto {
+        decided += body
+        saveError?.let { throw it }
+        return DecisionDto(decisionId)
+    }
+
+    override suspend fun undo(decisionId: Long) {
+        undone += decisionId
+        saveError?.let { throw it }
     }
 }

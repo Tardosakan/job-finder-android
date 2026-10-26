@@ -1,10 +1,15 @@
 package io.github.tardosakan.jobfinder.data.network
 
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
@@ -108,6 +113,32 @@ class FeedApiTest {
             ),
             job
         )
+    }
+
+    @Test
+    fun decideSendsJson() = runTest {
+        answer("""{"decision_id": 7}""")
+        val answer = api.decide(DecisionInDto(postingId = 42, swipe = "like"))
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/decisions", request.target)
+        assertTrue(request.headers["Content-Type"].orEmpty().startsWith("application/json"))
+        val sent = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
+        assertEquals(42L, sent["posting_id"]!!.jsonPrimitive.long)
+        assertEquals("like", sent["swipe"]!!.jsonPrimitive.content)
+        assertEquals(DecisionDto(decisionId = 7), answer)
+    }
+
+    @Test
+    fun undoSendsJsonWithNoBody() = runTest {
+        // The server refuses a POST that isn't JSON (415), also one with no body.
+        answer("""{"undone": 7}""")
+        api.undo(7)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/decisions/7/undo", request.target)
+        assertTrue(request.headers["Content-Type"].orEmpty().startsWith("application/json"))
+        assertEquals(0L, request.bodySize)
     }
 
     private companion object {

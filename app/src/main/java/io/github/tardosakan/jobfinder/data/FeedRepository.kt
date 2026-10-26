@@ -1,5 +1,6 @@
 package io.github.tardosakan.jobfinder.data
 
+import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FeedApi
 import io.github.tardosakan.jobfinder.data.network.FeedRowDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
@@ -9,6 +10,7 @@ import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
 import io.github.tardosakan.jobfinder.model.Reason
 import io.github.tardosakan.jobfinder.model.Requirement
+import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
 
 /**
@@ -21,6 +23,19 @@ class FeedRepository(private val api: FeedApi) {
 
     /** One job in full; a 404 `HttpException` when it is no longer in the feed. */
     suspend fun job(id: Long): JobDetail = api.job(id).toJobDetail()
+
+    /** Saves the decision on job [id]; returns the decision's id (for [undo]). */
+    suspend fun decide(id: Long, swipe: Swipe): Long {
+        val wire =
+            when (swipe) {
+                Swipe.LIKE -> "like"
+                Swipe.PASS -> "pass"
+            }
+        return api.decide(DecisionInDto(id, wire)).decisionId
+    }
+
+    /** Undoes decision [decisionId]; a 409 `HttpException` when it isn't the latest one. */
+    suspend fun undo(decisionId: Long) = api.undo(decisionId)
 }
 
 /** The network row as the app's own [Job]: the one place the two shapes meet. */

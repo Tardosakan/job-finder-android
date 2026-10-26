@@ -5,7 +5,10 @@ import okhttp3.MediaType.Companion.toMediaType
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.create
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Headers
+import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -31,6 +34,29 @@ interface FeedApi {
      */
     @GET("api/jobs/{id}")
     suspend fun job(@Path("id") id: Long): JobDetailDto
+
+    /**
+     * Saves a decision; the answer holds its id, for Undo.
+     *
+     * @throws retrofit2.HttpException 404 when the job is gone, 409 when the server refuses
+     *   it (already decided, today's run still reading it).
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @POST("api/decisions")
+    suspend fun decide(@Body body: DecisionInDto): DecisionDto
+
+    /**
+     * Undoes decision [decisionId]; the answer's body isn't needed.
+     *
+     * With no body Retrofit would send no Content-Type, and the server refuses a POST that
+     * isn't JSON (415): hence the header.
+     *
+     * @throws retrofit2.HttpException 409 when it isn't the latest decision.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @Headers("Content-Type: application/json")
+    @POST("api/decisions/{id}/undo")
+    suspend fun undo(@Path("id") decisionId: Long)
 }
 
 // The server may add fields the app doesn't know yet; they must not break it.

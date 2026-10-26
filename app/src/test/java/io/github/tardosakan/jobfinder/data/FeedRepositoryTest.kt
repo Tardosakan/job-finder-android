@@ -1,5 +1,6 @@
 package io.github.tardosakan.jobfinder.data
 
+import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FactDto
 import io.github.tardosakan.jobfinder.data.network.FeedDto
 import io.github.tardosakan.jobfinder.data.network.FeedRowDto
@@ -11,6 +12,7 @@ import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
 import io.github.tardosakan.jobfinder.model.Reason
 import io.github.tardosakan.jobfinder.model.Requirement
+import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
@@ -124,6 +126,39 @@ class FeedRepositoryTest {
         val down = FakeFeedApi(error = IOException("no route to host"))
         try {
             FeedRepository(down).job(12)
+            fail("expected an IOException")
+        } catch (error: IOException) {
+            assertEquals("no route to host", error.message)
+        }
+    }
+
+    @Test
+    fun decideSendsTheSwipeAndReturnsTheDecisionsId() = runTest {
+        val api = FakeFeedApi(decisionId = 31)
+        assertEquals(31L, FeedRepository(api).decide(42, Swipe.PASS))
+        assertEquals(listOf(DecisionInDto(42, "pass")), api.decided)
+        FeedRepository(api).decide(43, Swipe.LIKE)
+        assertEquals("like", api.decided.last().swipe)
+    }
+
+    @Test
+    fun undoReachesTheServer() = runTest {
+        val api = FakeFeedApi()
+        FeedRepository(api).undo(31)
+        assertEquals(listOf(31L), api.undone)
+    }
+
+    @Test
+    fun saveErrorsReachTheCaller() = runTest {
+        val down = FakeFeedApi(saveError = IOException("no route to host"))
+        try {
+            FeedRepository(down).decide(42, Swipe.LIKE)
+            fail("expected an IOException")
+        } catch (error: IOException) {
+            assertEquals("no route to host", error.message)
+        }
+        try {
+            FeedRepository(down).undo(31)
             fail("expected an IOException")
         } catch (error: IOException) {
             assertEquals("no route to host", error.message)
