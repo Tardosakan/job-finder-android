@@ -1,0 +1,178 @@
+package io.github.tardosakan.jobfinder.ui.saved
+
+import io.github.tardosakan.jobfinder.MainDispatcherRule
+import io.github.tardosakan.jobfinder.data.FakeFeedApi
+import io.github.tardosakan.jobfinder.data.FeedRepository
+import io.github.tardosakan.jobfinder.data.network.AppliedDto
+import io.github.tardosakan.jobfinder.data.network.SavedDto
+import io.github.tardosakan.jobfinder.data.network.SavedRowDto
+import io.github.tardosakan.jobfinder.data.toSavedJob
+import io.github.tardosakan.jobfinder.model.Stage
+import io.github.tardosakan.jobfinder.ui.feed.Problem
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import retrofit2.HttpException
+import retrofit2.Response
+
+/** Saved: loading, refreshing, and Mark applied (not optimistic: the row waits for the server). */
+@OptIn(ExperimentalCoroutinesApi::class) // advanceUntilIdle: still marked experimental
+class SavedViewModelTest {
+    @get:Rule
+    val rule = MainDispatcherRule()
+
+    private fun row(id: Long) = SavedRowDto(
+        id,
+        id + 100,
+        "Job $id",
+        "Saved 21 Oct",
+        2,
+        "open",
+        null,
+        "https://example.com/$id"
+    )
+
+    private val rows = listOf(row(1), row(2), row(3))
+    private val a = rows[0].toSavedJob()
+    private val b = rows[1].toSavedJob()
+    private val c = rows[2].toSavedJob()
+    private val bApplied = b.copy(stage = Stage.APPLIED, applied = "Applied 26 Oct")
+    private val api = FakeFeedApi(saved = SavedDto(rows))
+    private val errors = mutableListOf<Exception>()
+
+    private fun TestScope.loaded(): SavedViewModel {
+        val viewModel = SavedViewModel(FeedRepository(api)) { errors += it }
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    private fun SavedViewModel.ready() = uiState.value as SavedUiState.Ready
+
+    private fun httpError(code: Int) =
+        HttpException(Response.error<AppliedDto>(code, "".toResponseBody()))
+
+    @Test
+    fun loadsOnStart() = runTest(rule.dispatcher) {
+        assertEquals(SavedUiState.Ready(listOf(a, b, c)), loaded().uiState.value)
+    }
+
+    @Test
+    fun noServerIsNoServer() = runTest(rule.dispatcher) {
+        val viewModel = SavedViewModel(null)
+        advanceUntilIdle()
+        assertEquals(SavedUiState.Error(Problem.NoServer), viewModel.uiState.value)
+    }
+
+    @Test
+    fun aFailedFirstLoadIsAnError() = runTest(rule.dispatcher) {
+        val failure = IOException("no route to host")
+        api.error = failure
+        assertEquals(SavedUiState.Error(Problem.LoadFailed), loaded().uiState.value)
+        assertEquals(listOf(failure), errors)
+    }
+
+    @Test
+    fun aFailedRefreshKeepsTheRows() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        api.error = IOException("no route to host")
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertEquals(
+            SavedUiState.Ready(listOf(a, b, c), refreshFailed = true),
+            viewModel.uiState.value
+        )
+    }
+
+    @Test
+    fun markShowsPendingThenApplied() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        viewModel.markApplied(2)
+        assertEquals(
+            SavedUiState.Ready(listOf(a, b, c), marking = setOf(2L)),
+            viewModel.uiState.value
+        )
+        advanceUntilIdle()
+        assertEquals(SavedUiState.Ready(listOf(a, bApplied, c)), viewModel.uiState.value)
+        assertEquals(listOf(2L), api.marked)
+    }
+
+    @Test
+    fun aSecondTapWhileMarkingSendsNothing() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        val gate = CompletableDeferred<Unit>()
+        api.markGate = gate
+        viewModel.markApplied(2)
+        advanceUntilIdle()
+        viewModel.markApplied(2)
+        advanceUntilIdle()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf(2L), api.marked)
+        assertEquals(listOf(a, bApplied, c), viewModel.ready().jobs)
+    }
+
+    @Test
+    fun notSavedRemovesTheRow() = runTest(rule.dispatcher) {
+        for (code in listOf(404, 409)) {
+            val viewModel = loaded()
+            api.markError = httpError(code)
+            viewModel.markApplied(2)
+            advanceUntilIdle()
+            assertEquals(
+                "HTTP $code",
+                SavedUiState.Ready(listOf(a, c), notice = SavedNotice.NotSaved),
+                viewModel.uiState.value
+            )
+        }
+        assertEquals(emptyList<Exception>(), errors)
+    }
+
+    @Test
+    fun aFailedMarkLeavesTheRow() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        val failure = IOException("no route to host")
+        api.markError = failure
+        viewModel.markApplied(2)
+        advanceUntilIdle()
+        assertEquals(
+            SavedUiState.Ready(listOf(a, b, c), notice = SavedNotice.MarkFailed),
+            viewModel.uiState.value
+        )
+        assertEquals(listOf(failure), errors)
+    }
+
+    @Test
+    fun aRefreshDuringTheMarkKeepsIt() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        val gate = CompletableDeferred<Unit>()
+        api.markGate = gate
+        viewModel.markApplied(2)
+        advanceUntilIdle()
+        api.saved = SavedDto(listOf(row(2), row(3)))
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertEquals(setOf(2L), viewModel.ready().marking)
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(SavedUiState.Ready(listOf(bApplied, c)), viewModel.uiState.value)
+    }
+
+    @Test
+    fun noticeShownClearsOnlyThatNotice() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        api.markError = IOException("no route to host")
+        viewModel.markApplied(2)
+        advanceUntilIdle()
+        viewModel.noticeShown(SavedNotice.NotSaved)
+        assertEquals(SavedNotice.MarkFailed, viewModel.ready().notice)
+        viewModel.noticeShown(SavedNotice.MarkFailed)
+        assertEquals(null, viewModel.ready().notice)
+    }
+}

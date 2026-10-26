@@ -1,0 +1,147 @@
+package io.github.tardosakan.jobfinder.ui.saved
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import io.github.tardosakan.jobfinder.data.FeedRepository
+import io.github.tardosakan.jobfinder.ui.feed.Problem
+import java.io.IOException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
+
+/**
+ * Loads the Saved list and holds what the screen shows ([uiState]); the same shape as
+ * `FeedViewModel`. One is made per visit to the Saved tab, so each visit loads afresh (a
+ * job just liked in the Feed is there).
+ *
+ * Mark applied is not optimistic, unlike the Feed's decisions: the row's button waits
+ * ([SavedUiState.Ready.marking]) and the row changes when the server answers with the date.
+ *
+ * @param repository `null`: no usable server address; the state stays [Problem.NoServer].
+ * @param logError told about each failure that is a fault (the app writes it to Logcat).
+ */
+class SavedViewModel(
+    private val repository: FeedRepository?,
+    private val logError: (Exception) -> Unit = {}
+) : ViewModel() {
+    private val state =
+        MutableStateFlow<SavedUiState>(
+            if (repository == null) SavedUiState.Error(Problem.NoServer) else SavedUiState.Loading
+        )
+    val uiState: StateFlow<SavedUiState> = state.asStateFlow()
+
+    private var loading: Job? = null
+
+    init {
+        refresh()
+    }
+
+    /** Loads the list again (pull to refresh); does nothing while a load runs or with no server. */
+    fun refresh() {
+        if (repository == null || loading?.isActive == true) return
+        state.update {
+            if (it is SavedUiState.Ready) {
+                it.copy(refreshing = true, refreshFailed = false)
+            } else {
+                SavedUiState.Loading
+            }
+        }
+        loading = viewModelScope.launch {
+            try {
+                val jobs = repository.saved()
+                // A mark still running and a notice not shown yet both stay.
+                state.update {
+                    val ready = it as? SavedUiState.Ready
+                    SavedUiState.Ready(
+                        jobs,
+                        marking = ready?.marking.orEmpty(),
+                        notice = ready?.notice
+                    )
+                }
+            } catch (e: IOException) {
+                loadFailed(e)
+            } catch (e: HttpException) {
+                loadFailed(e)
+            } catch (e: SerializationException) {
+                loadFailed(e)
+            }
+        }
+    }
+
+    private fun loadFailed(e: Exception) {
+        logError(e)
+        state.update {
+            if (it is SavedUiState.Ready) {
+                it.copy(refreshing = false, refreshFailed = true)
+            } else {
+                SavedUiState.Error(Problem.LoadFailed)
+            }
+        }
+    }
+
+    /**
+     * Marks the job of decision [decisionId] applied. Its button waits meanwhile; a second
+     * tap then does nothing. A 404 or 409 means it is no longer saved: the row goes.
+     */
+    fun markApplied(decisionId: Long) {
+        val ready = state.value as? SavedUiState.Ready ?: return
+        if (repository == null || decisionId in ready.marking) return
+        editReady { it.copy(marking = it.marking + decisionId) }
+        viewModelScope.launch {
+            try {
+                val applied = repository.markApplied(decisionId)
+                // By id, on whatever list is there now: a refresh may have changed it.
+                editReady { it.copy(jobs = it.jobs.markedApplied(decisionId, applied)) }
+            } catch (e: IOException) {
+                markFailed(e)
+            } catch (e: HttpException) {
+                if (e.code() == 404 || e.code() == 409) {
+                    editReady {
+                        it.copy(
+                            jobs = it.jobs.filterNot { job -> job.decisionId == decisionId },
+                            notice = SavedNotice.NotSaved
+                        )
+                    }
+                } else {
+                    markFailed(e)
+                }
+            } catch (e: SerializationException) {
+                markFailed(e)
+            } finally {
+                editReady { it.copy(marking = it.marking - decisionId) }
+            }
+        }
+    }
+
+    private fun markFailed(e: Exception) {
+        logError(e)
+        editReady { it.copy(notice = SavedNotice.MarkFailed) }
+    }
+
+    /** The screen showed [notice]; it goes, unless a newer one came meanwhile. */
+    fun noticeShown(notice: SavedNotice) {
+        editReady { if (it.notice == notice) it.copy(notice = null) else it }
+    }
+
+    /** Changes the state only while it is Ready (the only state with rows to mark). */
+    private fun editReady(change: (SavedUiState.Ready) -> SavedUiState.Ready) {
+        state.update { if (it is SavedUiState.Ready) change(it) else it }
+    }
+
+    companion object {
+        /** Tells Android how to build a [SavedViewModel] (it has constructor arguments). */
+        fun factory(
+            repository: FeedRepository?,
+            logError: (Exception) -> Unit
+        ): ViewModelProvider.Factory =
+            viewModelFactory { initializer { SavedViewModel(repository, logError) } }
+    }
+}
