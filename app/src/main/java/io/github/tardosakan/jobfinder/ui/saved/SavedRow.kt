@@ -3,6 +3,7 @@ package io.github.tardosakan.jobfinder.ui.saved
 import android.content.res.Configuration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,8 +27,10 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
  * One row of the Saved list: the score swiped on, the title, the meta line, then where the
- * job stands. A tap anywhere but the button: [onOpen]. The "Mark applied" button (only for an
- * open job) calls [onMarkApplied]; while [marking], it waits, disabled.
+ * job stands. A tap on the score, title or meta: [onOpen]. The stage line is outside that
+ * tap area: a tap on a waiting (disabled) button, or on the "Applied" text it turned into,
+ * must not open the ad. The "Mark applied" button (only for an open job) calls
+ * [onMarkApplied]; while [marking], it waits, disabled.
  */
 @Composable
 fun SavedRow(
@@ -37,46 +40,57 @@ fun SavedRow(
     onMarkApplied: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpen)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        ScoreText(job.score)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = job.title, style = MaterialTheme.typography.titleSmall)
-            if (job.meta.isNotEmpty()) {
-                Text(
-                    text = job.meta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            when (job.stage) {
-                Stage.APPLIED -> Text(
-                    text = job.applied.orEmpty(),
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-
-                Stage.CLOSED -> Text(
-                    text = stringResource(R.string.saved_closed),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-
-                // No side padding: the button's text lines up with the title above it.
-                Stage.OPEN -> TextButton(
-                    onClick = onMarkApplied,
-                    enabled = !marking,
-                    contentPadding = PaddingValues(horizontal = 0.dp)
-                ) {
-                    Text(stringResource(R.string.saved_mark_applied))
+    Column(modifier = modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onOpen)
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            ScoreText(job.score)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(text = job.title, style = MaterialTheme.typography.titleSmall)
+                if (job.meta.isNotEmpty()) {
+                    Text(
+                        text = job.meta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
+        }
+        // Under the title: the row's side padding, the score's width, the gap beside it.
+        Box(Modifier.padding(start = 16.dp + 48.dp + 16.dp, top = 4.dp, end = 16.dp)) {
+            StageLine(job, marking, onMarkApplied)
+        }
+    }
+}
+
+/** Where [job] stands: its "Applied" text, "Ad closed", or the "Mark applied" button. */
+@Composable
+private fun StageLine(job: SavedJob, marking: Boolean, onMarkApplied: () -> Unit) {
+    when (job.stage) {
+        Stage.APPLIED -> Text(
+            text = job.applied.orEmpty(),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.bodyMedium
+        )
+
+        Stage.CLOSED -> Text(
+            text = stringResource(R.string.saved_closed),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium
+        )
+
+        // No side padding: the button's text lines up with the title above it.
+        Stage.OPEN -> TextButton(
+            onClick = onMarkApplied,
+            enabled = !marking,
+            contentPadding = PaddingValues(horizontal = 0.dp)
+        ) {
+            Text(stringResource(R.string.saved_mark_applied))
         }
     }
 }
