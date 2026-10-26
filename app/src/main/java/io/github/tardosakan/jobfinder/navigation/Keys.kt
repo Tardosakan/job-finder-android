@@ -10,6 +10,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object FeedKey : NavKey
 
+/** The Saved tab: always right on top of the Feed, so Back goes to the Feed. */
+@Serializable
+data object SavedKey : NavKey
+
 /** One job's detail. Only the [id] travels: the detail loads its own job. */
 @Serializable
 data class JobKey(val id: Long) : NavKey
@@ -30,3 +34,16 @@ fun MutableList<NavKey>.closeJob(key: JobKey): Boolean {
     removeAt(lastIndex)
     return true
 }
+
+/**
+ * Shows the tab [tab]: everything above the Feed goes, then [tab] goes on top (unless it is
+ * the Feed). So the stack is `[Feed]` or `[Feed, Saved]`, and Back from Saved reaches the
+ * Feed in one tap, as Android expects of tabs.
+ */
+fun MutableList<NavKey>.openTab(tab: NavKey) {
+    while (size > 1) removeAt(lastIndex)
+    if (tab != FeedKey) add(tab)
+}
+
+/** The tab on screen, or `null` when the top is no tab (a job's detail has no tab bar). */
+fun List<NavKey>.currentTab(): NavKey? = lastOrNull()?.takeIf { it == FeedKey || it == SavedKey }

@@ -1,0 +1,210 @@
+package io.github.tardosakan.jobfinder.ui.saved
+
+import android.content.res.Configuration
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import io.github.tardosakan.jobfinder.R
+import io.github.tardosakan.jobfinder.ui.feed.Problem
+import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
+
+/**
+ * The Saved list for one [state]: a header with the count, a message line when there is
+ * one, then one [SavedRow] per job (or the empty block). Pull down to call [onRefresh]; a
+ * row tap gives its ad's address to [onOpen]; its "Mark applied" gives the decision id to
+ * [onMarkApplied]. The state's notice shows as a snackbar; [onNoticeShown] hears when it went.
+ *
+ * @param contentPadding space the list's content keeps free (the system bars, the tab bar).
+ */
+@OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox
+@Composable
+fun SavedScreen(
+    state: SavedUiState,
+    onRefresh: () -> Unit,
+    onOpen: (String) -> Unit,
+    onMarkApplied: (Long) -> Unit,
+    onNoticeShown: (SavedNotice) -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues()
+) {
+    val ready = state as? SavedUiState.Ready
+    val jobs = ready?.jobs.orEmpty()
+    val spinning = state is SavedUiState.Loading || ready?.refreshing == true
+    val message = savedMessageRes(state)
+    val pull = rememberPullToRefreshState()
+    val snackbar = remember { SnackbarHostState() }
+    val notice = ready?.notice
+    // Looked up here: stringResource only works while drawing, not inside the effect.
+    val noticeText = notice?.let { stringResource(savedNoticeRes(it)) }
+    LaunchedEffect(notice) {
+        if (notice == null || noticeText == null) return@LaunchedEffect
+        snackbar.showSnackbar(noticeText)
+        onNoticeShown(notice)
+    }
+    PullToRefreshBox(
+        isRefreshing = spinning,
+        onRefresh = onRefresh,
+        modifier = modifier,
+        state = pull,
+        indicator = {
+            PullToRefreshDefaults.Indicator(
+                state = pull,
+                isRefreshing = spinning,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = contentPadding.calculateTopPadding())
+            )
+        }
+    ) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+            item {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(R.string.saved_title),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    if (jobs.isNotEmpty()) {
+                        Text(
+                            text = pluralStringResource(
+                                R.plurals.saved_count,
+                                jobs.size,
+                                jobs.size
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            if (message != null) {
+                item {
+                    Text(
+                        text = stringResource(message),
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (ready != null && jobs.isEmpty()) {
+                item { EmptySaved() }
+            }
+            items(jobs, key = { it.decisionId }) { job ->
+                SavedRow(
+                    job,
+                    marking = job.decisionId in ready?.marking.orEmpty(),
+                    onOpen = { onOpen(job.url) },
+                    onMarkApplied = { onMarkApplied(job.decisionId) }
+                )
+                HorizontalDivider()
+            }
+        }
+        SnackbarHost(
+            hostState = snackbar,
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = contentPadding.calculateBottomPadding())
+        )
+    }
+}
+
+/** No saved job yet: what Saved is for. */
+@Composable
+private fun EmptySaved() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.saved_empty_title),
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(
+            text = stringResource(R.string.saved_empty),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/** The line under the header for [state]; `null` with jobs, or when the empty block shows. */
+@StringRes
+fun savedMessageRes(state: SavedUiState): Int? = when (state) {
+    SavedUiState.Loading -> R.string.saved_loading
+
+    is SavedUiState.Error -> when (state.problem) {
+        Problem.NoServer -> R.string.feed_no_server
+        Problem.LoadFailed -> R.string.feed_error
+    }
+
+    is SavedUiState.Ready -> if (state.refreshFailed) R.string.feed_refresh_error else null
+}
+
+/** The snackbar's text for [notice]. */
+@StringRes
+fun savedNoticeRes(notice: SavedNotice): Int = when (notice) {
+    SavedNotice.NotSaved -> R.string.notice_not_saved
+    SavedNotice.MarkFailed -> R.string.notice_save_failed
+}
+
+@Composable
+private fun PreviewSaved(state: SavedUiState) {
+    JobFinderTheme {
+        Surface {
+            SavedScreen(state, onRefresh = {}, onOpen = {}, onMarkApplied = {}, onNoticeShown = {})
+        }
+    }
+}
+
+@Preview(name = "Saved", showSystemUi = true)
+@Composable
+private fun SavedScreenPreview() {
+    PreviewSaved(SavedUiState.Ready(sampleSaved))
+}
+
+@Preview(name = "Dark", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SavedScreenDarkPreview() {
+    PreviewSaved(SavedUiState.Ready(sampleSaved))
+}
+
+@Preview(name = "Empty", showSystemUi = true)
+@Composable
+private fun SavedScreenEmptyPreview() {
+    PreviewSaved(SavedUiState.Ready(emptyList()))
+}
+
+@Preview(name = "Big font", fontScale = 2f)
+@Composable
+private fun SavedScreenBigFontPreview() {
+    PreviewSaved(SavedUiState.Ready(sampleSaved))
+}

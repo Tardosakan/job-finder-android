@@ -7,15 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.data.sampleJobs
@@ -35,13 +32,7 @@ fun JobRow(job: Job, onClick: () -> Unit, modifier: Modifier = Modifier) {
         // Top, so a title that wraps onto more lines doesn't move the score down.
         verticalAlignment = Alignment.Top
     ) {
-        Text(
-            text = signed(job.score),
-            modifier = Modifier.width(48.dp),
-            color = scoreColor(signOf(job.score)),
-            textAlign = TextAlign.End,
-            style = MaterialTheme.typography.titleMedium
-        )
+        ScoreText(job.score)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // No maxLines: titles wrap, never cut off.
             Text(text = job.title, style = MaterialTheme.typography.titleSmall)
@@ -57,14 +48,6 @@ fun JobRow(job: Job, onClick: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
     }
-}
-
-/** The template's theme colours until step 10 brings the design system's. */
-@Composable
-internal fun scoreColor(sign: ScoreSign): Color = when (sign) {
-    ScoreSign.UP -> MaterialTheme.colorScheme.primary
-    ScoreSign.ZERO -> MaterialTheme.colorScheme.onSurfaceVariant
-    ScoreSign.DOWN -> MaterialTheme.colorScheme.tertiary
 }
 
 // Previews: Android Studio draws these in the Split / Design view; the app never calls them.

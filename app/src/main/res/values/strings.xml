@@ -27,4 +27,17 @@
     <string name="notice_save_failed">Couldn\'t save. Is Tailscale on?</string>
     <string name="notice_undo_refused">Only the last decision can be undone.</string>
     <string name="notice_undo_failed">Couldn\'t undo. Is Tailscale on?</string>
+    <string name="tab_feed">Feed</string>
+    <string name="tab_saved">Saved</string>
+    <string name="saved_title">Saved</string>
+    <plurals name="saved_count">
+        <item quantity="one">%d job</item>
+        <item quantity="other">%d jobs</item>
+    </plurals>
+    <string name="saved_loading">Loading saved jobs…</string>
+    <string name="saved_empty_title">Nothing saved yet</string>
+    <string name="saved_empty">Jobs you mark Interested appear here.</string>
+    <string name="saved_mark_applied">Mark applied</string>
+    <string name="saved_closed">Ad closed</string>
+    <string name="notice_not_saved">This job is no longer saved.</string>
 </resources>

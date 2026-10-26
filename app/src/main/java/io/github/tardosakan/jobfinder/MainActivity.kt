@@ -5,9 +5,6 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Scaffold
-import androidx.compose.ui.Modifier
 import io.github.tardosakan.jobfinder.data.FeedRepository
 import io.github.tardosakan.jobfinder.data.baseUrl
 import io.github.tardosakan.jobfinder.data.network.createFeedApi
@@ -27,14 +24,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             JobFinderTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    AppNav(
-                        repository,
-                        header = text,
-                        contentPadding = innerPadding,
-                        logError = { message, e -> Log.w(TAG, message, e) }
-                    )
-                }
+                AppNav(
+                    repository,
+                    header = text,
+                    logError = { message, e -> Log.w(TAG, message, e) }
+                )
             }
         }
     }
