@@ -13,17 +13,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
+import java.time.LocalTime
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Log.d("JobFinder", "started")
+        val text = greeting(null, LocalTime.now().hour)
+        Log.d("JobFinder", text)
         enableEdgeToEdge()
         setContent {
             JobFinderTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
+                    GreetingText(
+                        text = text,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -33,17 +35,17 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
+fun GreetingText(text: String, modifier: Modifier = Modifier) {
     Text(
-        text = "Hello",
+        text = text,
         modifier = modifier
     )
 }
 
 @Preview(showBackground = true)
 @Composable
-fun GreetingPreview() {
+fun GreetingTextPreview() {
     JobFinderTheme {
-        Greeting("Android")
+        GreetingText(greeting("Anna", 9))
     }
 }
