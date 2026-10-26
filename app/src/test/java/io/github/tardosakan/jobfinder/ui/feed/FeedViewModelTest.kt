@@ -1,0 +1,117 @@
+package io.github.tardosakan.jobfinder.ui.feed
+
+import io.github.tardosakan.jobfinder.MainDispatcherRule
+import io.github.tardosakan.jobfinder.data.FakeFeedApi
+import io.github.tardosakan.jobfinder.data.FeedRepository
+import io.github.tardosakan.jobfinder.data.network.FeedDto
+import io.github.tardosakan.jobfinder.data.network.FeedRowDto
+import io.github.tardosakan.jobfinder.model.Job
+import java.io.IOException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerializationException
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import retrofit2.HttpException
+import retrofit2.Response
+
+@OptIn(ExperimentalCoroutinesApi::class) // advanceUntilIdle: still marked experimental
+class FeedViewModelTest {
+    @get:Rule
+    val rule = MainDispatcherRule()
+
+    private val oldJobs = listOf(Job(12, "Rendszergazda", "Minta Kft. · Budapest", 3, null))
+    private val newJobs = listOf(Job(7, "Éjszakai operátor", "", -4, "650 000 Ft gross"))
+    private val api = FakeFeedApi(feedOf(oldJobs))
+    private val errors = mutableListOf<Exception>()
+
+    private fun viewModel() = FeedViewModel(FeedRepository(api)) { errors += it }
+
+    @Test
+    fun startsLoadingThenShowsTheJobs() = runTest(rule.dispatcher) {
+        val viewModel = viewModel()
+        assertEquals(FeedUiState.Loading, viewModel.uiState.value)
+        advanceUntilIdle()
+        assertEquals(FeedUiState.Ready(oldJobs), viewModel.uiState.value)
+    }
+
+    @Test
+    fun noServerIsAnErrorAndLoadsNothing() = runTest(rule.dispatcher) {
+        val viewModel = FeedViewModel(null)
+        advanceUntilIdle()
+        assertEquals(FeedUiState.Error(Problem.NoServer), viewModel.uiState.value)
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertEquals(FeedUiState.Error(Problem.NoServer), viewModel.uiState.value)
+    }
+
+    @Test
+    fun aFailedFirstLoadIsAnError() = runTest(rule.dispatcher) {
+        val failures =
+            listOf(
+                IOException("no route to host"),
+                HttpException(Response.error<FeedDto>(500, "".toResponseBody())),
+                SerializationException("missing field title")
+            )
+        for (failure in failures) {
+            api.error = failure
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            assertEquals(FeedUiState.Error(Problem.LoadFailed), viewModel.uiState.value)
+        }
+        assertEquals(failures, errors)
+    }
+
+    @Test
+    fun refreshKeepsTheJobsWhileLoading() = runTest(rule.dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        api.feed = feedOf(newJobs)
+        viewModel.refresh()
+        assertEquals(FeedUiState.Ready(oldJobs, refreshing = true), viewModel.uiState.value)
+        advanceUntilIdle()
+        assertEquals(FeedUiState.Ready(newJobs), viewModel.uiState.value)
+    }
+
+    @Test
+    fun aFailedRefreshKeepsTheJobs() = runTest(rule.dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        api.error = IOException("Tailscale off")
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertEquals(FeedUiState.Ready(oldJobs, refreshFailed = true), viewModel.uiState.value)
+    }
+
+    @Test
+    fun refreshAfterAnErrorTriesAgain() = runTest(rule.dispatcher) {
+        api.error = IOException("Tailscale off")
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        api.error = null
+        viewModel.refresh()
+        assertEquals(FeedUiState.Loading, viewModel.uiState.value)
+        advanceUntilIdle()
+        assertEquals(FeedUiState.Ready(oldJobs), viewModel.uiState.value)
+    }
+
+    @Test
+    fun refreshWhileLoadingIsIgnored() = runTest(rule.dispatcher) {
+        val viewModel = viewModel() // the first load starts here
+        viewModel.refresh()
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertEquals(1, api.sorts.size)
+        assertEquals(FeedUiState.Ready(oldJobs), viewModel.uiState.value)
+    }
+}
+
+/** A server answer holding [jobs] (the reverse of `toJob()`). */
+private fun feedOf(jobs: List<Job>) = FeedDto(
+    jobs.map { FeedRowDto(it.id, it.title, it.meta, it.score, it.salary) },
+    capped = false,
+    runInProgress = false
+)

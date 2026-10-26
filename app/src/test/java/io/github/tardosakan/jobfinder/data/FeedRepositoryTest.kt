@@ -1,6 +1,5 @@
 package io.github.tardosakan.jobfinder.data
 
-import io.github.tardosakan.jobfinder.data.network.FeedApi
 import io.github.tardosakan.jobfinder.data.network.FeedDto
 import io.github.tardosakan.jobfinder.data.network.FeedRowDto
 import io.github.tardosakan.jobfinder.model.Job
@@ -9,18 +8,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Test
-
-/** A hand-written stand-in for the server: answers [feed] and remembers the sorts asked for. */
-private class FakeFeedApi(private val feed: FeedDto? = null, private val error: Exception? = null) :
-    FeedApi {
-    val sorts = mutableListOf<String>()
-
-    override suspend fun feed(sort: String): FeedDto {
-        sorts += sort
-        error?.let { throw it }
-        return checkNotNull(feed)
-    }
-}
 
 class FeedRepositoryTest {
     private val rows =
