@@ -2,6 +2,7 @@
     <string name="app_name">Job Finder</string>
     <string name="feed_empty">No jobs yet. The next run fills this list.</string>
     <string name="feed_loading">Loading jobs…</string>
-    <string name="feed_error">Couldn\'t reach the Asus. Is Tailscale on?</string>
+    <string name="feed_error">Couldn\'t reach the Asus. Is Tailscale on? Pull down to try again.</string>
+    <string name="feed_refresh_error">Couldn\'t refresh. These are the jobs from before.</string>
     <string name="feed_no_server">No server address: set jobfinder.serverUrl in local.properties.</string>
 </resources>
