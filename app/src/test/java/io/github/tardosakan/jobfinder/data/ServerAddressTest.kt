@@ -1,6 +1,7 @@
 package io.github.tardosakan.jobfinder.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -35,5 +36,20 @@ class ServerAddressTest {
     @Test
     fun theSchemeAloneIsNull() {
         assertNull(baseUrl("https://"))
+    }
+
+    @Test
+    fun repositoryForEmptyIsNull() {
+        assertNull(repositoryFor(""))
+    }
+
+    @Test
+    fun repositoryForHttpIsNull() {
+        assertNull(repositoryFor("http://asus.example.ts.net"))
+    }
+
+    @Test
+    fun repositoryForHttpsIsARepository() {
+        assertNotNull(repositoryFor("https://asus.example.ts.net"))
     }
 }

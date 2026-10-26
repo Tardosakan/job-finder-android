@@ -1,5 +1,7 @@
 package io.github.tardosakan.jobfinder.data
 
+import io.github.tardosakan.jobfinder.data.network.createFeedApi
+
 /**
  * The server address from `local.properties` (`BuildConfig.SERVER_URL`), made ready for
  * Retrofit, which needs a base URL that ends in "/".
@@ -16,3 +18,11 @@ fun baseUrl(raw: String): String? {
     if (address.endsWith("/")) return address
     return "$address/"
 }
+
+/**
+ * The repository for server address [raw] (as `BuildConfig.SERVER_URL` holds it), talking
+ * to the server through Retrofit; `null` when [baseUrl] can't use the address.
+ * Hilt calls it once, when a screen first needs the repository.
+ */
+fun repositoryFor(raw: String): FeedRepository? =
+    baseUrl(raw)?.let { FeedRepository(createFeedApi(it)) }
