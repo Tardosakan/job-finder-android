@@ -27,6 +27,8 @@
     <string name="notice_save_failed">Couldn\'t save. Is Tailscale on?</string>
     <string name="notice_undo_refused">Only the last decision can be undone.</string>
     <string name="notice_undo_failed">Couldn\'t undo. Is Tailscale on?</string>
+    <string name="feed_view_cards">Cards</string>
+    <string name="feed_view_list">List</string>
     <string name="tab_feed">Feed</string>
     <string name="tab_saved">Saved</string>
     <string name="saved_title">Saved</string>

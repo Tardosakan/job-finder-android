@@ -2,14 +2,25 @@ package io.github.tardosakan.jobfinder.ui.feed
 
 import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -24,29 +35,37 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.sampleJobs
+import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
- * The Feed for one [state]: [header] on top, a message line when there is one, then one
- * [JobRow] per job, scrolling. Pull down to call [onRefresh]; tap a row for [onJobClick]
- * with its id. The state's notice shows as a snackbar at the bottom; its Undo calls
- * [onUndo], and [onNoticeShown] hears when it has gone.
+ * The Feed for one [state]: [header] and the Cards | List switch on top (showing [view];
+ * a tap calls [onView]), a message line when there is one, then the jobs as a [CardStack]
+ * or one [JobRow] each. Pull down to call [onRefresh]; tap a card or row for [onJobClick]
+ * with its id; the stack's buttons call [onDecide]. The state's notice shows as a snackbar
+ * at the bottom; its Undo calls [onUndo], and [onNoticeShown] hears when it has gone.
  *
- * @param contentPadding space the list's content keeps free (the system bars, from the
- *   Scaffold): the list itself scrolls under the bars, its first and last rows don't.
+ * @param contentPadding space kept free for the system bars (from the Scaffold): the top
+ *   stays clear of the status bar; the list scrolls under the bottom bar, its last row
+ *   doesn't.
  */
 @OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox
 @Composable
 fun FeedScreen(
     state: FeedUiState,
     header: String,
+    view: FeedView,
+    onView: (FeedView) -> Unit,
     onRefresh: () -> Unit,
     onJobClick: (Long) -> Unit,
+    onDecide: (Long, Swipe) -> Unit,
     onUndo: () -> Unit,
     onNoticeShown: (Notice) -> Unit,
     modifier: Modifier = Modifier,
@@ -74,6 +93,7 @@ fun FeedScreen(
         if (result == SnackbarResult.ActionPerformed) onUndo()
         onNoticeShown(notice)
     }
+    val direction = LocalLayoutDirection.current
     PullToRefreshBox(
         isRefreshing = spinning,
         onRefresh = onRefresh,
@@ -91,28 +111,61 @@ fun FeedScreen(
             )
         }
     ) {
-        // The LazyColumn stays in every state: pulling needs something scrollable.
-        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
-            item {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(
+                        start = contentPadding.calculateStartPadding(direction),
+                        top = contentPadding.calculateTopPadding(),
+                        end = contentPadding.calculateEndPadding(direction)
+                    )
+        ) {
+            Text(
+                text = header,
+                modifier = Modifier.padding(16.dp),
+                style = MaterialTheme.typography.titleLarge
+            )
+            FeedViewSwitch(
+                view = view,
+                onView = onView,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+            if (message != null) {
                 Text(
-                    text = header,
+                    text = stringResource(message),
                     modifier = Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.titleLarge
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (message != null) {
-                item {
-                    Text(
-                        text = stringResource(message),
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            // A LazyColumn in both views: pulling to refresh needs something scrollable.
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())
+            ) {
+                when (view) {
+                    FeedView.CARDS -> if (jobs.isNotEmpty()) {
+                        // One item as big as the list itself: the cards fill the screen,
+                        // and a vertical drag on them still reaches the refresh.
+                        item {
+                            CardStack(
+                                jobs,
+                                onJobClick = onJobClick,
+                                onDecide = onDecide,
+                                modifier = Modifier.fillParentMaxSize()
+                            )
+                        }
+                    }
+
+                    FeedView.LIST -> {
+                        item { Spacer(Modifier.height(8.dp)) }
+                        // The key tells rows apart when the list changes (decided jobs go).
+                        items(jobs, key = { it.id }) { job ->
+                            JobRow(job, onClick = { onJobClick(job.id) })
+                            HorizontalDivider()
+                        }
+                    }
                 }
-            }
-            // The key tells rows apart when the list changes (step 6 removes swiped jobs).
-            items(jobs, key = { it.id }) { job ->
-                JobRow(job, onClick = { onJobClick(job.id) })
-                HorizontalDivider()
             }
         }
         SnackbarHost(
@@ -122,6 +175,42 @@ fun FeedScreen(
                     .align(Alignment.BottomCenter)
                     .padding(bottom = contentPadding.calculateBottomPadding())
         )
+    }
+}
+
+/**
+ * Cards | List, as on the web (and like its Dark | Light on the Me page): a pill of two
+ * halves, the chosen one filled, each with its icon. A tap on a half calls [onView].
+ */
+@Composable
+private fun FeedViewSwitch(
+    view: FeedView,
+    onView: (FeedView) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val choices =
+        listOf(
+            Triple(FeedView.CARDS, R.drawable.ic_cards, R.string.feed_view_cards),
+            Triple(FeedView.LIST, R.drawable.ic_list, R.string.feed_view_list)
+        )
+    SingleChoiceSegmentedButtonRow(modifier = modifier) {
+        choices.forEachIndexed { index, (choice, icon, label) ->
+            SegmentedButton(
+                selected = view == choice,
+                onClick = { onView(choice) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = choices.size),
+                // Our icon in both halves, instead of the default check mark on the chosen one.
+                icon = {
+                    Icon(
+                        painterResource(icon),
+                        contentDescription = null,
+                        modifier = Modifier.size(SegmentedButtonDefaults.IconSize)
+                    )
+                }
+            ) {
+                Text(stringResource(label))
+            }
+        }
     }
 }
 
@@ -158,14 +247,17 @@ fun messageRes(state: FeedUiState): Int? = when (state) {
 }
 
 @Composable
-private fun PreviewFeed(state: FeedUiState) {
+private fun PreviewFeed(state: FeedUiState, view: FeedView = FeedView.CARDS) {
     JobFinderTheme {
         Surface {
             FeedScreen(
                 state,
                 header = "Good morning",
+                view = view,
+                onView = {},
                 onRefresh = {},
                 onJobClick = {},
+                onDecide = { _, _ -> },
                 onUndo = {},
                 onNoticeShown = {}
             )
@@ -177,6 +269,12 @@ private fun PreviewFeed(state: FeedUiState) {
 @Composable
 private fun FeedScreenPreview() {
     PreviewFeed(FeedUiState.Ready(sampleJobs))
+}
+
+@Preview(name = "List", showSystemUi = true)
+@Composable
+private fun FeedScreenListPreview() {
+    PreviewFeed(FeedUiState.Ready(sampleJobs), FeedView.LIST)
 }
 
 @Preview(name = "Dark", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
