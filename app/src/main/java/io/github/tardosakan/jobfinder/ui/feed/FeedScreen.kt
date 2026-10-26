@@ -22,6 +22,8 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 /**
  * The Feed: [header] on top, then one [JobRow] per job, scrolling.
  *
+ * @param message a line under the header instead of the empty text ("Loading jobs…", an
+ *   error); `null` for none.
  * @param contentPadding space the list's content keeps free (the system bars, from the
  *   Scaffold): the list itself scrolls under the bars, its first and last rows don't.
  */
@@ -30,6 +32,7 @@ fun FeedScreen(
     jobs: List<Job>,
     header: String,
     modifier: Modifier = Modifier,
+    message: String? = null,
     contentPadding: PaddingValues = PaddingValues()
 ) {
     LazyColumn(modifier = modifier, contentPadding = contentPadding) {
@@ -40,10 +43,10 @@ fun FeedScreen(
                 style = MaterialTheme.typography.titleLarge
             )
         }
-        if (jobs.isEmpty()) {
+        if (message != null || jobs.isEmpty()) {
             item {
                 Text(
-                    text = stringResource(R.string.feed_empty),
+                    text = message ?: stringResource(R.string.feed_empty),
                     modifier = Modifier.padding(horizontal = 16.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -58,9 +61,9 @@ fun FeedScreen(
 }
 
 @Composable
-private fun PreviewFeed(jobs: List<Job>) {
+private fun PreviewFeed(jobs: List<Job>, message: String? = null) {
     JobFinderTheme {
-        Surface { FeedScreen(jobs, header = "Good morning") }
+        Surface { FeedScreen(jobs, header = "Good morning", message = message) }
     }
 }
 
@@ -80,4 +83,10 @@ private fun FeedScreenDarkPreview() {
 @Composable
 private fun FeedScreenEmptyPreview() {
     PreviewFeed(emptyList())
+}
+
+@Preview(name = "Error")
+@Composable
+private fun FeedScreenErrorPreview() {
+    PreviewFeed(emptyList(), message = stringResource(R.string.feed_error))
 }
