@@ -187,4 +187,52 @@ class FeedDecisionsTest {
         viewModel.noticeShown(Notice.Passed)
         assertEquals(null, viewModel.ready().notice)
     }
+
+    @Test
+    fun aRefusedUndoKeepsANewerDecision() = runTest(rule.dispatcher) {
+        // Undo of a is still running when b is saved; the server then refuses a's undo.
+        val viewModel = loaded()
+        viewModel.decide(1, Swipe.PASS)
+        advanceUntilIdle()
+        val gate = CompletableDeferred<Unit>()
+        api.undoGate = gate
+        api.undoError = httpError(409)
+        viewModel.undo()
+        advanceUntilIdle()
+        api.decisionId = 32
+        viewModel.decide(2, Swipe.LIKE)
+        advanceUntilIdle()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        api.undoGate = null
+        api.undoError = null
+        viewModel.undo()
+        advanceUntilIdle()
+        assertEquals(listOf(31L, 32L), api.undone) // b can still be undone
+    }
+
+    @Test
+    fun aLateUndoKeepsANewerDecisionAndItsNotice() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        viewModel.decide(1, Swipe.PASS)
+        advanceUntilIdle()
+        val gate = CompletableDeferred<Unit>()
+        api.undoGate = gate
+        viewModel.undo()
+        advanceUntilIdle()
+        api.decisionId = 32
+        viewModel.decide(2, Swipe.LIKE)
+        advanceUntilIdle()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        // a is back, b stays gone and its "Saved as Interested" with Undo stays.
+        assertEquals(
+            FeedUiState.Ready(listOf(a, c), notice = Notice.Liked),
+            viewModel.uiState.value
+        )
+        api.undoGate = null
+        viewModel.undo()
+        advanceUntilIdle()
+        assertEquals(listOf(31L, 32L), api.undone)
+    }
 }

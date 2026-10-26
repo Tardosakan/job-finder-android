@@ -2,6 +2,8 @@ package io.github.tardosakan.jobfinder.navigation
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
@@ -13,6 +15,7 @@ import io.github.tardosakan.jobfinder.ui.detail.JobDetailRoute
 import io.github.tardosakan.jobfinder.ui.detail.JobDetailViewModel
 import io.github.tardosakan.jobfinder.ui.feed.FeedRoute
 import io.github.tardosakan.jobfinder.ui.feed.FeedViewModel
+import io.github.tardosakan.jobfinder.ui.feed.canDecide
 
 /**
  * The app's screens and how to move between them. The back stack is a list of keys the
@@ -63,6 +66,7 @@ fun AppNav(
                     )
                 }
                 entry<JobKey> { key ->
+                    val feedState by feed.uiState.collectAsStateWithLifecycle()
                     val detail: JobDetailViewModel =
                         viewModel(
                             factory =
@@ -72,6 +76,7 @@ fun AppNav(
                         )
                     JobDetailRoute(
                         detail,
+                        canDecide = feedState.canDecide(),
                         onBack = { backStack.closeJob(key) },
                         // Only the tap that closes the detail decides: a fast second tap
                         // would get "already decided" and hide the Undo.

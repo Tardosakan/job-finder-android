@@ -12,7 +12,8 @@ import kotlinx.coroutines.CompletableDeferred
  * saves decisions as [decisionId] (or throws [saveError]), and remembers what it was asked.
  * All are `var`s, so a test can change the answer between calls. [saveError] is apart from
  * [error], so a save can fail while the feed still loads; with a [saveGate], a save waits
- * until the test completes it (a slow server).
+ * until the test completes it (a slow server); [undoGate] does the same for an Undo, and
+ * [undoError], when set, fails only Undo.
  */
 internal class FakeFeedApi(
     var feed: FeedDto? = null,
@@ -20,7 +21,9 @@ internal class FakeFeedApi(
     var detail: JobDetailDto? = null,
     var decisionId: Long = 1,
     var saveError: Exception? = null,
-    var saveGate: CompletableDeferred<Unit>? = null
+    var saveGate: CompletableDeferred<Unit>? = null,
+    var undoGate: CompletableDeferred<Unit>? = null,
+    var undoError: Exception? = null
 ) : FeedApi {
     val sorts = mutableListOf<String>()
     val jobIds = mutableListOf<Long>()
@@ -48,6 +51,7 @@ internal class FakeFeedApi(
 
     override suspend fun undo(decisionId: Long) {
         undone += decisionId
-        saveError?.let { throw it }
+        undoGate?.await()
+        (undoError ?: saveError)?.let { throw it }
     }
 }

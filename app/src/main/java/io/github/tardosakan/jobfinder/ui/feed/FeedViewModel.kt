@@ -120,17 +120,20 @@ class FeedViewModel(
         undoing = viewModelScope.launch {
             try {
                 repository.undo(decision.decisionId)
-                last = null
+                // A newer decision saved meanwhile keeps its Undo and its snackbar.
+                val newest = last == decision
+                if (newest) last = null
                 editReady {
                     val job = decision.job
                     val jobs = if (job == null) it.jobs else it.jobs.putBack(job, decision.index)
-                    it.copy(jobs = jobs, notice = null)
+                    it.copy(jobs = jobs, notice = if (newest) null else it.notice)
                 }
             } catch (e: IOException) {
                 undoFailed(e)
             } catch (e: HttpException) {
                 if (e.code() == 409) {
-                    last = null // no longer the latest: trying again can't help
+                    // No longer the latest: trying again can't help (a newer one stays).
+                    if (last == decision) last = null
                     editReady { it.copy(notice = Notice.UndoRefused) }
                 } else {
                     undoFailed(e)

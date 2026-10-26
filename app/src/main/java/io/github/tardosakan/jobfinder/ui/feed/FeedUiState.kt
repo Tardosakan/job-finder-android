@@ -70,6 +70,12 @@ fun List<Job>.putBack(job: Job, index: Int): List<Job> {
     return toMutableList().apply { add(index.coerceAtMost(size), job) }
 }
 
+/**
+ * Whether a job may be decided now: only with the Feed's rows on screen. After Android
+ * restarts the app on a job's detail, the Feed may still be loading (or have failed).
+ */
+fun FeedUiState.canDecide(): Boolean = this is FeedUiState.Ready
+
 /** The state while a load runs: jobs already on screen stay, else [FeedUiState.Loading]. */
 fun startedState(previous: FeedUiState): FeedUiState = when (previous) {
     is FeedUiState.Ready -> previous.copy(refreshing = true, refreshFailed = false)

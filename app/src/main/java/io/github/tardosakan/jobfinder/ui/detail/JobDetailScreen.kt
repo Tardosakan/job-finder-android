@@ -47,7 +47,7 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
  * One job's detail for [state], as the web app's detail view: a top bar with Back, then the
  * job's score, facts, salary, tasks, requirements and "Why this score" and a button to the
  * ad, scrolling. [onRetry] loads it again after a failed load. A loaded job has a bar at the
- * bottom: "Not for me" and "Interested" go to [onDecide].
+ * bottom when [canDecide]: "Not for me" and "Interested" go to [onDecide].
  */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar
 @Composable
@@ -56,7 +56,8 @@ fun JobDetailScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onDecide: (Swipe) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    canDecide: Boolean = true
 ) {
     // Opens a link in the phone's browser.
     val uriHandler = LocalUriHandler.current
@@ -76,8 +77,9 @@ fun JobDetailScreen(
                 }
             )
         },
-        // Only for a job that loaded: no deciding what you can't see.
-        bottomBar = { if (job != null) DecisionBar(onDecide) }
+        // Only for a job that loaded (no deciding what you can't see), and only while the
+        // Feed can take the decision.
+        bottomBar = { if (job != null && canDecide) DecisionBar(onDecide) }
     ) { padding ->
         when (state) {
             JobDetailUiState.Loading -> Centered(padding) {

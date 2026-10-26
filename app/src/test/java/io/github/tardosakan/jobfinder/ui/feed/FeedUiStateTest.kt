@@ -47,4 +47,12 @@ class FeedUiStateTest {
             failedState(FeedUiState.Ready(jobs, refreshing = true))
         )
     }
+
+    @Test
+    fun onlyAReadyFeedCanDecide() {
+        // After Android restarts the app on a job's detail, the Feed may still be loading.
+        assertEquals(true, FeedUiState.Ready(jobs).canDecide())
+        assertEquals(false, FeedUiState.Loading.canDecide())
+        assertEquals(false, loadFailed.canDecide())
+    }
 }

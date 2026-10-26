@@ -8,10 +8,21 @@ import io.github.tardosakan.jobfinder.model.Swipe
 /**
  * The job's detail with its [viewModel]: watches the state (only while the app is visible)
  * and hands it to [JobDetailScreen], which only draws. [onBack] leaves the screen;
- * [onDecide] gets "Interested" or "Not for me".
+ * [onDecide] gets "Interested" or "Not for me", offered only when [canDecide].
  */
 @Composable
-fun JobDetailRoute(viewModel: JobDetailViewModel, onBack: () -> Unit, onDecide: (Swipe) -> Unit) {
+fun JobDetailRoute(
+    viewModel: JobDetailViewModel,
+    canDecide: Boolean,
+    onBack: () -> Unit,
+    onDecide: (Swipe) -> Unit
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    JobDetailScreen(state = state, onBack = onBack, onRetry = viewModel::retry, onDecide = onDecide)
+    JobDetailScreen(
+        state = state,
+        onBack = onBack,
+        onRetry = viewModel::retry,
+        onDecide = onDecide,
+        canDecide = canDecide
+    )
 }
