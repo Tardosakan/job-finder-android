@@ -8,12 +8,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.tardosakan.jobfinder.data.FeedRepository
 import io.github.tardosakan.jobfinder.data.baseUrl
 import io.github.tardosakan.jobfinder.data.network.createFeedApi
-import io.github.tardosakan.jobfinder.ui.feed.FeedRoute
-import io.github.tardosakan.jobfinder.ui.feed.FeedViewModel
+import io.github.tardosakan.jobfinder.navigation.AppNav
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 import java.time.LocalTime
 
@@ -30,16 +28,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             JobFinderTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    // The same ViewModel comes back after a turn of the phone: the factory
-                    // runs only the first time.
-                    val feed: FeedViewModel =
-                        viewModel(
-                            factory =
-                                FeedViewModel.factory(repository) {
-                                    Log.w(TAG, "Couldn't load the feed", it)
-                                }
-                        )
-                    FeedRoute(feed, header = text, contentPadding = innerPadding)
+                    AppNav(
+                        repository,
+                        header = text,
+                        contentPadding = innerPadding,
+                        logError = { message, e -> Log.w(TAG, message, e) }
+                    )
                 }
             }
         }

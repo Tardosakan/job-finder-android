@@ -1,6 +1,7 @@
 package io.github.tardosakan.jobfinder.ui.feed
 
 import android.content.res.Configuration
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,12 +22,14 @@ import io.github.tardosakan.jobfinder.data.sampleJobs
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
-/** One row of the Feed list: the score on the left, the job's words beside it. */
+/** One row of the Feed list: the score on the left, the job's words beside it. Tap: [onClick]. */
 @Composable
-fun JobRow(job: Job, modifier: Modifier = Modifier) {
+fun JobRow(job: Job, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
+        // clickable before padding: the whole row reacts, margins too.
         modifier = modifier
             .fillMaxWidth()
+            .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         // Top, so a title that wraps onto more lines doesn't move the score down.
@@ -58,7 +61,7 @@ fun JobRow(job: Job, modifier: Modifier = Modifier) {
 
 /** The template's theme colours until step 10 brings the design system's. */
 @Composable
-private fun scoreColor(sign: ScoreSign): Color = when (sign) {
+internal fun scoreColor(sign: ScoreSign): Color = when (sign) {
     ScoreSign.UP -> MaterialTheme.colorScheme.primary
     ScoreSign.ZERO -> MaterialTheme.colorScheme.onSurfaceVariant
     ScoreSign.DOWN -> MaterialTheme.colorScheme.tertiary
@@ -70,7 +73,7 @@ private fun scoreColor(sign: ScoreSign): Color = when (sign) {
 @Composable
 private fun PreviewRow(job: Job) {
     JobFinderTheme {
-        Surface { JobRow(job) }
+        Surface { JobRow(job, onClick = {}) }
     }
 }
 

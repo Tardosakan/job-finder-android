@@ -1,6 +1,11 @@
 package io.github.tardosakan.jobfinder.data
 
+import io.github.tardosakan.jobfinder.model.Fact
 import io.github.tardosakan.jobfinder.model.Job
+import io.github.tardosakan.jobfinder.model.JobDetail
+import io.github.tardosakan.jobfinder.model.Reason
+import io.github.tardosakan.jobfinder.model.Requirement
+import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
 
 /**
  * Made-up jobs for the screen until the API arrives (step 3), and for previews and tests.
@@ -64,4 +69,37 @@ val sampleJobs: List<Job> =
             score = -5,
             salary = null
         )
+    )
+
+/** A made-up job in full, for the detail screen's previews. */
+val sampleJobDetail: JobDetail =
+    JobDetail(
+        id = 101,
+        title = "Junior Python fejlesztő",
+        company = "Minta Kft.",
+        score = 9,
+        scoreLabel = "Match score, posted 2 days ago",
+        facts = listOf(Fact("Budapest", false), Fact("Hybrid", false), Fact("Full-time", false)),
+        salary = listOf("650 000 – 800 000 Ft", "Gross per month"),
+        keyTasks =
+            listOf(
+                "Belső eszközök fejlesztése Pythonban",
+                "REST API-k írása FastAPI-val",
+                "Kódellenőrzés a csapattal"
+            ),
+        requirements =
+            listOf(
+                Requirement("Experience", "Beginners welcome"),
+                Requirement("Languages", "English (intermediate)"),
+                Requirement("Skills", "Python, SQL, Git")
+            ),
+        reasons =
+            listOf(
+                Reason("Python in the title", "+5", ScoreSign.UP),
+                Reason("Junior role", "+3", ScoreSign.UP),
+                Reason("Budapest: in your area", "+2", ScoreSign.UP),
+                Reason("Posted 2 days ago", "\u22121", ScoreSign.DOWN)
+            ),
+        url = "https://example.com/ad/101",
+        site = "example.com"
     )

@@ -5,4 +5,16 @@
     <string name="feed_error">Couldn\'t reach the Asus. Is Tailscale on? Pull down to try again.</string>
     <string name="feed_refresh_error">Couldn\'t refresh. These are the jobs from before.</string>
     <string name="feed_no_server">No server address: set jobfinder.serverUrl in local.properties.</string>
+    <string name="detail_loading">Loading the job…</string>
+    <string name="detail_error">Couldn\'t load this job. Is Tailscale on?</string>
+    <string name="detail_gone">This job is no longer in the feed.</string>
+    <string name="detail_retry">Try again</string>
+    <string name="detail_back">Back</string>
+    <string name="detail_open_ad">Open on %1$s</string>
+    <string name="detail_key_tasks">Key tasks</string>
+    <string name="detail_not_read">Ad not read yet: only the card\'s facts are shown.</string>
+    <string name="detail_requirements">Requirements</string>
+    <string name="detail_why">Why this score</string>
+    <string name="detail_no_reasons">No matching preferences</string>
+    <string name="detail_total">Score</string>
 </resources>

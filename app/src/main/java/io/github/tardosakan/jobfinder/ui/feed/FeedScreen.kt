@@ -27,7 +27,8 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
  * The Feed for one [state]: [header] on top, a message line when there is one, then one
- * [JobRow] per job, scrolling. Pull down to call [onRefresh].
+ * [JobRow] per job, scrolling. Pull down to call [onRefresh]; tap a row for [onJobClick]
+ * with its id.
  *
  * @param contentPadding space the list's content keeps free (the system bars, from the
  *   Scaffold): the list itself scrolls under the bars, its first and last rows don't.
@@ -38,6 +39,7 @@ fun FeedScreen(
     state: FeedUiState,
     header: String,
     onRefresh: () -> Unit,
+    onJobClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues()
 ) {
@@ -82,7 +84,7 @@ fun FeedScreen(
             }
             // The key tells rows apart when the list changes (step 6 removes swiped jobs).
             items(jobs, key = { it.id }) { job ->
-                JobRow(job)
+                JobRow(job, onClick = { onJobClick(job.id) })
                 HorizontalDivider()
             }
         }
@@ -109,7 +111,7 @@ fun messageRes(state: FeedUiState): Int? = when (state) {
 @Composable
 private fun PreviewFeed(state: FeedUiState) {
     JobFinderTheme {
-        Surface { FeedScreen(state, header = "Good morning", onRefresh = {}) }
+        Surface { FeedScreen(state, header = "Good morning", onRefresh = {}, onJobClick = {}) }
     }
 }
 

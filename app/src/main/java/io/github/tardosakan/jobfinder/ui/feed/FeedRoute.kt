@@ -7,15 +7,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * The Feed with its [viewModel]: watches the state (only while the app is visible) and
- * hands it to [FeedScreen], which only draws. Pulling down asks the ViewModel to refresh.
+ * hands it to [FeedScreen], which only draws. Pulling down asks the ViewModel to refresh;
+ * a tapped row's id goes to [onJobClick].
  */
 @Composable
-fun FeedRoute(viewModel: FeedViewModel, header: String, contentPadding: PaddingValues) {
+fun FeedRoute(
+    viewModel: FeedViewModel,
+    header: String,
+    contentPadding: PaddingValues,
+    onJobClick: (Long) -> Unit
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     FeedScreen(
         state = state,
         header = header,
         onRefresh = viewModel::refresh,
+        onJobClick = onJobClick,
         contentPadding = contentPadding
     )
 }
