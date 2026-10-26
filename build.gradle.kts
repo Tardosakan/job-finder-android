@@ -8,13 +8,13 @@ plugins {
 // Formatting and style checks (like `ruff format` + `ruff check`): `spotlessCheck` / `spotlessApply`.
 spotless {
     kotlin {
-        target("**/*.kt")
-        targetExclude("**/build/**")
+        // Only the source folders: a "**" pattern walks build/ too, and fails when lint writes
+        // there at the same time (targetExclude filters only after the walk).
+        target("app/src/**/*.kt")
         ktlint(libs.versions.ktlint.get())
     }
     kotlinGradle {
-        target("**/*.kts")
-        targetExclude("**/build/**")
+        target("*.gradle.kts", "app/*.gradle.kts")
         ktlint(libs.versions.ktlint.get())
     }
 }
