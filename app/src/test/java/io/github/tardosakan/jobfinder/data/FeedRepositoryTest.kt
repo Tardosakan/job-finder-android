@@ -1,8 +1,17 @@
 package io.github.tardosakan.jobfinder.data
 
+import io.github.tardosakan.jobfinder.data.network.FactDto
 import io.github.tardosakan.jobfinder.data.network.FeedDto
 import io.github.tardosakan.jobfinder.data.network.FeedRowDto
+import io.github.tardosakan.jobfinder.data.network.JobDetailDto
+import io.github.tardosakan.jobfinder.data.network.ReasonDto
+import io.github.tardosakan.jobfinder.data.network.RequirementDto
+import io.github.tardosakan.jobfinder.model.Fact
 import io.github.tardosakan.jobfinder.model.Job
+import io.github.tardosakan.jobfinder.model.JobDetail
+import io.github.tardosakan.jobfinder.model.Reason
+import io.github.tardosakan.jobfinder.model.Requirement
+import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -53,6 +62,68 @@ class FeedRepositoryTest {
         val down = FakeFeedApi(error = IOException("no route to host"))
         try {
             FeedRepository(down).feed()
+            fail("expected an IOException")
+        } catch (error: IOException) {
+            assertEquals("no route to host", error.message)
+        }
+    }
+
+    @Test
+    fun jobMapsEveryField() = runTest {
+        val detail =
+            JobDetailDto(
+                postingId = 12,
+                title = "Rendszergazda",
+                company = "Minta Kft.",
+                score = -1,
+                scoreLabel = "Match score, posted today",
+                facts = listOf(FactDto("Budapest", false), FactDto("Remote, from where?", true)),
+                salary = listOf("650 000 Ft", "Gross per month"),
+                keyTasks = listOf("Szerverek üzemeltetése"),
+                requirements = listOf(RequirementDto("Experience", "2 years")),
+                reasons =
+                    listOf(
+                        ReasonDto("Linux in the title", "+2", "up"),
+                        ReasonDto("Night shifts", "\u22123", "down")
+                    ),
+                url = "https://example.com/ad/12",
+                site = "example.com"
+            )
+        val api = FakeFeedApi(detail = detail)
+        assertEquals(
+            JobDetail(
+                id = 12,
+                title = "Rendszergazda",
+                company = "Minta Kft.",
+                score = -1,
+                scoreLabel = "Match score, posted today",
+                facts = listOf(Fact("Budapest", false), Fact("Remote, from where?", true)),
+                salary = listOf("650 000 Ft", "Gross per month"),
+                keyTasks = listOf("Szerverek üzemeltetése"),
+                requirements = listOf(Requirement("Experience", "2 years")),
+                reasons =
+                    listOf(
+                        Reason("Linux in the title", "+2", ScoreSign.UP),
+                        Reason("Night shifts", "\u22123", ScoreSign.DOWN)
+                    ),
+                url = "https://example.com/ad/12",
+                site = "example.com"
+            ),
+            FeedRepository(api).job(12)
+        )
+        assertEquals(listOf(12L), api.jobIds)
+    }
+
+    @Test
+    fun anUnknownSignIsZero() = runTest {
+        assertEquals(ScoreSign.ZERO, ReasonDto("x", "0", "sideways").toReason().sign)
+    }
+
+    @Test
+    fun jobErrorsReachTheCaller() = runTest {
+        val down = FakeFeedApi(error = IOException("no route to host"))
+        try {
+            FeedRepository(down).job(12)
             fail("expected an IOException")
         } catch (error: IOException) {
             assertEquals("no route to host", error.message)

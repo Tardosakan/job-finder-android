@@ -86,6 +86,30 @@ class FeedApiTest {
         }
     }
 
+    @Test
+    fun parsesAJob() = runTest {
+        answer(JOB_JSON)
+        val job = api.job(42)
+        assertEquals("/api/jobs/42", server.takeRequest().target)
+        assertEquals(
+            JobDetailDto(
+                postingId = 42,
+                title = "Rendszergazda",
+                company = null,
+                score = 2,
+                scoreLabel = "Match score",
+                facts = listOf(FactDto("Budapest", false)),
+                salary = listOf("Salary not posted"),
+                keyTasks = emptyList(),
+                requirements = listOf(RequirementDto("Experience", "Not stated")),
+                reasons = listOf(ReasonDto("Linux in the title", "+2", "up")),
+                url = "https://example.com/ad/42",
+                site = "example.com"
+            ),
+            job
+        )
+    }
+
     private companion object {
         // The server's shape (job-finder: web/api.py), with a field the app doesn't know yet:
         // a new server field must not break the app.
@@ -97,6 +121,16 @@ class FeedApiTest {
               {"posting_id": 7, "title": "Éjszakai operátor", "meta": "", "score": -4, "salary": null}
              ],
              "capped": false, "run_in_progress": true}
+            """.trimIndent()
+
+        val JOB_JSON =
+            """
+            {"posting_id": 42, "title": "Rendszergazda", "company": null, "score": 2,
+             "score_label": "Match score", "facts": [{"text": "Budapest", "warn": false}],
+             "salary": ["Salary not posted"], "key_tasks": [],
+             "requirements": [{"label": "Experience", "text": "Not stated"}],
+             "reasons": [{"text": "Linux in the title", "weight": "+2", "sign": "up"}],
+             "url": "https://example.com/ad/42", "site": "example.com", "new_field": 1}
             """.trimIndent()
     }
 }
