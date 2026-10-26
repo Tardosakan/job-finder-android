@@ -18,4 +18,19 @@ class KeysTest {
         backStack.openJob(8)
         assertEquals(listOf(FeedKey, JobKey(7)), backStack)
     }
+
+    @Test
+    fun closeJobGoesBackToTheFeed() {
+        val backStack = mutableListOf<NavKey>(FeedKey, JobKey(7))
+        backStack.closeJob(JobKey(7))
+        assertEquals(listOf(FeedKey), backStack)
+    }
+
+    @Test
+    fun aSecondTapOnBackLeavesTheFeed() {
+        // The detail's arrow still takes taps while the screen slides away.
+        val backStack = mutableListOf<NavKey>(FeedKey)
+        backStack.closeJob(JobKey(7))
+        assertEquals(listOf(FeedKey), backStack)
+    }
 }

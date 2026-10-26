@@ -69,7 +69,7 @@ fun AppNav(
                                     logError("Couldn't load job ${key.id}", it)
                                 }
                         )
-                    JobDetailRoute(detail, onBack = { backStack.removeLastOrNull() })
+                    JobDetailRoute(detail, onBack = { backStack.closeJob(key) })
                 }
             }
     )

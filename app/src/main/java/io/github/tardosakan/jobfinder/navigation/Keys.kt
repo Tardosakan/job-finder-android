@@ -18,3 +18,11 @@ data class JobKey(val id: Long) : NavKey
 fun MutableList<NavKey>.openJob(id: Long) {
     if (lastOrNull() !is JobKey) add(JobKey(id))
 }
+
+/**
+ * Leaves the job [key] (the detail's Back arrow): only while it is on top, so a second tap
+ * during the slide back never removes the Feed (an empty stack crashes the app).
+ */
+fun MutableList<NavKey>.closeJob(key: JobKey) {
+    if (lastOrNull() == key) removeAt(lastIndex)
+}
