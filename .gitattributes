@@ -1,0 +1,8 @@
+# Store text files with LF in the repo and check them out with LF, on Windows and WSL alike.
+* text=auto eol=lf
+
+# Windows batch files need CRLF to run.
+*.bat text eol=crlf
+
+# Never touch line endings in binaries.
+*.jar binary
