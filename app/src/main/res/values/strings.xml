@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Job Finder</string>
+    <string name="feed_empty">No jobs yet. The next run fills this list.</string>
 </resources>

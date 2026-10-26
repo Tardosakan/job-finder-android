@@ -27,7 +27,7 @@ fun JobRow(job: Job, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         // Top, so a title that wraps onto more lines doesn't move the score down.
         verticalAlignment = Alignment.Top
