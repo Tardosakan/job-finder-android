@@ -1,6 +1,10 @@
 package io.github.tardosakan.jobfinder.ui.feed
 
 import android.content.res.Configuration
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,10 +17,24 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.R
@@ -24,12 +42,14 @@ import io.github.tardosakan.jobfinder.data.sampleJobs
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
+import kotlinx.coroutines.launch
 
 /**
  * The Feed as cards: the first of [jobs] on top, the next one peeking out behind it, and
- * "Not for me" / "Interested" under them for the top card ([onDecide] with its id). A tap on
- * the top card opens it ([onJobClick]). With no jobs it draws nothing: the Feed's message
- * line says why.
+ * "Not for me" / "Interested" under them. Drag the top card: past [SWIPE_THRESHOLD] of its
+ * width a release flies it out and decides it ([onDecide] with its id); a shorter drag
+ * springs back. The buttons fly it out too. A tap opens it ([onJobClick]). With no jobs it
+ * draws nothing: the Feed's message line says why.
  */
 @Composable
 fun CardStack(
@@ -40,44 +60,127 @@ fun CardStack(
 ) {
     val top = jobs.firstOrNull() ?: return
     val next = jobs.getOrNull(1)
-    Column(
-        modifier = modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // A Box draws its children on top of each other: the last one is on top.
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            if (next != null) {
+    val likeText = stringResource(R.string.detail_like)
+    val passText = stringResource(R.string.detail_pass)
+    // A new top card (the old one decided, or Undo put one back) is a new key: everything
+    // remembered below starts fresh, so the card starts straight and in place.
+    key(top.id) {
+        // How far the top card is moved, in pixels (+ = right). The finger sets it while
+        // dragging (snapTo); animateTo moves it on its own (spring back, fly out).
+        val offset = remember { Animatable(0f) }
+        // Flying out: drags and buttons are ignored, so a job is never decided twice.
+        var leaving by remember { mutableStateOf(false) }
+        var width by remember { mutableFloatStateOf(0f) }
+        val scope = rememberCoroutineScope()
+        val density = LocalDensity.current
+        // Read through derivedStateOf: the card redraws its label only when the intent
+        // changes, not on every pixel of the drag.
+        val intent by remember { derivedStateOf { intentFor(offset.value / density.density) } }
+
+        fun fly(swipe: Swipe) {
+            if (leaving) return
+            leaving = true
+            val side = if (swipe == Swipe.LIKE) 1f else -1f
+            scope.launch {
+                offset.animateTo(side * 1.5f * width, tween(durationMillis = 200))
+                onDecide(top.id, swipe)
+            }
+        }
+
+        fun settle() {
+            val swipe = swipeOnRelease(offset.value, width)
+            if (swipe != null) {
+                fly(swipe)
+            } else {
+                scope.launch { offset.animateTo(0f, spring()) }
+            }
+        }
+
+        Column(
+            modifier = modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // A Box draws its children on top of each other: the last one is on top.
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                if (next != null) {
+                    JobCard(
+                        next,
+                        onClick = null,
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                // Only a picture behind the top card: TalkBack skips it.
+                                .clearAndSetSemantics {}
+                                .graphicsLayer {
+                                    // A little smaller, and moved down so its bottom edge
+                                    // shows 8 dp below the top card's.
+                                    scaleX = 0.95f
+                                    scaleY = 0.95f
+                                    translationY = size.height * 0.025f + 8.dp.toPx()
+                                }
+                    )
+                }
                 JobCard(
-                    next,
-                    onClick = null,
+                    top,
+                    onClick = { onJobClick(top.id) },
+                    intent = intent,
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            // Only a picture behind the top card: TalkBack skips it.
-                            .clearAndSetSemantics {}
+                            .onSizeChanged { width = it.width.toFloat() }
+                            // Before graphicsLayer: the finger is measured where the card
+                            // stands, not on the moved card (that would halve each step).
+                            .pointerInput(Unit) {
+                                // Only sideways drags, and only past the touch slop: a tap
+                                // still opens the card, a vertical drag still refreshes.
+                                detectHorizontalDragGestures(
+                                    onDragEnd = { if (!leaving) settle() },
+                                    onDragCancel = {
+                                        if (!leaving) {
+                                            scope.launch {
+                                                offset.animateTo(0f, spring())
+                                            }
+                                        }
+                                    },
+                                    onHorizontalDrag = { change, amount ->
+                                        if (!leaving) {
+                                            change.consume()
+                                            scope.launch { offset.snapTo(offset.value + amount) }
+                                        }
+                                    }
+                                )
+                            }
+                            // Moves and tilts the drawn card, without measuring it again.
                             .graphicsLayer {
-                                // A little smaller, and moved down so its bottom edge shows
-                                // 8 dp below the top card's.
-                                scaleX = 0.95f
-                                scaleY = 0.95f
-                                translationY = size.height * 0.025f + 8.dp.toPx()
+                                translationX = offset.value
+                                rotationZ = tiltFor(offset.value / density.density)
+                            }
+                            // TalkBack: decide without dragging.
+                            .semantics {
+                                customActions =
+                                    listOf(
+                                        CustomAccessibilityAction(likeText) {
+                                            fly(Swipe.LIKE)
+                                            true
+                                        },
+                                        CustomAccessibilityAction(passText) {
+                                            fly(Swipe.PASS)
+                                            true
+                                        }
+                                    )
                             }
                 )
             }
-            JobCard(top, onClick = { onJobClick(top.id) }, modifier = Modifier.fillMaxSize())
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedButton(
-                onClick = { onDecide(top.id, Swipe.PASS) },
-                modifier = Modifier.weight(1f)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(stringResource(R.string.detail_pass))
-            }
-            Button(onClick = { onDecide(top.id, Swipe.LIKE) }, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.detail_like))
+                OutlinedButton(onClick = { fly(Swipe.PASS) }, modifier = Modifier.weight(1f)) {
+                    Text(passText)
+                }
+                Button(onClick = { fly(Swipe.LIKE) }, modifier = Modifier.weight(1f)) {
+                    Text(likeText)
+                }
             }
         }
     }
