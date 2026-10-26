@@ -6,14 +6,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import io.github.tardosakan.jobfinder.data.FeedRepository
+import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.ui.detail.JobDetailRoute
 import io.github.tardosakan.jobfinder.ui.detail.JobDetailViewModel
 import io.github.tardosakan.jobfinder.ui.feed.FeedRoute
@@ -28,23 +28,19 @@ import io.github.tardosakan.jobfinder.ui.saved.SavedViewModel
  * off, Back removes the top one, and [NavDisplay] shows whatever is on top. The tab bar
  * shows under the tabs, not under a job's detail (that has its own decision bar).
  *
- * @param repository `null`: no usable server address (the Feed says so).
- * @param logError where failures go (the app writes them to Logcat).
+ * Hilt makes each screen's ViewModel (`hiltViewModel()`), in the store of the place it is
+ * asked for: here for the Feed, inside an entry for Saved and a job's detail.
+ *
+ * @param errorLog where a link that can't be opened is noted (the ViewModels log their own).
  */
 @Composable
-fun AppNav(repository: FeedRepository?, header: String, logError: (String, Exception) -> Unit) {
+fun AppNav(header: String, errorLog: ErrorLog) {
     // Saved when the phone turns or Android stops the app in the background.
     val backStack = rememberNavBackStack(FeedKey)
     // Out here, not in the Feed's entry: the detail decides jobs through it too. The
     // Activity keeps it (also across a turn of the phone); the Feed is never popped anyway,
     // so it lives as long as before.
-    val feed: FeedViewModel =
-        viewModel(
-            factory =
-                FeedViewModel.factory(repository) {
-                    logError("Couldn't load or save the feed", it)
-                }
-        )
+    val feed: FeedViewModel = hiltViewModel()
     val uriHandler = LocalUriHandler.current
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -75,13 +71,7 @@ fun AppNav(repository: FeedRepository?, header: String, logError: (String, Excep
                     entry<SavedKey> {
                         // Made in this entry's store: it goes when Saved is left, so each visit
                         // loads afresh.
-                        val saved: SavedViewModel =
-                            viewModel(
-                                factory =
-                                    SavedViewModel.factory(repository) {
-                                        logError("Couldn't load or mark Saved", it)
-                                    }
-                            )
+                        val saved: SavedViewModel = hiltViewModel()
                         SavedRoute(
                             saved,
                             contentPadding = contentPadding,
@@ -90,19 +80,17 @@ fun AppNav(repository: FeedRepository?, header: String, logError: (String, Excep
                                 try {
                                     uriHandler.openUri(url)
                                 } catch (e: IllegalArgumentException) {
-                                    logError("Couldn't open $url", e)
+                                    errorLog.log("Couldn't open $url", e)
                                 }
                             }
                         )
                     }
                     entry<JobKey> { key ->
                         val feedState by feed.uiState.collectAsStateWithLifecycle()
-                        val detail: JobDetailViewModel =
-                            viewModel(
-                                factory =
-                                    JobDetailViewModel.factory(key.id, repository) {
-                                        logError("Couldn't load job ${key.id}", it)
-                                    }
+                        // The id is known only now: Hilt fills in the rest (assisted injection).
+                        val detail =
+                            hiltViewModel<JobDetailViewModel, JobDetailViewModel.Factory>(
+                                creationCallback = { it.create(key.id) }
                             )
                         JobDetailRoute(
                             detail,

@@ -33,7 +33,7 @@ class FeedDecisionsTest {
     private val errors = mutableListOf<Exception>()
 
     private fun TestScope.loaded(): FeedViewModel {
-        val viewModel = FeedViewModel(FeedRepository(api)) { errors += it }
+        val viewModel = FeedViewModel(FeedRepository(api)) { _, e -> errors += e }
         advanceUntilIdle()
         return viewModel
     }

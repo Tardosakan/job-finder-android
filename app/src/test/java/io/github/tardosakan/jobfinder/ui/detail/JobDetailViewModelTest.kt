@@ -38,8 +38,12 @@ class JobDetailViewModelTest {
         )
     private val api = FakeFeedApi(detail = detail)
     private val errors = mutableListOf<Exception>()
+    private val messages = mutableListOf<String>()
 
-    private fun viewModel() = JobDetailViewModel(12, FeedRepository(api)) { errors += it }
+    private fun viewModel() = JobDetailViewModel(12, FeedRepository(api)) { message, e ->
+        messages += message
+        errors += e
+    }
 
     @Test
     fun loadsTheJobById() = runTest(rule.dispatcher) {
@@ -67,6 +71,7 @@ class JobDetailViewModelTest {
         advanceUntilIdle()
         assertEquals(JobDetailUiState.Error(DetailProblem.LoadFailed), viewModel.uiState.value)
         assertEquals(listOf<Exception>(failure), errors)
+        assertEquals(listOf("Couldn't load job 12"), messages)
     }
 
     @Test

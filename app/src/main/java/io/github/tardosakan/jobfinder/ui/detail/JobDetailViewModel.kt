@@ -1,10 +1,12 @@
 package io.github.tardosakan.jobfinder.ui.detail
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.data.FeedRepository
 import java.io.IOException
 import kotlinx.coroutines.Job
@@ -19,13 +21,17 @@ import retrofit2.HttpException
  * Loads one job ([id]) and holds what its detail screen shows ([uiState]). Like the Feed's,
  * it lives as long as its screen is on the back stack, also across a turn of the phone.
  *
+ * Hilt makes it through [Factory]: it fills in [repository] and [errorLog], the screen
+ * gives the [id] (only known when a row is tapped).
+ *
  * @param repository `null`: no usable server address; the state stays [DetailProblem.LoadFailed].
- * @param logError told about each failed load, except a job that is gone (that's no fault).
+ * @param errorLog told about each failed load, except a job that is gone (that's no fault).
  */
-class JobDetailViewModel(
-    private val id: Long,
+@HiltViewModel(assistedFactory = JobDetailViewModel.Factory::class)
+class JobDetailViewModel @AssistedInject constructor(
+    @Assisted private val id: Long,
     private val repository: FeedRepository?,
-    private val logError: (Exception) -> Unit = {}
+    private val errorLog: ErrorLog = ErrorLog { _, _ -> }
 ) : ViewModel() {
     private val state = MutableStateFlow(initialState(repository))
     val uiState: StateFlow<JobDetailUiState> = state.asStateFlow()
@@ -56,18 +62,14 @@ class JobDetailViewModel(
 
     private fun failed(e: Exception) {
         val problem = problemOf(e)
-        if (problem != DetailProblem.Gone) logError(e)
+        if (problem != DetailProblem.Gone) errorLog.log("Couldn't load job $id", e)
         state.value = JobDetailUiState.Error(problem)
     }
 
-    companion object {
-        /** Tells Android how to build a [JobDetailViewModel] for the job [id]. */
-        fun factory(
-            id: Long,
-            repository: FeedRepository?,
-            logError: (Exception) -> Unit
-        ): ViewModelProvider.Factory =
-            viewModelFactory { initializer { JobDetailViewModel(id, repository, logError) } }
+    /** Makes a [JobDetailViewModel] for job [id]; Hilt writes the code behind it. */
+    @AssistedFactory
+    interface Factory {
+        fun create(id: Long): JobDetailViewModel
     }
 }
 

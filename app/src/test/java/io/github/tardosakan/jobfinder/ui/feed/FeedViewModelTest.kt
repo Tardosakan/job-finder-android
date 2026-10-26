@@ -27,8 +27,12 @@ class FeedViewModelTest {
     private val newJobs = listOf(Job(7, "Éjszakai operátor", "", -4, "650 000 Ft gross"))
     private val api = FakeFeedApi(feedOf(oldJobs))
     private val errors = mutableListOf<Exception>()
+    private val messages = mutableListOf<String>()
 
-    private fun viewModel() = FeedViewModel(FeedRepository(api)) { errors += it }
+    private fun viewModel() = FeedViewModel(FeedRepository(api)) { message, e ->
+        messages += message
+        errors += e
+    }
 
     @Test
     fun startsLoadingThenShowsTheJobs() = runTest(rule.dispatcher) {
@@ -63,6 +67,7 @@ class FeedViewModelTest {
             assertEquals(FeedUiState.Error(Problem.LoadFailed), viewModel.uiState.value)
         }
         assertEquals(failures, errors)
+        assertEquals(failures.map { "Couldn't load or save the feed" }, messages)
     }
 
     @Test

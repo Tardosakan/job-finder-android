@@ -46,9 +46,13 @@ class SavedViewModelTest {
     private val bApplied = b.copy(stage = Stage.APPLIED, applied = "Applied 26 Oct")
     private val api = FakeFeedApi(saved = SavedDto(rows))
     private val errors = mutableListOf<Exception>()
+    private val messages = mutableListOf<String>()
 
     private fun TestScope.loaded(): SavedViewModel {
-        val viewModel = SavedViewModel(FeedRepository(api)) { errors += it }
+        val viewModel = SavedViewModel(FeedRepository(api)) { message, e ->
+            messages += message
+            errors += e
+        }
         advanceUntilIdle()
         return viewModel
     }
@@ -76,6 +80,7 @@ class SavedViewModelTest {
         api.error = failure
         assertEquals(SavedUiState.Error(Problem.LoadFailed), loaded().uiState.value)
         assertEquals(listOf(failure), errors)
+        assertEquals(listOf("Couldn't load or mark Saved"), messages)
     }
 
     @Test

@@ -1,14 +1,14 @@
 package io.github.tardosakan.jobfinder.ui.feed
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.data.FeedRepository
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.Swipe
 import java.io.IOException
+import javax.inject.Inject
 import kotlinx.coroutines.Job as CoroutineJob // Job is also the app's job ad
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,11 +24,12 @@ import retrofit2.HttpException
  * screen.
  *
  * @param repository `null`: no usable server address; the state stays [Problem.NoServer].
- * @param logError told about each failed load (the app writes it to Logcat; tests collect it).
+ * @param errorLog told about each failed load (the app writes it to Logcat; tests collect it).
  */
-class FeedViewModel(
+@HiltViewModel
+class FeedViewModel @Inject constructor(
     private val repository: FeedRepository?,
-    private val logError: (Exception) -> Unit = {}
+    private val errorLog: ErrorLog = ErrorLog { _, _ -> }
 ) : ViewModel() {
     // Changed only in here; the screen gets the read-only view below.
     private val state = MutableStateFlow(initialState(repository))
@@ -69,7 +70,7 @@ class FeedViewModel(
     }
 
     private fun failed(e: Exception) {
-        logError(e)
+        errorLog.log("Couldn't load or save the feed", e)
         state.update { failedState(it) }
     }
 
@@ -106,7 +107,7 @@ class FeedViewModel(
     }
 
     private fun saveFailed(e: Exception, job: Job?, index: Int) {
-        logError(e)
+        errorLog.log("Couldn't load or save the feed", e)
         editReady {
             val jobs = if (job == null) it.jobs else it.jobs.putBack(job, index)
             it.copy(jobs = jobs, notice = Notice.SaveFailed)
@@ -145,7 +146,7 @@ class FeedViewModel(
     }
 
     private fun undoFailed(e: Exception) {
-        logError(e)
+        errorLog.log("Couldn't load or save the feed", e)
         editReady { it.copy(notice = Notice.UndoFailed) }
     }
 
@@ -157,15 +158,6 @@ class FeedViewModel(
     /** Changes the state only while it is Ready (the only state with rows to decide). */
     private fun editReady(change: (FeedUiState.Ready) -> FeedUiState.Ready) {
         state.update { if (it is FeedUiState.Ready) change(it) else it }
-    }
-
-    companion object {
-        /** Tells Android how to build a [FeedViewModel] (it has constructor arguments). */
-        fun factory(
-            repository: FeedRepository?,
-            logError: (Exception) -> Unit
-        ): ViewModelProvider.Factory =
-            viewModelFactory { initializer { FeedViewModel(repository, logError) } }
     }
 }
 

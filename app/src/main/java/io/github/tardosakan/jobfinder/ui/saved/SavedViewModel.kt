@@ -1,13 +1,13 @@
 package io.github.tardosakan.jobfinder.ui.saved
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.data.FeedRepository
 import io.github.tardosakan.jobfinder.ui.feed.Problem
 import java.io.IOException
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,11 +26,12 @@ import retrofit2.HttpException
  * ([SavedUiState.Ready.marking]) and the row changes when the server answers with the date.
  *
  * @param repository `null`: no usable server address; the state stays [Problem.NoServer].
- * @param logError told about each failure that is a fault (the app writes it to Logcat).
+ * @param errorLog told about each failure that is a fault (the app writes it to Logcat).
  */
-class SavedViewModel(
+@HiltViewModel
+class SavedViewModel @Inject constructor(
     private val repository: FeedRepository?,
-    private val logError: (Exception) -> Unit = {}
+    private val errorLog: ErrorLog = ErrorLog { _, _ -> }
 ) : ViewModel() {
     private val state =
         MutableStateFlow<SavedUiState>(
@@ -77,7 +78,7 @@ class SavedViewModel(
     }
 
     private fun loadFailed(e: Exception) {
-        logError(e)
+        errorLog.log("Couldn't load or mark Saved", e)
         state.update {
             if (it is SavedUiState.Ready) {
                 it.copy(refreshing = false, refreshFailed = true)
@@ -122,7 +123,7 @@ class SavedViewModel(
     }
 
     private fun markFailed(e: Exception) {
-        logError(e)
+        errorLog.log("Couldn't load or mark Saved", e)
         editReady { it.copy(notice = SavedNotice.MarkFailed) }
     }
 
@@ -134,14 +135,5 @@ class SavedViewModel(
     /** Changes the state only while it is Ready (the only state with rows to mark). */
     private fun editReady(change: (SavedUiState.Ready) -> SavedUiState.Ready) {
         state.update { if (it is SavedUiState.Ready) change(it) else it }
-    }
-
-    companion object {
-        /** Tells Android how to build a [SavedViewModel] (it has constructor arguments). */
-        fun factory(
-            repository: FeedRepository?,
-            logError: (Exception) -> Unit
-        ): ViewModelProvider.Factory =
-            viewModelFactory { initializer { SavedViewModel(repository, logError) } }
     }
 }
