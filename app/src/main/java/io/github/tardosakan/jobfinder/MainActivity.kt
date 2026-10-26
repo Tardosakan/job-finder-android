@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import dagger.hilt.android.AndroidEntryPoint
 import io.github.tardosakan.jobfinder.data.FeedRepository
 import io.github.tardosakan.jobfinder.data.baseUrl
 import io.github.tardosakan.jobfinder.data.network.createFeedApi
@@ -14,6 +15,8 @@ import java.time.LocalTime
 
 private const val TAG = "JobFinder"
 
+/** The app's one Activity; Hilt can hand it objects (it is an entry point into the graph). */
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
