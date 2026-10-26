@@ -12,11 +12,13 @@ sealed interface FeedUiState {
      *
      * @property refreshing a refresh is running; the jobs stay on screen meanwhile.
      * @property refreshFailed the last refresh failed; these are the jobs from before.
+     * @property notice what the snackbar says once; the screen reports it shown, then it goes.
      */
     data class Ready(
         val jobs: List<Job>,
         val refreshing: Boolean = false,
-        val refreshFailed: Boolean = false
+        val refreshFailed: Boolean = false,
+        val notice: Notice? = null
     ) : FeedUiState
 
     /** Nothing to show, and why. */
@@ -30,6 +32,42 @@ enum class Problem {
 
     /** The load failed (no network, Tailscale off, a server error): pull to try again. */
     LoadFailed
+}
+
+/** What happened to a decision or an Undo, for the snackbar. */
+enum class Notice {
+    /** Saved as Interested; the snackbar offers Undo. */
+    Liked,
+
+    /** Saved as Not for me; the snackbar offers Undo. */
+    Passed,
+
+    /** The job left the feed before the save (404); its row stays gone. */
+    Gone,
+
+    /** The server refused the save (409: already decided, or today's run reads it). */
+    Refused,
+
+    /** The save failed (no network, a server error); the row is back. */
+    SaveFailed,
+
+    /** Undo refused (409): only the latest decision can be undone. */
+    UndoRefused,
+
+    /** Undo failed (no network, a server error); the row stays gone. */
+    UndoFailed
+}
+
+/**
+ * This list with [job] back at [index] (where its row was before a decision removed it).
+ *
+ * The list may have changed since: when a job with [job]'s id is already in it (a refresh
+ * brought it back), the list stays as it is; when [index] is past the end (the list got
+ * shorter), [job] goes last.
+ */
+fun List<Job>.putBack(job: Job, index: Int): List<Job> {
+    if (any { it.id == job.id }) return this
+    return toMutableList().apply { add(index.coerceAtMost(size), job) }
 }
 
 /** The state while a load runs: jobs already on screen stay, else [FeedUiState.Loading]. */

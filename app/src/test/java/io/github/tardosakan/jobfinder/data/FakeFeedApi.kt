@@ -5,19 +5,22 @@ import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FeedApi
 import io.github.tardosakan.jobfinder.data.network.FeedDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
+import kotlinx.coroutines.CompletableDeferred
 
 /**
  * A hand-written stand-in for the server: answers [feed] and [detail] (or throws [error]),
  * saves decisions as [decisionId] (or throws [saveError]), and remembers what it was asked.
  * All are `var`s, so a test can change the answer between calls. [saveError] is apart from
- * [error], so a save can fail while the feed still loads.
+ * [error], so a save can fail while the feed still loads; with a [saveGate], a save waits
+ * until the test completes it (a slow server).
  */
 internal class FakeFeedApi(
     var feed: FeedDto? = null,
     var error: Exception? = null,
     var detail: JobDetailDto? = null,
     var decisionId: Long = 1,
-    var saveError: Exception? = null
+    var saveError: Exception? = null,
+    var saveGate: CompletableDeferred<Unit>? = null
 ) : FeedApi {
     val sorts = mutableListOf<String>()
     val jobIds = mutableListOf<Long>()
@@ -38,6 +41,7 @@ internal class FakeFeedApi(
 
     override suspend fun decide(body: DecisionInDto): DecisionDto {
         decided += body
+        saveGate?.await()
         saveError?.let { throw it }
         return DecisionDto(decisionId)
     }

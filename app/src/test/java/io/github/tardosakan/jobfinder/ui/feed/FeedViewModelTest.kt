@@ -110,7 +110,7 @@ class FeedViewModelTest {
 }
 
 /** A server answer holding [jobs] (the reverse of `toJob()`). */
-private fun feedOf(jobs: List<Job>) = FeedDto(
+internal fun feedOf(jobs: List<Job>) = FeedDto(
     jobs.map { FeedRowDto(it.id, it.title, it.meta, it.score, it.salary) },
     capped = false,
     runInProgress = false

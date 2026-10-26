@@ -6,8 +6,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.tardosakan.jobfinder.data.FeedRepository
+import io.github.tardosakan.jobfinder.model.Job
+import io.github.tardosakan.jobfinder.model.Swipe
 import java.io.IOException
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.Job as CoroutineJob // Job is also the app's job ad
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,7 +34,13 @@ class FeedViewModel(
     private val state = MutableStateFlow(initialState(repository))
     val uiState: StateFlow<FeedUiState> = state.asStateFlow()
 
-    private var loading: Job? = null
+    private var loading: CoroutineJob? = null
+
+    /** The latest saved decision, for Undo: its id, and the row to put back where it was. */
+    private data class Decided(val decisionId: Long, val job: Job?, val index: Int)
+
+    private var last: Decided? = null
+    private var undoing: CoroutineJob? = null
 
     init {
         refresh()
@@ -45,7 +53,11 @@ class FeedViewModel(
         loading = viewModelScope.launch {
             // Only these three: a CancellationException (the ViewModel is gone) must go on.
             try {
-                state.value = FeedUiState.Ready(repository.feed())
+                val jobs = repository.feed()
+                // A notice not shown yet stays: else the refresh would close its snackbar.
+                state.update {
+                    FeedUiState.Ready(jobs, notice = (it as? FeedUiState.Ready)?.notice)
+                }
             } catch (e: IOException) {
                 failed(e) // no network, Tailscale off, the Asus down
             } catch (e: HttpException) {
@@ -61,6 +73,89 @@ class FeedViewModel(
         state.update { failedState(it) }
     }
 
+    /**
+     * Decides job [id]: its row goes at once, then the server is told. Success remembers it
+     * for [undo]; a 404 or 409 leaves the row gone (the server says it's no longer to
+     * decide); any other failure puts the row back. Each ends in a [Notice].
+     */
+    fun decide(id: Long, swipe: Swipe) {
+        val ready = state.value as? FeedUiState.Ready ?: return
+        if (repository == null) return
+        val index = ready.jobs.indexOfFirst { it.id == id }
+        val job = ready.jobs.getOrNull(index) // null: not in the list, nothing to put back
+        editReady { it.copy(jobs = it.jobs.without(id)) }
+        viewModelScope.launch {
+            try {
+                val decisionId = repository.decide(id, swipe)
+                last = Decided(decisionId, job, index)
+                val notice = if (swipe == Swipe.LIKE) Notice.Liked else Notice.Passed
+                // Again: a refresh while the save ran may have brought the row back.
+                editReady { it.copy(jobs = it.jobs.without(id), notice = notice) }
+            } catch (e: IOException) {
+                saveFailed(e, job, index)
+            } catch (e: HttpException) {
+                when (e.code()) {
+                    404 -> editReady { it.copy(notice = Notice.Gone) }
+                    409 -> editReady { it.copy(notice = Notice.Refused) }
+                    else -> saveFailed(e, job, index)
+                }
+            } catch (e: SerializationException) {
+                saveFailed(e, job, index)
+            }
+        }
+    }
+
+    private fun saveFailed(e: Exception, job: Job?, index: Int) {
+        logError(e)
+        editReady {
+            val jobs = if (job == null) it.jobs else it.jobs.putBack(job, index)
+            it.copy(jobs = jobs, notice = Notice.SaveFailed)
+        }
+    }
+
+    /** Undoes the latest decision and puts its row back; nothing to undo, or one running: ignored. */
+    fun undo() {
+        val decision = last ?: return
+        if (repository == null || undoing?.isActive == true) return
+        undoing = viewModelScope.launch {
+            try {
+                repository.undo(decision.decisionId)
+                last = null
+                editReady {
+                    val job = decision.job
+                    val jobs = if (job == null) it.jobs else it.jobs.putBack(job, decision.index)
+                    it.copy(jobs = jobs, notice = null)
+                }
+            } catch (e: IOException) {
+                undoFailed(e)
+            } catch (e: HttpException) {
+                if (e.code() == 409) {
+                    last = null // no longer the latest: trying again can't help
+                    editReady { it.copy(notice = Notice.UndoRefused) }
+                } else {
+                    undoFailed(e)
+                }
+            } catch (e: SerializationException) {
+                undoFailed(e)
+            }
+        }
+    }
+
+    private fun undoFailed(e: Exception) {
+        logError(e)
+        editReady { it.copy(notice = Notice.UndoFailed) }
+    }
+
+    /** The screen showed [notice]; it goes, unless a newer one came meanwhile. */
+    fun noticeShown(notice: Notice) {
+        editReady { if (it.notice == notice) it.copy(notice = null) else it }
+    }
+
+    /** Changes the state only while it is Ready (the only state with rows to decide). */
+    private fun editReady(change: (FeedUiState.Ready) -> FeedUiState.Ready) {
+        state.update { if (it is FeedUiState.Ready) change(it) else it }
+    }
+
     companion object {
         /** Tells Android how to build a [FeedViewModel] (it has constructor arguments). */
         fun factory(
@@ -74,3 +169,5 @@ class FeedViewModel(
 /** Before the first load: [FeedUiState.Loading], or [Problem.NoServer] with no repository. */
 private fun initialState(repository: FeedRepository?): FeedUiState =
     if (repository == null) FeedUiState.Error(Problem.NoServer) else FeedUiState.Loading
+
+private fun List<Job>.without(id: Long): List<Job> = filterNot { it.id == id }
