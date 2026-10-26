@@ -7,11 +7,15 @@ import io.github.tardosakan.jobfinder.data.network.FeedRowDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
 import io.github.tardosakan.jobfinder.data.network.RequirementDto
+import io.github.tardosakan.jobfinder.data.network.SavedDto
+import io.github.tardosakan.jobfinder.data.network.SavedRowDto
 import io.github.tardosakan.jobfinder.model.Fact
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
 import io.github.tardosakan.jobfinder.model.Reason
 import io.github.tardosakan.jobfinder.model.Requirement
+import io.github.tardosakan.jobfinder.model.SavedJob
+import io.github.tardosakan.jobfinder.model.Stage
 import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
 import java.io.IOException
@@ -163,5 +167,60 @@ class FeedRepositoryTest {
         } catch (error: IOException) {
             assertEquals("no route to host", error.message)
         }
+    }
+
+    private fun savedRow(id: Long, stage: String) = SavedRowDto(
+        id,
+        id + 100,
+        "Job $id",
+        "Saved 21 Oct",
+        2,
+        stage,
+        null,
+        "https://example.com/$id"
+    )
+
+    @Test
+    fun mapsSavedRowsAndTheirStages() = runTest {
+        val api =
+            FakeFeedApi(
+                saved =
+                    SavedDto(
+                        listOf(
+                            savedRow(1, "open"),
+                            savedRow(2, "closed"),
+                            savedRow(3, "applied").copy(applied = "Applied 22 Oct")
+                        )
+                    )
+            )
+        val saved = FeedRepository(api).saved()
+        assertEquals(listOf(Stage.OPEN, Stage.CLOSED, Stage.APPLIED), saved.map { it.stage })
+        assertEquals(
+            SavedJob(
+                decisionId = 3,
+                postingId = 103,
+                title = "Job 3",
+                meta = "Saved 21 Oct",
+                score = 2,
+                stage = Stage.APPLIED,
+                applied = "Applied 22 Oct",
+                url = "https://example.com/3"
+            ),
+            saved.last()
+        )
+    }
+
+    @Test
+    fun anUnknownStageIsClosed() = runTest {
+        // A newer server's stage: no Mark applied button for something the app doesn't know.
+        val api = FakeFeedApi(saved = SavedDto(listOf(savedRow(1, "later"))))
+        assertEquals(Stage.CLOSED, FeedRepository(api).saved().single().stage)
+    }
+
+    @Test
+    fun markAppliedReturnsTheServersText() = runTest {
+        val api = FakeFeedApi(appliedText = "Applied 26 Oct")
+        assertEquals("Applied 26 Oct", FeedRepository(api).markApplied(7))
+        assertEquals(listOf(7L), api.marked)
     }
 }

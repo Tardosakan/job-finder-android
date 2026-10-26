@@ -141,7 +141,65 @@ class FeedApiTest {
         assertEquals(0L, request.bodySize)
     }
 
+    @Test
+    fun parsesSaved() = runTest {
+        answer(SAVED_JSON)
+        val saved = api.saved()
+        assertEquals("/api/saved", server.takeRequest().target)
+        assertEquals(
+            listOf(
+                SavedRowDto(
+                    decisionId = 31,
+                    postingId = 12,
+                    title = "Rendszergazda",
+                    meta = "Minta Kft. · Saved 21 Oct",
+                    score = 3,
+                    stage = "applied",
+                    applied = "Applied 22 Oct",
+                    url = "https://example.com/ads/12"
+                ),
+                SavedRowDto(
+                    30,
+                    7,
+                    "Operátor",
+                    "Saved 20 Oct",
+                    -4,
+                    "open",
+                    null,
+                    "https://example.com/ads/7"
+                )
+            ),
+            saved.jobs
+        )
+    }
+
+    @Test
+    fun markAppliedSendsJsonWithNoBody() = runTest {
+        // Like Undo: no body, so the header must be set by hand (else the server says 415).
+        answer(
+            """{"decision_id": 7, "applied_at": "2026-10-26T10:00:00+02:00", "applied": "Applied 26 Oct"}"""
+        )
+        val answer = api.applied(7)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/decisions/7/applied", request.target)
+        assertTrue(request.headers["Content-Type"].orEmpty().startsWith("application/json"))
+        assertEquals(0L, request.bodySize)
+        assertEquals("Applied 26 Oct", answer.applied)
+    }
+
     private companion object {
+        val SAVED_JSON =
+            """
+            {"jobs": [
+              {"decision_id": 31, "posting_id": 12, "title": "Rendszergazda",
+               "meta": "Minta Kft. · Saved 21 Oct", "score": 3, "stage": "applied",
+               "applied": "Applied 22 Oct", "url": "https://example.com/ads/12"},
+              {"decision_id": 30, "posting_id": 7, "title": "Operátor", "meta": "Saved 20 Oct",
+               "score": -4, "stage": "open", "applied": null, "url": "https://example.com/ads/7"}
+            ]}
+            """.trimIndent()
+
         // The server's shape (job-finder: web/api.py), with a field the app doesn't know yet:
         // a new server field must not break the app.
         val FEED_JSON =

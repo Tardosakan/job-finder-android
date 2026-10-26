@@ -57,6 +57,28 @@ interface FeedApi {
     @Headers("Content-Type: application/json")
     @POST("api/decisions/{id}/undo")
     suspend fun undo(@Path("id") decisionId: Long)
+
+    /**
+     * The jobs marked Interested, newest first, as the web app's Saved tab shows them.
+     *
+     * @throws retrofit2.HttpException when the server answers with an error.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @GET("api/saved")
+    suspend fun saved(): SavedDto
+
+    /**
+     * Marks saved decision [decisionId] applied; a second mark keeps the first date.
+     *
+     * No body, so the JSON header is set by hand, as for [undo].
+     *
+     * @throws retrofit2.HttpException 404 when it is no longer saved (undone), 409 when it
+     *   isn't a like.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @Headers("Content-Type: application/json")
+    @POST("api/decisions/{id}/applied")
+    suspend fun applied(@Path("id") decisionId: Long): AppliedDto
 }
 
 // The server may add fields the app doesn't know yet; they must not break it.

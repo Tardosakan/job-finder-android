@@ -5,11 +5,14 @@ import io.github.tardosakan.jobfinder.data.network.FeedApi
 import io.github.tardosakan.jobfinder.data.network.FeedRowDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
+import io.github.tardosakan.jobfinder.data.network.SavedRowDto
 import io.github.tardosakan.jobfinder.model.Fact
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
 import io.github.tardosakan.jobfinder.model.Reason
 import io.github.tardosakan.jobfinder.model.Requirement
+import io.github.tardosakan.jobfinder.model.SavedJob
+import io.github.tardosakan.jobfinder.model.Stage
 import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
 
@@ -36,6 +39,15 @@ class FeedRepository(private val api: FeedApi) {
 
     /** Undoes decision [decisionId]; a 409 `HttpException` when it isn't the latest one. */
     suspend fun undo(decisionId: Long) = api.undo(decisionId)
+
+    /** The jobs marked Interested, newest first. */
+    suspend fun saved(): List<SavedJob> = api.saved().jobs.map { it.toSavedJob() }
+
+    /**
+     * Marks saved decision [decisionId] applied; returns the text to show ("Applied 26 Oct").
+     * A 404 or 409 `HttpException` when it is no longer saved.
+     */
+    suspend fun markApplied(decisionId: Long): String = api.applied(decisionId).applied
 }
 
 /** The network row as the app's own [Job]: the one place the two shapes meet. */
@@ -45,6 +57,22 @@ fun FeedRowDto.toJob(): Job = Job(
     meta = meta,
     score = score,
     salary = salary
+)
+
+/** A saved row as the app's own [SavedJob]; a stage the app doesn't know is [Stage.CLOSED]. */
+fun SavedRowDto.toSavedJob(): SavedJob = SavedJob(
+    decisionId = decisionId,
+    postingId = postingId,
+    title = title,
+    meta = meta,
+    score = score,
+    stage = when (stage) {
+        "open" -> Stage.OPEN
+        "applied" -> Stage.APPLIED
+        else -> Stage.CLOSED // no Mark applied button for a stage it doesn't know
+    },
+    applied = applied,
+    url = url
 )
 
 /** The network detail as the app's own [JobDetail]. */
