@@ -42,4 +42,20 @@ class FeedMessageTest {
         assertNull(messageRes(FeedUiState.Ready(jobs)))
         assertNull(messageRes(FeedUiState.Ready(jobs, refreshing = true)))
     }
+
+    @Test
+    fun eachNoticeHasItsOwnText() {
+        val texts = Notice.entries.map { noticeRes(it) }
+        assertEquals(texts.size, texts.toSet().size)
+    }
+
+    @Test
+    fun onlyASavedDecisionOffersUndo() {
+        assertEquals(
+            setOf(Notice.Liked, Notice.Passed),
+            Notice.entries.filter {
+                offersUndo(it)
+            }.toSet()
+        )
+    }
 }

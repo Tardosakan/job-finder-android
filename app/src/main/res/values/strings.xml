@@ -17,4 +17,14 @@
     <string name="detail_why">Why this score</string>
     <string name="detail_no_reasons">No matching preferences</string>
     <string name="detail_total">Score</string>
+    <string name="detail_pass">Not for me</string>
+    <string name="detail_like">Interested</string>
+    <string name="notice_liked">Saved as Interested.</string>
+    <string name="notice_passed">Passed.</string>
+    <string name="notice_undo">Undo</string>
+    <string name="notice_gone">This job is no longer in the feed.</string>
+    <string name="notice_refused">The server didn\'t take it. Pull down to refresh.</string>
+    <string name="notice_save_failed">Couldn\'t save. Is Tailscale on?</string>
+    <string name="notice_undo_refused">Only the last decision can be undone.</string>
+    <string name="notice_undo_failed">Couldn\'t undo. Is Tailscale on?</string>
 </resources>

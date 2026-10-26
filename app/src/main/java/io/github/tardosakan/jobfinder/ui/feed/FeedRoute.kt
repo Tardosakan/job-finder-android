@@ -8,7 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 /**
  * The Feed with its [viewModel]: watches the state (only while the app is visible) and
  * hands it to [FeedScreen], which only draws. Pulling down asks the ViewModel to refresh;
- * a tapped row's id goes to [onJobClick].
+ * a tapped row's id goes to [onJobClick]; the snackbar's Undo goes to the ViewModel.
  */
 @Composable
 fun FeedRoute(
@@ -23,6 +23,8 @@ fun FeedRoute(
         header = header,
         onRefresh = viewModel::refresh,
         onJobClick = onJobClick,
+        onUndo = viewModel::undo,
+        onNoticeShown = viewModel::noticeShown,
         contentPadding = contentPadding
     )
 }

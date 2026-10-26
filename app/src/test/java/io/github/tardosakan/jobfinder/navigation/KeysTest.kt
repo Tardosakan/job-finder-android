@@ -33,4 +33,12 @@ class KeysTest {
         backStack.closeJob(JobKey(7))
         assertEquals(listOf(FeedKey), backStack)
     }
+
+    @Test
+    fun closeJobSaysWhetherItClosed() {
+        // A fast second tap on "Interested" must not decide the job twice.
+        val backStack = mutableListOf<NavKey>(FeedKey, JobKey(7))
+        assertEquals(true, backStack.closeJob(JobKey(7)))
+        assertEquals(false, backStack.closeJob(JobKey(7)))
+    }
 }

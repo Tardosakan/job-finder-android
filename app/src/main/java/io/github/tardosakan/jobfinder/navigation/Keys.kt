@@ -20,9 +20,13 @@ fun MutableList<NavKey>.openJob(id: Long) {
 }
 
 /**
- * Leaves the job [key] (the detail's Back arrow): only while it is on top, so a second tap
- * during the slide back never removes the Feed (an empty stack crashes the app).
+ * Leaves the job [key] (the detail's Back arrow, or a decision): only while it is on top, so
+ * a second tap during the slide back never removes the Feed (an empty stack crashes the app).
+ *
+ * @return whether it left: `false` for that second tap, which must do nothing else either.
  */
-fun MutableList<NavKey>.closeJob(key: JobKey) {
-    if (lastOrNull() == key) removeAt(lastIndex)
+fun MutableList<NavKey>.closeJob(key: JobKey): Boolean {
+    if (lastOrNull() != key) return false
+    removeAt(lastIndex)
+    return true
 }

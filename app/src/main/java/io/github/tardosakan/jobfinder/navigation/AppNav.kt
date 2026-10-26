@@ -32,6 +32,16 @@ fun AppNav(
 ) {
     // Saved when the phone turns or Android stops the app in the background.
     val backStack = rememberNavBackStack(FeedKey)
+    // Out here, not in the Feed's entry: the detail decides jobs through it too. The
+    // Activity keeps it (also across a turn of the phone); the Feed is never popped anyway,
+    // so it lives as long as before.
+    val feed: FeedViewModel =
+        viewModel(
+            factory =
+                FeedViewModel.factory(repository) {
+                    logError("Couldn't load or save the feed", it)
+                }
+        )
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -45,15 +55,6 @@ fun AppNav(
         entryProvider =
             entryProvider {
                 entry<FeedKey> {
-                    // The same ViewModel comes back after a turn of the phone and after
-                    // Back from a job: the factory runs only the first time.
-                    val feed: FeedViewModel =
-                        viewModel(
-                            factory =
-                                FeedViewModel.factory(repository) {
-                                    logError("Couldn't load the feed", it)
-                                }
-                        )
                     FeedRoute(
                         feed,
                         header = header,
@@ -69,7 +70,15 @@ fun AppNav(
                                     logError("Couldn't load job ${key.id}", it)
                                 }
                         )
-                    JobDetailRoute(detail, onBack = { backStack.closeJob(key) })
+                    JobDetailRoute(
+                        detail,
+                        onBack = { backStack.closeJob(key) },
+                        // Only the tap that closes the detail decides: a fast second tap
+                        // would get "already decided" and hide the Undo.
+                        onDecide = { swipe ->
+                            if (backStack.closeJob(key)) feed.decide(key.id, swipe)
+                        }
+                    )
                 }
             }
     )

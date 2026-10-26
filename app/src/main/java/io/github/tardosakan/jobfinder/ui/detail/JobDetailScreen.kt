@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,14 +37,17 @@ import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.sampleJobDetail
 import io.github.tardosakan.jobfinder.model.JobDetail
+import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.feed.scoreColor
 import io.github.tardosakan.jobfinder.ui.feed.signOf
 import io.github.tardosakan.jobfinder.ui.feed.signed
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
- * One job's detail for [state], as the web app's detail view: a top bar with Back, then the job's score, facts, salary, tasks, requirements and "Why this
- * score" and a button to the ad, scrolling. [onRetry] loads it again after a failed load.
+ * One job's detail for [state], as the web app's detail view: a top bar with Back, then the
+ * job's score, facts, salary, tasks, requirements and "Why this score" and a button to the
+ * ad, scrolling. [onRetry] loads it again after a failed load. A loaded job has a bar at the
+ * bottom: "Not for me" and "Interested" go to [onDecide].
  */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar
 @Composable
@@ -51,6 +55,7 @@ fun JobDetailScreen(
     state: JobDetailUiState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
+    onDecide: (Swipe) -> Unit,
     modifier: Modifier = Modifier
 ) {
     // Opens a link in the phone's browser.
@@ -70,7 +75,9 @@ fun JobDetailScreen(
                     }
                 }
             )
-        }
+        },
+        // Only for a job that loaded: no deciding what you can't see.
+        bottomBar = { if (job != null) DecisionBar(onDecide) }
     ) { padding ->
         when (state) {
             JobDetailUiState.Loading -> Centered(padding) {
@@ -95,6 +102,24 @@ fun JobDetailScreen(
                 contentPadding = padding,
                 onOpenAd = { uriHandler.openUri(state.job.url) }
             )
+        }
+    }
+}
+
+/** "Not for me" and "Interested", side by side, equal width (the web's decision bar). */
+@Composable
+private fun DecisionBar(onDecide: (Swipe) -> Unit) {
+    BottomAppBar {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedButton(onClick = { onDecide(Swipe.PASS) }, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.detail_pass))
+            }
+            Button(onClick = { onDecide(Swipe.LIKE) }, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.detail_like))
+            }
         }
     }
 }
@@ -258,7 +283,7 @@ private fun Padded(content: @Composable () -> Unit) {
 
 @Composable
 private fun PreviewDetail(state: JobDetailUiState) {
-    JobFinderTheme { JobDetailScreen(state, onBack = {}, onRetry = {}) }
+    JobFinderTheme { JobDetailScreen(state, onBack = {}, onRetry = {}, onDecide = {}) }
 }
 
 @Preview(name = "Ready", showSystemUi = true)
