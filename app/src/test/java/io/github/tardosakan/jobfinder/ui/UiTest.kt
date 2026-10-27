@@ -13,13 +13,15 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 fun text(@StringRes id: Int, vararg args: Any): String =
     ApplicationProvider.getApplicationContext<Context>().getString(id, *args)
 
-/** The app's plural [id] for [count], as the screen shows it ("3 new jobs"). */
-fun plural(@PluralsRes id: Int, count: Int): String =
-    ApplicationProvider.getApplicationContext<Context>().resources.getQuantityString(
-        id,
-        count,
-        count
-    )
+/**
+ * The app's plural [id] for [count], as the screen shows it ("3 new jobs"). Its values are
+ * [args], or just [count] when there are none.
+ */
+fun plural(@PluralsRes id: Int, count: Int, vararg args: Any): String {
+    val values = if (args.isEmpty()) arrayOf<Any>(count) else args
+    return ApplicationProvider.getApplicationContext<Context>().resources
+        .getQuantityString(id, count, *values)
+}
 
 /** Draws [content] as the app does: in the light theme, on its surface. */
 fun ComposeContentTestRule.setScreen(content: @Composable () -> Unit) {
