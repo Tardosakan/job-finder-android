@@ -27,6 +27,10 @@ cmd.exe /c gradlew.bat spotlessCheck lintDebug testDebugUnitTest assembleDebug
 
 `cmd.exe /c gradlew.bat spotlessApply` fixes the formatting (ktlint through Spotless).
 
+The Compose UI tests (`ui/**/*ScreenTest.kt`, `CardStackTest.kt`) run on the PC with
+Robolectric inside `testDebugUnitTest`. One class: `--tests
+"io.github.tardosakan.jobfinder.ui.me.MeScreenTest"` (the full name: `cmd.exe` expands `*`).
+
 ## Rules
 
 - **Git only from WSL** for this repo, never Windows git or Android Studio's Git buttons
