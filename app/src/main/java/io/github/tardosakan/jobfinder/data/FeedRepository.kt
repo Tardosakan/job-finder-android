@@ -37,7 +37,12 @@ class FeedRepository(private val api: FeedApi) {
     suspend fun feed(sort: String = "score"): Feed {
         val answer = api.feed(sort)
         val jobs = answer.jobs.map { it.toJob() }
-        return Feed(jobs, more = (answer.toDecide - jobs.size).coerceAtLeast(0))
+        return Feed(
+            jobs,
+            more = (answer.toDecide - jobs.size).coerceAtLeast(0),
+            hidden = answer.hidden,
+            runInProgress = answer.runInProgress
+        )
     }
 
     /** One job in full; a 404 `HttpException` when it is no longer in the feed. */

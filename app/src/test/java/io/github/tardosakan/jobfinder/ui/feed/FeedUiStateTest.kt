@@ -55,4 +55,22 @@ class FeedUiStateTest {
         assertEquals(false, FeedUiState.Loading.canDecide())
         assertEquals(false, loadFailed.canDecide())
     }
+
+    @Test
+    fun anEmptyFeedIsDone() {
+        assertEquals(true, FeedUiState.Ready(emptyList()).showsDone())
+    }
+
+    @Test
+    fun anEmptyFeedIsNotDoneWhileTheRunIsGoing() {
+        // The status banner says the run is still going; "That's all for today" would be wrong.
+        assertEquals(false, FeedUiState.Ready(emptyList(), runInProgress = true).showsDone())
+    }
+
+    @Test
+    fun rowsLeftAreNotDone() {
+        assertEquals(false, FeedUiState.Ready(jobs).showsDone())
+        // No rows sent, but more past the cap: not done either.
+        assertEquals(false, FeedUiState.Ready(emptyList(), more = 3).showsDone())
+    }
 }

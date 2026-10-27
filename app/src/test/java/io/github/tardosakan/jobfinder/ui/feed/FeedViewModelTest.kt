@@ -43,6 +43,17 @@ class FeedViewModelTest {
     }
 
     @Test
+    fun keepsHiddenAndTheRun() = runTest(rule.dispatcher) {
+        api.feed = feedOf(emptyList()).copy(runInProgress = true, hidden = 2)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertEquals(
+            FeedUiState.Ready(emptyList(), hidden = 2, runInProgress = true),
+            viewModel.uiState.value
+        )
+    }
+
+    @Test
     fun noServerIsAnErrorAndLoadsNothing() = runTest(rule.dispatcher) {
         val viewModel = FeedViewModel(null)
         advanceUntilIdle()

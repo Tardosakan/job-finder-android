@@ -1,6 +1,13 @@
 <resources>
     <string name="app_name">Job Finder</string>
-    <string name="feed_empty">No jobs yet. The next run fills this list.</string>
+    <string name="feed_done">That\'s all for today</string>
+    <plurals name="feed_done_hidden">
+        <item quantity="one">Your filters hide %d of today\'s jobs</item>
+        <item quantity="other">Your filters hide %d of today\'s jobs</item>
+    </plurals>
+    <string name="feed_next_today">Next run today at %s</string>
+    <string name="feed_next_tomorrow">Next run tomorrow at %s</string>
+    <string name="feed_check_filters">Check filters</string>
     <string name="feed_loading">Loading jobs…</string>
     <string name="feed_error">Couldn\'t reach the Asus. Is Tailscale on? Pull down to try again.</string>
     <string name="feed_refresh_error">Couldn\'t refresh. These are the jobs from before.</string>

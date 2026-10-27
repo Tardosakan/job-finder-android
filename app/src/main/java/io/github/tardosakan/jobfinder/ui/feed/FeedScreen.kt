@@ -2,6 +2,7 @@ package io.github.tardosakan.jobfinder.ui.feed
 
 import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -11,9 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +41,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.R
@@ -58,7 +63,8 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
  * [onFilters] and the round Me button for [onMe], with a dot when [status]'s run had
  * problems) and the Cards | List switch (showing [view]; a tap calls [onView]), the run's
  * status line (none while [status] is `null`), a message line when there is one, then the
- * jobs as a [CardStack] or one [JobRow] each. Pull down to call [onRefresh]; tap a card or row for [onJobClick]
+ * jobs as a [CardStack] or one [JobRow] each; with none left and the run done, "That's all
+ * for today" (how many the filters hide, the next run, Check filters → [onFilters]). Pull down to call [onRefresh]; tap a card or row for [onJobClick]
  * with its id; the stack's buttons call [onDecide]. The state's notice shows as a snackbar
  * at the bottom; its Undo calls [onUndo], and [onNoticeShown] hears when it has gone.
  */
@@ -186,6 +192,9 @@ fun FeedScreen(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())
                 ) {
+                    if (ready?.showsDone() == true) {
+                        item { EmptyFeed(ready.hidden, status?.nextRun, onFilters) }
+                    }
                     when (view) {
                         FeedView.CARDS -> if (jobs.isNotEmpty()) {
                             // One item as big as the list itself: the cards fill the screen,
@@ -222,6 +231,47 @@ fun FeedScreen(
     }
 }
 
+/**
+ * Nothing left to decide: "That's all for today", how many jobs the filters [hidden], when
+ * the [next] run starts (left out while the status is unknown), and Check filters.
+ */
+@Composable
+private fun EmptyFeed(hidden: Int, next: NextRun?, onFilters: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.feed_done),
+            style = MaterialTheme.typography.titleMedium
+        )
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        if (hidden > 0) {
+            Text(
+                text = pluralStringResource(R.plurals.feed_done_hidden, hidden, hidden),
+                color = muted,
+                textAlign = TextAlign.Center
+            )
+        }
+        if (next != null) {
+            val text = if (next.today) R.string.feed_next_today else R.string.feed_next_tomorrow
+            Text(stringResource(text, next.time), color = muted, textAlign = TextAlign.Center)
+        }
+        FilledTonalButton(onClick = onFilters, modifier = Modifier.padding(top = 8.dp)) {
+            Icon(
+                painterResource(R.drawable.ic_tune),
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize)
+            )
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+            Text(stringResource(R.string.feed_check_filters))
+        }
+    }
+}
+
 /** The snackbar's text for [notice]. */
 @StringRes
 fun noticeRes(notice: Notice): Int = when (notice) {
@@ -237,7 +287,10 @@ fun noticeRes(notice: Notice): Int = when (notice) {
 /** Only a saved decision can be undone. */
 fun offersUndo(notice: Notice): Boolean = notice == Notice.Liked || notice == Notice.Passed
 
-/** The line under the header for [state], or `null` when the jobs speak for themselves. */
+/**
+ * The line under the header for [state], or `null` when the jobs (or the empty Feed's block)
+ * speak for themselves.
+ */
 @StringRes
 fun messageRes(state: FeedUiState): Int? = when (state) {
     FeedUiState.Loading -> R.string.feed_loading
@@ -249,7 +302,6 @@ fun messageRes(state: FeedUiState): Int? = when (state) {
 
     is FeedUiState.Ready -> when {
         state.refreshFailed -> R.string.feed_refresh_error
-        state.jobs.isEmpty() -> R.string.feed_empty
         else -> null
     }
 }
@@ -301,10 +353,31 @@ private fun FeedScreenDarkPreview() {
     PreviewFeed(FeedUiState.Ready(sampleJobs))
 }
 
-@Preview(name = "Empty")
+@Preview(name = "Empty, filters hide some")
 @Composable
 private fun FeedScreenEmptyPreview() {
+    PreviewFeed(FeedUiState.Ready(emptyList(), hidden = 9))
+}
+
+@Preview(name = "Empty, nothing hidden")
+@Composable
+private fun FeedScreenEmptyNoneHiddenPreview() {
     PreviewFeed(FeedUiState.Ready(emptyList()))
+}
+
+@Preview(name = "Empty, no status yet")
+@Composable
+private fun FeedScreenEmptyNoStatusPreview() {
+    PreviewFeed(FeedUiState.Ready(emptyList(), hidden = 1), status = null)
+}
+
+@Preview(name = "Empty while the run is going")
+@Composable
+private fun FeedScreenEmptyGoingPreview() {
+    PreviewFeed(
+        FeedUiState.Ready(emptyList(), runInProgress = true),
+        status = Status(RunStatus(RunLevel.GOING, "Today 07:00", 0), NextRun(true, "07:00"))
+    )
 }
 
 @Preview(name = "Loading")

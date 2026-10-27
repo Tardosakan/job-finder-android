@@ -60,7 +60,9 @@ class FeedViewModel @Inject constructor(
                     FeedUiState.Ready(
                         feed.jobs,
                         notice = (it as? FeedUiState.Ready)?.notice,
-                        more = feed.more
+                        more = feed.more,
+                        hidden = feed.hidden,
+                        runInProgress = feed.runInProgress
                     )
                 }
             } catch (e: IOException) {

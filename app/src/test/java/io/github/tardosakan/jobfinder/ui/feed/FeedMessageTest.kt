@@ -33,8 +33,9 @@ class FeedMessageTest {
     }
 
     @Test
-    fun noJobs() {
-        assertEquals(R.string.feed_empty, messageRes(FeedUiState.Ready(emptyList())))
+    fun noJobsNeedNoMessage() {
+        // The empty Feed's block says it (or, while the run goes, the status banner).
+        assertNull(messageRes(FeedUiState.Ready(emptyList())))
     }
 
     @Test

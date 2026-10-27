@@ -13,13 +13,15 @@ import kotlinx.serialization.Serializable
  * @property runInProgress today's run is still going; its new jobs come when it's done.
  * @property toDecide every job in the feed, also those past the cap; 0 from a server older
  *   than step 10a.
+ * @property hidden today's jobs the filters hide; 0 from a server older than step 10b.
  */
 @Serializable
 data class FeedDto(
     val jobs: List<FeedRowDto>,
     val capped: Boolean,
     @SerialName("run_in_progress") val runInProgress: Boolean,
-    @SerialName("to_decide") val toDecide: Int = 0
+    @SerialName("to_decide") val toDecide: Int = 0,
+    val hidden: Int = 0
 )
 
 /**

@@ -31,6 +31,7 @@ import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Test
@@ -97,6 +98,21 @@ class FeedRepositoryTest {
     fun moreIsNeverBelowZero() = runTest {
         // An old server sends no to_decide (0).
         assertEquals(0, FeedRepository(api).feed().more)
+    }
+
+    @Test
+    fun mapsHiddenAndTheRun() = runTest {
+        api.feed = api.feed!!.copy(runInProgress = true, hidden = 4)
+        val feed = FeedRepository(api).feed()
+        assertEquals(4, feed.hidden)
+        assertEquals(true, feed.runInProgress)
+    }
+
+    @Test
+    fun anOldServersFeedHidesNothing() {
+        // A server before step 10b sends no hidden.
+        val json = """{"jobs": [], "capped": false, "run_in_progress": false, "to_decide": 0}"""
+        assertEquals(0, Json.decodeFromString<FeedDto>(json).hidden)
     }
 
     @Test

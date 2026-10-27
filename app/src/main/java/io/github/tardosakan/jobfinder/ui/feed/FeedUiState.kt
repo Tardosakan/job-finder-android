@@ -14,13 +14,17 @@ sealed interface FeedUiState {
      * @property refreshFailed the last refresh failed; these are the jobs from before.
      * @property notice what the snackbar says once; the screen reports it shown, then it goes.
      * @property more jobs to decide that the server did not send (past its cap); see [toDecide].
+     * @property hidden today's jobs the filters hide (the empty Feed says how many).
+     * @property runInProgress today's run is still going: no "That's all for today" yet.
      */
     data class Ready(
         val jobs: List<Job>,
         val refreshing: Boolean = false,
         val refreshFailed: Boolean = false,
         val notice: Notice? = null,
-        val more: Int = 0
+        val more: Int = 0,
+        val hidden: Int = 0,
+        val runInProgress: Boolean = false
     ) : FeedUiState
 
     /** Nothing to show, and why. */
@@ -74,6 +78,12 @@ fun List<Job>.putBack(job: Job, index: Int): List<Job> {
 
 /** All the jobs to decide, also those not sent: a decision lowers it, its Undo raises it. */
 fun FeedUiState.Ready.toDecide(): Int = jobs.size + more
+
+/**
+ * Whether the Feed shows "That's all for today": nothing left to decide, and the run is done.
+ * While it is still going, the status banner says so instead (the web does the same).
+ */
+fun FeedUiState.Ready.showsDone(): Boolean = jobs.isEmpty() && more == 0 && !runInProgress
 
 /**
  * Whether a job may be decided now: only with the Feed's rows on screen. After Android
