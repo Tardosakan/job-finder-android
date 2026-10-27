@@ -3,6 +3,7 @@ package io.github.tardosakan.jobfinder.ui.feed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 
 /**
@@ -13,8 +14,12 @@ import androidx.compose.ui.unit.Dp
 @Composable
 fun WholeItems(gap: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Layout(content = content, modifier = modifier) { measurables, constraints ->
-        // Measure: each child as tall as it wants (no minimum), as wide as we are allowed.
-        val placeables = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
+        // Measure: each child as tall as it wants (no limit, else a two-line task offered one
+        // line's room would report one line and pass as fitting), as wide as we are allowed.
+        val placeables =
+            measurables.map {
+                it.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+            }
         val gapPx = gap.roundToPx()
         val shown =
             if (constraints.hasBoundedHeight) {

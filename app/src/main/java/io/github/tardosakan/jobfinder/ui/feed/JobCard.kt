@@ -74,33 +74,35 @@ fun JobCard(
         // BoxWithConstraints: the card's own height is known here, so the requirements can go.
         BoxWithConstraints {
             val roomy = maxHeight >= RequirementsMinHeight
-            Column(
-                modifier = Modifier.fillMaxSize().padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Head(job, intent, intentColor)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    // No maxLines: titles wrap, never cut off (as in the list).
-                    Text(text = job.title, style = MaterialTheme.typography.titleMedium)
-                    if (job.company != null) {
-                        Text(
-                            text = job.company,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
+            // The foot outside the weighted body: Compose measures it first, so the salary
+            // always fits and sits at the bottom edge; the body gets the rest.
+            Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Head(job, intent, intentColor)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        // No maxLines: titles wrap, never cut off (as in the list).
+                        Text(text = job.title, style = MaterialTheme.typography.titleMedium)
+                        if (job.company != null) {
+                            Text(
+                                text = job.company,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
                     }
-                }
-                if (job.facts.isNotEmpty()) FactTags(job.facts)
-                if (job.tasks.isNotEmpty()) {
-                    // Takes only the room left (fill = false): whole tasks, the rest left out.
-                    WholeItems(gap = 6.dp, modifier = Modifier.weight(1f, fill = false)) {
-                        job.tasks.forEach { Task(it) }
+                    if (job.facts.isNotEmpty()) FactTags(job.facts)
+                    if (job.tasks.isNotEmpty()) {
+                        // The body's only weighted child: all the room left, whole tasks only.
+                        WholeItems(gap = 6.dp, modifier = Modifier.weight(1f, fill = false)) {
+                            job.tasks.forEach { Task(it) }
+                        }
                     }
+                    if (roomy && job.requirements.isNotEmpty()) Requirements(job.requirements)
                 }
-                if (roomy && job.requirements.isNotEmpty()) Requirements(job.requirements)
-                // Pushes the foot down to the card's bottom edge.
-                Spacer(Modifier.weight(1f))
-                Foot(job)
+                Foot(job, modifier = Modifier.padding(top = 16.dp))
             }
         }
     }
@@ -185,8 +187,8 @@ private fun Requirements(requirements: List<Requirement>) {
 
 /** A hairline, then the salary: the figure big, what it is under it; muted when not posted. */
 @Composable
-private fun Foot(job: Job) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+private fun Foot(job: Job, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         HorizontalDivider(
             modifier = Modifier.padding(bottom = 14.dp),
             color = MaterialTheme.colorScheme.outlineVariant

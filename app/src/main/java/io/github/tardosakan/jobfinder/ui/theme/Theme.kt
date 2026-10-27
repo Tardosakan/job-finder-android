@@ -40,7 +40,11 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainerHighest = DarkSurfaceHigh,
     outline = DarkOutline,
     outlineVariant = DarkHairline,
-    scrim = DarkScrim
+    scrim = DarkScrim,
+    // The snackbar, turned around: ink behind, surface for its text, the other primary (Undo).
+    inverseSurface = DarkInk,
+    inverseOnSurface = DarkSurface,
+    inversePrimary = LightPrimary
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -73,7 +77,11 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainerHighest = LightSurfaceHigh,
     outline = LightOutline,
     outlineVariant = LightHairline,
-    scrim = LightScrim
+    scrim = LightScrim,
+    // The snackbar, turned around: ink behind, surface for its text, the other primary (Undo).
+    inverseSurface = LightInk,
+    inverseOnSurface = LightSurface,
+    inversePrimary = DarkPrimary
 )
 
 /**
