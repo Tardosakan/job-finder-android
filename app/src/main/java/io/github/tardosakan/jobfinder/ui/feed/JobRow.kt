@@ -40,7 +40,7 @@ fun JobRow(job: Job, onClick: () -> Unit, modifier: Modifier = Modifier) {
                 Text(
                     text = job.meta,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
             if (job.salary != null) {

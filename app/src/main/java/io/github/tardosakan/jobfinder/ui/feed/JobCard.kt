@@ -1,7 +1,7 @@
 package io.github.tardosakan.jobfinder.ui.feed
 
 import android.content.res.Configuration
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,8 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -20,11 +21,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.sampleJobs
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
+import io.github.tardosakan.jobfinder.ui.theme.JobFinderType
+
+/** The web's radius-lg: the swipe card is the one big object on screen. */
+private val CardShape = RoundedCornerShape(24.dp)
 
 /**
  * One card of the Feed's stack: the score top right, the title, the meta line, the salary at
@@ -47,15 +53,14 @@ fun JobCard(
             Swipe.PASS -> MaterialTheme.colorScheme.tertiary
             null -> null
         }
-    val edged =
-        if (intentColor == null) {
-            modifier
-        } else {
-            modifier.border(2.dp, intentColor, CardDefaults.elevatedShape)
-        }
+    // As the web's card: flat, a hairline edge that takes the intent's colour while dragged.
+    val border = BorderStroke(1.dp, intentColor ?: MaterialTheme.colorScheme.outlineVariant)
+    val colors = CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    )
     val content: @Composable () -> Unit = {
         Column(
-            modifier = Modifier.fillMaxSize().padding(20.dp),
+            modifier = Modifier.fillMaxSize().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(modifier = Modifier.fillMaxWidth()) {
@@ -74,10 +79,10 @@ fun JobCard(
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                ScoreText(job.score)
+                ScoreText(job.score, size = 30.sp)
             }
             // No maxLines: titles wrap, never cut off (as in the list).
-            Text(text = job.title, style = MaterialTheme.typography.headlineSmall)
+            Text(text = job.title, style = MaterialTheme.typography.titleMedium)
             if (job.meta.isNotEmpty()) {
                 Text(
                     text = job.meta,
@@ -88,15 +93,15 @@ fun JobCard(
             // Pushes the salary down to the card's bottom edge.
             Spacer(Modifier.weight(1f))
             if (job.salary != null) {
-                Text(text = job.salary, style = MaterialTheme.typography.titleMedium)
+                Text(text = job.salary, style = JobFinderType.salary)
             }
         }
     }
-    // Two ElevatedCards: the one with onClick reacts to taps (ripple, TalkBack "button").
+    // Two Cards: the one with onClick reacts to taps (ripple, TalkBack "button").
     if (onClick == null) {
-        ElevatedCard(modifier = edged) { content() }
+        Card(modifier, CardShape, colors, border = border) { content() }
     } else {
-        ElevatedCard(onClick = onClick, modifier = edged) { content() }
+        Card(onClick, modifier, shape = CardShape, colors = colors, border = border) { content() }
     }
 }
 

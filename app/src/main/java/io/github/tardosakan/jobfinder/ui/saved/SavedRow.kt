@@ -56,7 +56,7 @@ fun SavedRow(
                     Text(
                         text = job.meta,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }

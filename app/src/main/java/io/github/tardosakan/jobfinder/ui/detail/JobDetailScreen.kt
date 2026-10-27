@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.sampleJobDetail
 import io.github.tardosakan.jobfinder.model.JobDetail
@@ -42,6 +43,7 @@ import io.github.tardosakan.jobfinder.ui.feed.scoreColor
 import io.github.tardosakan.jobfinder.ui.feed.signOf
 import io.github.tardosakan.jobfinder.ui.feed.signed
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
+import io.github.tardosakan.jobfinder.ui.theme.JobFinderType
 
 /**
  * One job's detail for [state], as the web app's detail view: a top bar with Back, then the
@@ -205,12 +207,12 @@ private fun Head(job: JobDetail) {
                 Text(
                     text = signed(job.score),
                     color = scoreColor(signOf(job.score)),
-                    style = MaterialTheme.typography.headlineMedium
+                    style = JobFinderType.score(44.sp)
                 )
                 Text(
                     text = job.scoreLabel,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
             Text(text = job.title, style = MaterialTheme.typography.titleLarge)
@@ -231,14 +233,15 @@ private fun Head(job: JobDetail) {
             }
             // The first line is the figure, the rest says what it is.
             job.salary.forEachIndexed { index, line ->
-                Text(
-                    text = line,
-                    style = if (index == 0) {
-                        MaterialTheme.typography.titleMedium
-                    } else {
-                        MaterialTheme.typography.bodySmall
-                    }
-                )
+                if (index == 0) {
+                    Text(text = line, style = JobFinderType.salary)
+                } else {
+                    Text(
+                        text = line,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         }
     }
@@ -251,7 +254,7 @@ private fun LazyListScope.section(@StringRes title: Int) {
             Text(
                 text = stringResource(title),
                 modifier = Modifier.padding(top = 8.dp),
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleSmall
             )
         }
     }
