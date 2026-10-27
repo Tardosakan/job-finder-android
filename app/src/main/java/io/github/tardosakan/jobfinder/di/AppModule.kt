@@ -1,9 +1,15 @@
 package io.github.tardosakan.jobfinder.di
 
+import android.content.Context
 import android.util.Log
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.tardosakan.jobfinder.BuildConfig
 import io.github.tardosakan.jobfinder.ErrorLog
@@ -24,6 +30,15 @@ object AppModule {
     @Provides
     @Singleton
     fun repository(): FeedRepository? = repositoryFor(BuildConfig.SERVER_URL)
+
+    /**
+     * The settings file (`settings.preferences_pb` in the app's own storage). Once for the
+     * whole app: two DataStores on one file throw.
+     */
+    @Provides
+    @Singleton
+    fun settingsStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
 
     /** Failures go to Logcat (filter "JobFinder"). */
     @Provides

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window behind the app until Compose draws: the web's surface (Color.kt's
+         LightSurface; values-night: DarkSurface). The only colours outside Compose. -->
+    <color name="window_background">#FFF3F5F8</color>
+</resources>
