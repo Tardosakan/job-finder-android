@@ -22,12 +22,21 @@ data class FeedDto(
     @SerialName("to_decide") val toDecide: Int = 0
 )
 
-/** One row of the feed (the server's `FeedRowOut`); see `Job` for what each field means. */
+/**
+ * One row of the feed (the server's `FeedRowOut`); see `Job` for what each field means. The
+ * card's fields have defaults: a server before step 10a doesn't send them.
+ */
 @Serializable
 data class FeedRowDto(
     @SerialName("posting_id") val postingId: Long,
     val title: String,
     val meta: String,
     val score: Int,
-    val salary: String?
+    val salary: String?,
+    val company: String? = null,
+    val posted: String? = null,
+    val facts: List<FactDto> = emptyList(),
+    val tasks: List<String> = emptyList(),
+    val requirements: List<RequirementDto> = emptyList(),
+    @SerialName("salary_lines") val salaryLines: List<String> = emptyList()
 )

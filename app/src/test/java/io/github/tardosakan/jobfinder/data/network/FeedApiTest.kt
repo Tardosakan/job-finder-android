@@ -67,6 +67,21 @@ class FeedApiTest {
     }
 
     @Test
+    fun parsesTheCardFields() = runTest {
+        answer(CARD_JSON)
+        val row = api.feed().jobs.single()
+        assertEquals("Minta Kft.", row.company)
+        assertEquals("2 days ago", row.posted)
+        assertEquals(
+            listOf(FactDto("Budapest", false, "location_on"), FactDto("Remote", true, "public")),
+            row.facts
+        )
+        assertEquals(listOf("Szerverek üzemeltetése", "Hibaelhárítás"), row.tasks)
+        assertEquals(listOf(RequirementDto("Experience", "2+ years")), row.requirements)
+        assertEquals(listOf("650 000 Ft", "Gross per month"), row.salaryLines)
+    }
+
+    @Test
     fun anOldServerWithoutToDecideIsZero() = runTest {
         answer(FEED_JSON) // has no "to_decide"
         assertEquals(0, api.feed().toDecide)
@@ -222,6 +237,21 @@ class FeedApiTest {
               {"posting_id": 7, "title": "Éjszakai operátor", "meta": "", "score": -4, "salary": null}
              ],
              "capped": false, "run_in_progress": true}
+            """.trimIndent()
+
+        val CARD_JSON =
+            """
+            {"jobs": [
+              {"posting_id": 12, "title": "Rendszergazda", "meta": "Minta Kft. · Budapest",
+               "score": 3, "salary": "650 000 Ft gross", "company": "Minta Kft.",
+               "posted": "2 days ago",
+               "facts": [{"icon": "location_on", "text": "Budapest", "warn": false},
+                         {"icon": "public", "text": "Remote", "warn": true}],
+               "tasks": ["Szerverek üzemeltetése", "Hibaelhárítás"],
+               "requirements": [{"label": "Experience", "text": "2+ years"}],
+               "salary_lines": ["650 000 Ft", "Gross per month"]}
+             ],
+             "capped": false, "run_in_progress": false, "to_decide": 1}
             """.trimIndent()
 
         val JOB_JSON =

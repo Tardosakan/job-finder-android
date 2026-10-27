@@ -23,9 +23,9 @@ data class JobDetailDto(
     val site: String
 )
 
-/** One of the job's facts (the server's `FactOut`). */
+/** One of the job's facts (the server's `FactOut`); [icon] is "" from a server before 10a. */
 @Serializable
-data class FactDto(val text: String, val warn: Boolean)
+data class FactDto(val text: String, val warn: Boolean, val icon: String = "")
 
 /** One requirement (the server's `RequirementOut`). */
 @Serializable

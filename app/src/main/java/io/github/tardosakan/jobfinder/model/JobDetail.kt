@@ -31,8 +31,12 @@ data class JobDetail(
     val site: String
 )
 
-/** A fact about the job; [warn] marks the one to check before saying yes (remote, from where?). */
-data class Fact(val text: String, val warn: Boolean)
+/**
+ * A fact about the job; [warn] marks the one to check before saying yes (remote, from where?).
+ * [icon] is the server's Material Symbols name ("location_on"); "" or one the app doesn't
+ * know shows no icon.
+ */
+data class Fact(val text: String, val warn: Boolean, val icon: String = "")
 
 /** A requirement: [label] ("Experience") and what the ad asks. */
 data class Requirement(val label: String, val text: String)

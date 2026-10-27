@@ -50,6 +50,33 @@ class FeedRepositoryTest {
     }
 
     @Test
+    fun mapsTheCardFields() = runTest {
+        val row =
+            FeedRowDto(
+                12,
+                "Rendszergazda",
+                "Minta Kft. · Budapest",
+                3,
+                null,
+                company = "Minta Kft.",
+                posted = "Today",
+                facts = listOf(FactDto("Budapest", false, "location_on")),
+                tasks = listOf("Hibaelhárítás"),
+                requirements = listOf(RequirementDto("Experience", "Not stated")),
+                salaryLines = listOf("Salary not posted")
+            )
+        val job = FeedRepository(
+            FakeFeedApi(FeedDto(listOf(row), false, false))
+        ).feed().jobs.single()
+        assertEquals("Minta Kft.", job.company)
+        assertEquals("Today", job.posted)
+        assertEquals(listOf(Fact("Budapest", false, "location_on")), job.facts)
+        assertEquals(listOf("Hibaelhárítás"), job.tasks)
+        assertEquals(listOf(Requirement("Experience", "Not stated")), job.requirements)
+        assertEquals(listOf("Salary not posted"), job.salaryLines)
+    }
+
+    @Test
     fun moreIsWhatTheServerDidNotSend() = runTest {
         api.feed = api.feed!!.copy(capped = true, toDecide = 5)
         assertEquals(3, FeedRepository(api).feed().more)

@@ -1,10 +1,12 @@
 package io.github.tardosakan.jobfinder.data
 
 import io.github.tardosakan.jobfinder.data.network.DecisionInDto
+import io.github.tardosakan.jobfinder.data.network.FactDto
 import io.github.tardosakan.jobfinder.data.network.FeedApi
 import io.github.tardosakan.jobfinder.data.network.FeedRowDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
+import io.github.tardosakan.jobfinder.data.network.RequirementDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
 import io.github.tardosakan.jobfinder.model.Fact
 import io.github.tardosakan.jobfinder.model.Feed
@@ -61,7 +63,13 @@ fun FeedRowDto.toJob(): Job = Job(
     title = title,
     meta = meta,
     score = score,
-    salary = salary
+    salary = salary,
+    company = company,
+    posted = posted,
+    facts = facts.map { it.toFact() },
+    tasks = tasks,
+    requirements = requirements.map { it.toRequirement() },
+    salaryLines = salaryLines
 )
 
 /** A saved row as the app's own [SavedJob]; a stage the app doesn't know is [Stage.CLOSED]. */
@@ -87,14 +95,18 @@ fun JobDetailDto.toJobDetail(): JobDetail = JobDetail(
     company = company,
     score = score,
     scoreLabel = scoreLabel,
-    facts = facts.map { Fact(it.text, it.warn) },
+    facts = facts.map { it.toFact() },
     salary = salary,
     keyTasks = keyTasks,
-    requirements = requirements.map { Requirement(it.label, it.text) },
+    requirements = requirements.map { it.toRequirement() },
     reasons = reasons.map { it.toReason() },
     url = url,
     site = site
 )
+
+fun FactDto.toFact(): Fact = Fact(text, warn, icon)
+
+fun RequirementDto.toRequirement(): Requirement = Requirement(label, text)
 
 /** A reason line; a sign the app doesn't know (a newer server) shows as [ScoreSign.ZERO]. */
 fun ReasonDto.toReason(): Reason = Reason(
