@@ -49,6 +49,17 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions {
+        // Robolectric reads the app's real strings, fonts and themes
+        unitTests.isIncludeAndroidResources = true
+        // Robolectric reaches into Java's internals, which new JDKs lock unless opened
+        unitTests.all {
+            it.jvmArgs(
+                "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
+                "--enable-native-access=ALL-UNNAMED"
+            )
+        }
+    }
 }
 
 dependencies {
@@ -76,6 +87,13 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+    // Compose UI tests on the PC: Robolectric stands in for Android (step 11)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.junit)
+    // ui-test-junit4 brings Espresso 3.5.0, which calls a method new Android removed
+    testImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
