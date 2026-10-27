@@ -7,6 +7,7 @@ import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
 import io.github.tardosakan.jobfinder.model.Fact
+import io.github.tardosakan.jobfinder.model.Feed
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
 import io.github.tardosakan.jobfinder.model.Reason
@@ -22,7 +23,11 @@ import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
  */
 class FeedRepository(private val api: FeedApi) {
     /** The ranked feed, sorted by [sort] ("score", "salary", "newest", "experience"). */
-    suspend fun feed(sort: String = "score"): List<Job> = api.feed(sort).jobs.map { it.toJob() }
+    suspend fun feed(sort: String = "score"): Feed {
+        val answer = api.feed(sort)
+        val jobs = answer.jobs.map { it.toJob() }
+        return Feed(jobs, more = (answer.toDecide - jobs.size).coerceAtLeast(0))
+    }
 
     /** One job in full; a 404 `HttpException` when it is no longer in the feed. */
     suspend fun job(id: Long): JobDetail = api.job(id).toJobDetail()

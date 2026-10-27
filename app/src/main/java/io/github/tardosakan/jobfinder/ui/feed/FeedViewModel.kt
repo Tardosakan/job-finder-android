@@ -54,10 +54,14 @@ class FeedViewModel @Inject constructor(
         loading = viewModelScope.launch {
             // Only these three: a CancellationException (the ViewModel is gone) must go on.
             try {
-                val jobs = repository.feed()
+                val feed = repository.feed()
                 // A notice not shown yet stays: else the refresh would close its snackbar.
                 state.update {
-                    FeedUiState.Ready(jobs, notice = (it as? FeedUiState.Ready)?.notice)
+                    FeedUiState.Ready(
+                        feed.jobs,
+                        notice = (it as? FeedUiState.Ready)?.notice,
+                        more = feed.more
+                    )
                 }
             } catch (e: IOException) {
                 failed(e) // no network, Tailscale off, the Asus down

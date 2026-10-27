@@ -43,9 +43,9 @@ class KeysTest {
     }
 
     @Test
-    fun openTabPutsSavedOnTheFeed() {
+    fun openSavedPutsSavedOnTheFeed() {
         val backStack = mutableListOf<NavKey>(FeedKey)
-        backStack.openTab(SavedKey)
+        backStack.openSaved()
         assertEquals(listOf(FeedKey, SavedKey), backStack)
     }
 
@@ -53,27 +53,23 @@ class KeysTest {
     fun openingSavedAgainStacksNothing() {
         // Else Back would need two taps to reach the Feed.
         val backStack = mutableListOf<NavKey>(FeedKey, SavedKey)
-        backStack.openTab(SavedKey)
+        backStack.openSaved()
         assertEquals(listOf(FeedKey, SavedKey), backStack)
     }
 
     @Test
-    fun openTabFeedGoesBackToTheFeed() {
+    fun closeSavedGoesBackToTheFeedOnce() {
+        // A second tap on Back while Saved slides away must not remove the Feed.
         val backStack = mutableListOf<NavKey>(FeedKey, SavedKey)
-        backStack.openTab(FeedKey)
-        assertEquals(listOf(FeedKey), backStack)
-        backStack.openTab(FeedKey)
+        backStack.closeSaved()
+        backStack.closeSaved()
         assertEquals(listOf(FeedKey), backStack)
     }
 
     @Test
-    fun currentTabIsTheTopTab() {
-        assertEquals(FeedKey, listOf<NavKey>(FeedKey).currentTab())
-        assertEquals(SavedKey, listOf<NavKey>(FeedKey, SavedKey).currentTab())
-    }
-
-    @Test
-    fun aDetailHasNoTab() {
-        assertEquals(null, listOf<NavKey>(FeedKey, JobKey(7)).currentTab())
+    fun openSavedFromADetailLeavesTheDetail() {
+        val backStack = mutableListOf<NavKey>(FeedKey, JobKey(7))
+        backStack.openSaved()
+        assertEquals(listOf(FeedKey, SavedKey), backStack)
     }
 }

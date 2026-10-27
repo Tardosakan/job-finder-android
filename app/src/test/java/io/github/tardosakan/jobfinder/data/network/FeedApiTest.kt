@@ -67,6 +67,18 @@ class FeedApiTest {
     }
 
     @Test
+    fun anOldServerWithoutToDecideIsZero() = runTest {
+        answer(FEED_JSON) // has no "to_decide"
+        assertEquals(0, api.feed().toDecide)
+    }
+
+    @Test
+    fun parsesToDecide() = runTest {
+        answer("""{"jobs": [], "capped": true, "run_in_progress": false, "to_decide": 140}""")
+        assertEquals(140, api.feed().toDecide)
+    }
+
+    @Test
     fun asksForTheFeedSortedByScore() = runTest {
         answer(FEED_JSON)
         api.feed()

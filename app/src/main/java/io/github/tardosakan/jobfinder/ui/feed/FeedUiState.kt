@@ -13,12 +13,14 @@ sealed interface FeedUiState {
      * @property refreshing a refresh is running; the jobs stay on screen meanwhile.
      * @property refreshFailed the last refresh failed; these are the jobs from before.
      * @property notice what the snackbar says once; the screen reports it shown, then it goes.
+     * @property more jobs to decide that the server did not send (past its cap); see [toDecide].
      */
     data class Ready(
         val jobs: List<Job>,
         val refreshing: Boolean = false,
         val refreshFailed: Boolean = false,
-        val notice: Notice? = null
+        val notice: Notice? = null,
+        val more: Int = 0
     ) : FeedUiState
 
     /** Nothing to show, and why. */
@@ -69,6 +71,9 @@ fun List<Job>.putBack(job: Job, index: Int): List<Job> {
     if (any { it.id == job.id }) return this
     return toMutableList().apply { add(index.coerceAtMost(size), job) }
 }
+
+/** All the jobs to decide, also those not sent: a decision lowers it, its Undo raises it. */
+fun FeedUiState.Ready.toDecide(): Int = jobs.size + more
 
 /**
  * Whether a job may be decided now: only with the Feed's rows on screen. After Android

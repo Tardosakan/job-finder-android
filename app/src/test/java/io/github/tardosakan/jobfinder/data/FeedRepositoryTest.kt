@@ -45,8 +45,20 @@ class FeedRepositoryTest {
                 Job(12, "Rendszergazda", "Minta Kft. · Budapest · Hybrid", 3, "650 000 Ft gross"),
                 Job(7, "Éjszakai operátor", "", -4, null)
             ),
-            FeedRepository(api).feed()
+            FeedRepository(api).feed().jobs
         )
+    }
+
+    @Test
+    fun moreIsWhatTheServerDidNotSend() = runTest {
+        api.feed = api.feed!!.copy(capped = true, toDecide = 5)
+        assertEquals(3, FeedRepository(api).feed().more)
+    }
+
+    @Test
+    fun moreIsNeverBelowZero() = runTest {
+        // An old server sends no to_decide (0).
+        assertEquals(0, FeedRepository(api).feed().more)
     }
 
     @Test
@@ -60,7 +72,7 @@ class FeedRepositoryTest {
     @Test
     fun anEmptyFeedIsAnEmptyList() = runTest {
         val empty = FakeFeedApi(FeedDto(emptyList(), capped = false, runInProgress = true))
-        assertEquals(emptyList<Job>(), FeedRepository(empty).feed())
+        assertEquals(emptyList<Job>(), FeedRepository(empty).feed().jobs)
     }
 
     @Test

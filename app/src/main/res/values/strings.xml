@@ -29,8 +29,11 @@
     <string name="notice_undo_failed">Couldn\'t undo. Is Tailscale on?</string>
     <string name="feed_view_cards">Cards</string>
     <string name="feed_view_list">List</string>
-    <string name="tab_feed">Feed</string>
-    <string name="tab_saved">Saved</string>
+    <string name="feed_title">Feed</string>
+    <plurals name="feed_to_decide">
+        <item quantity="one">%d to decide</item>
+        <item quantity="other">%d to decide</item>
+    </plurals>
     <string name="saved_title">Saved</string>
     <plurals name="saved_count">
         <item quantity="one">%d job</item>

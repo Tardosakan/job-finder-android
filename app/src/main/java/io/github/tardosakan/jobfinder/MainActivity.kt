@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             JobFinderTheme {
-                AppNav(header = text, errorLog = errorLog)
+                AppNav(errorLog = errorLog)
             }
         }
     }

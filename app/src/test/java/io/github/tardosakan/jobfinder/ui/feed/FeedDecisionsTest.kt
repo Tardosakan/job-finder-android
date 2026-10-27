@@ -44,6 +44,24 @@ class FeedDecisionsTest {
         HttpException(Response.error<DecisionDto>(code, "".toResponseBody()))
 
     @Test
+    fun theCountFollowsDecisionsUndoAndRefresh() = runTest(rule.dispatcher) {
+        // Capped: 3 rows sent of 5 to decide.
+        api.feed = feedOf(listOf(a, b, c)).copy(capped = true, toDecide = 5)
+        val viewModel = loaded()
+        assertEquals(5, viewModel.ready().toDecide())
+        viewModel.decide(2, Swipe.PASS)
+        advanceUntilIdle()
+        assertEquals(4, viewModel.ready().toDecide())
+        viewModel.undo()
+        advanceUntilIdle()
+        assertEquals(5, viewModel.ready().toDecide())
+        api.feed = feedOf(listOf(a)).copy(toDecide = 1)
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertEquals(1, viewModel.ready().toDecide())
+    }
+
+    @Test
     fun decideRemovesTheRowAtOnce() = runTest(rule.dispatcher) {
         val viewModel = loaded()
         viewModel.decide(2, Swipe.PASS)

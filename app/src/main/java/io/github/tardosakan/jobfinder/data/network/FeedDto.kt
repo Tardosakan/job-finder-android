@@ -11,12 +11,15 @@ import kotlinx.serialization.Serializable
  * @property jobs the rows, in the sort's order (at most 100).
  * @property capped the server had more rows than it sent.
  * @property runInProgress today's run is still going; its new jobs come when it's done.
+ * @property toDecide every job in the feed, also those past the cap; 0 from a server older
+ *   than step 10a.
  */
 @Serializable
 data class FeedDto(
     val jobs: List<FeedRowDto>,
     val capped: Boolean,
-    @SerialName("run_in_progress") val runInProgress: Boolean
+    @SerialName("run_in_progress") val runInProgress: Boolean,
+    @SerialName("to_decide") val toDecide: Int = 0
 )
 
 /** One row of the feed (the server's `FeedRowOut`); see `Job` for what each field means. */

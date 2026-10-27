@@ -36,14 +36,16 @@ fun MutableList<NavKey>.closeJob(key: JobKey): Boolean {
 }
 
 /**
- * Shows the tab [tab]: everything above the Feed goes, then [tab] goes on top (unless it is
- * the Feed). So the stack is `[Feed]` or `[Feed, Saved]`, and Back from Saved reaches the
- * Feed in one tap, as Android expects of tabs.
+ * Shows Saved (the Feed's top bar button): everything above the Feed goes, then Saved goes on
+ * top. So the stack is `[Feed, Saved]`, also after a second tap, and Back reaches the Feed
+ * in one tap.
  */
-fun MutableList<NavKey>.openTab(tab: NavKey) {
+fun MutableList<NavKey>.openSaved() {
     while (size > 1) removeAt(lastIndex)
-    if (tab != FeedKey) add(tab)
+    add(SavedKey)
 }
 
-/** The tab on screen, or `null` when the top is no tab (a job's detail has no tab bar). */
-fun List<NavKey>.currentTab(): NavKey? = lastOrNull()?.takeIf { it == FeedKey || it == SavedKey }
+/** Leaves Saved (its Back arrow): only while it is on top, as [closeJob]. */
+fun MutableList<NavKey>.closeSaved() {
+    if (lastOrNull() == SavedKey) removeAt(lastIndex)
+}
