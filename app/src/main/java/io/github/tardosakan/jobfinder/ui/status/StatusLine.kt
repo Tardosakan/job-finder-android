@@ -29,13 +29,8 @@ sealed interface StatusLine {
 fun statusLine(run: RunStatus?): StatusLine {
     if (run == null) return StatusLine.NoRun
     return when (run.level) {
-        RunLevel.OK -> if (run.new >
-            0
-        ) {
-            StatusLine.NewJobs(run.time, run.new)
-        } else {
-            StatusLine.NoneNew(run.time)
-        }
+        RunLevel.OK ->
+            if (run.new > 0) StatusLine.NewJobs(run.time, run.new) else StatusLine.NoneNew(run.time)
 
         RunLevel.GOING -> StatusLine.Going
 
