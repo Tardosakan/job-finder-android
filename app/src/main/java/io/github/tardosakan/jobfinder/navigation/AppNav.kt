@@ -1,13 +1,8 @@
 package io.github.tardosakan.jobfinder.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -16,13 +11,15 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.tardosakan.jobfinder.ErrorLog
-import io.github.tardosakan.jobfinder.R
-import io.github.tardosakan.jobfinder.ui.TopBar
+import io.github.tardosakan.jobfinder.ui.SettingsViewModel
 import io.github.tardosakan.jobfinder.ui.detail.JobDetailRoute
 import io.github.tardosakan.jobfinder.ui.detail.JobDetailViewModel
 import io.github.tardosakan.jobfinder.ui.feed.FeedRoute
 import io.github.tardosakan.jobfinder.ui.feed.FeedViewModel
 import io.github.tardosakan.jobfinder.ui.feed.canDecide
+import io.github.tardosakan.jobfinder.ui.filters.FiltersRoute
+import io.github.tardosakan.jobfinder.ui.filters.FiltersViewModel
+import io.github.tardosakan.jobfinder.ui.me.MeRoute
 import io.github.tardosakan.jobfinder.ui.saved.SavedRoute
 import io.github.tardosakan.jobfinder.ui.saved.SavedViewModel
 import io.github.tardosakan.jobfinder.ui.status.StatusViewModel
@@ -38,9 +35,11 @@ import io.github.tardosakan.jobfinder.ui.status.StatusViewModel
  * entry for Saved and a job's detail.
  *
  * @param errorLog where a link that can't be opened is noted (the ViewModels log their own).
+ * @param settings the kept choices, made in the Activity (it needs the theme first): Me
+ *   shows and changes them.
  */
 @Composable
-fun AppNav(errorLog: ErrorLog) {
+fun AppNav(errorLog: ErrorLog, settings: SettingsViewModel) {
     // Saved when the phone turns or Android stops the app in the background.
     val backStack = rememberNavBackStack(FeedKey)
     // Out here, not in the Feed's entry: the detail decides jobs through it too. The
@@ -109,21 +108,24 @@ fun AppNav(errorLog: ErrorLog) {
                         }
                     )
                 }
-                // Until step 10b's Task 5 draws them: the bar and Back only.
                 entry<FiltersKey> {
-                    Placeholder(R.string.filters_title, onBack = { backStack.close(FiltersKey) })
+                    // Made in this entry's store, as Saved's: each visit loads afresh.
+                    val filters: FiltersViewModel = hiltViewModel()
+                    FiltersRoute(
+                        filters,
+                        status,
+                        onBack = { backStack.close(FiltersKey) },
+                        onMe = { backStack.openMe() }
+                    )
                 }
                 entry<MeKey> {
-                    Placeholder(R.string.me_title, onBack = { backStack.close(MeKey) })
+                    MeRoute(
+                        settings,
+                        status,
+                        onBack = { backStack.close(MeKey) },
+                        onFilters = { backStack.openFilters() }
+                    )
                 }
             }
     )
-}
-
-/** An empty screen with its top bar, until Task 5 of step 10b draws Filters and Me. */
-@Composable
-private fun Placeholder(title: Int, onBack: () -> Unit) {
-    Scaffold(topBar = { TopBar(stringResource(title), onBack = onBack) }) { padding ->
-        Box(Modifier.padding(padding))
-    }
 }

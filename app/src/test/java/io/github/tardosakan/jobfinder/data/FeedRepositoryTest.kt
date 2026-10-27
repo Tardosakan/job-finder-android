@@ -4,6 +4,8 @@ import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FactDto
 import io.github.tardosakan.jobfinder.data.network.FeedDto
 import io.github.tardosakan.jobfinder.data.network.FeedRowDto
+import io.github.tardosakan.jobfinder.data.network.FilterLineDto
+import io.github.tardosakan.jobfinder.data.network.FiltersDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.NextRunDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
@@ -13,6 +15,8 @@ import io.github.tardosakan.jobfinder.data.network.SavedDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
 import io.github.tardosakan.jobfinder.model.Fact
+import io.github.tardosakan.jobfinder.model.FilterLine
+import io.github.tardosakan.jobfinder.model.Filters
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
 import io.github.tardosakan.jobfinder.model.NextRun
@@ -317,5 +321,37 @@ class FeedRepositoryTest {
     fun noRunYetIsNull() = runTest {
         val api = FakeFeedApi(status = StatusDto(null, NextRunDto(true, "07:00")))
         assertEquals(Status(null, NextRun(true, "07:00")), FeedRepository(api).status())
+    }
+
+    @Test
+    fun filtersMapsEveryField() = runTest {
+        val api =
+            FakeFeedApi(
+                filters =
+                    FiltersDto(
+                        hiddenNow = 9,
+                        families = listOf("network", "data"),
+                        jobTypes = listOf(FilterLineDto("my job type", "+3")),
+                        rules = listOf(FilterLineDto("senior title", "Hides", "Hides 9 jobs")),
+                        off = listOf(FilterLineDto("old ads", "\u22121 per 30 days"))
+                    )
+            )
+        assertEquals(
+            Filters(
+                hiddenNow = 9,
+                families = listOf("network", "data"),
+                jobTypes = listOf(FilterLine("my job type", "+3")),
+                rules = listOf(FilterLine("senior title", "Hides", "Hides 9 jobs")),
+                off = listOf(FilterLine("old ads", "\u22121 per 30 days"))
+            ),
+            FeedRepository(api).filters()
+        )
+    }
+
+    @Test
+    fun noRulesIsEmpty() = runTest {
+        val api =
+            FakeFeedApi(filters = FiltersDto(0, emptyList(), emptyList(), emptyList(), emptyList()))
+        assertEquals(true, FeedRepository(api).filters().isEmpty)
     }
 }

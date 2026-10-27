@@ -56,4 +56,26 @@
     <string name="me_title">Me</string>
     <string name="status_me_problem">Me: the last run had problems</string>
     <string name="filters_title">Filters</string>
+    <string name="filters_loading">Loading filters…</string>
+    <plurals name="filters_hidden_now">
+        <item quantity="one">%d job hidden right now</item>
+        <item quantity="other">%d jobs hidden right now</item>
+    </plurals>
+    <string name="filters_several">A job can be hidden by more than one rule.</string>
+    <string name="filters_job_types">Job types</string>
+    <string name="filters_rules">Rules</string>
+    <string name="filters_off">Switched off</string>
+    <string name="filters_empty">No rules yet: import them with job-finder prefs import on the Asus.</string>
+    <string name="filters_how_to_change">To change a rule, edit my-preferences.toml on the Asus and run job-finder prefs import my-preferences.toml.</string>
+    <string name="me_filters_sub">Every rule and how many jobs it hides</string>
+    <string name="me_appearance">Appearance</string>
+    <string name="me_dark">Dark</string>
+    <string name="me_light">Light</string>
+    <plurals name="status_warning">
+        <item quantity="one">%1$s, %2$d new job, with problems</item>
+        <item quantity="other">%1$s, %2$d new jobs, with problems</item>
+    </plurals>
+    <string name="status_stuck">%1$s: the run stopped without finishing</string>
+    <string name="status_failed">%1$s: the run failed</string>
+    <string name="status_details">Details: job-finder runs on the Asus.</string>
 </resources>

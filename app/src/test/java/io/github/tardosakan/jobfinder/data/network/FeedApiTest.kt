@@ -144,6 +144,29 @@ class FeedApiTest {
     }
 
     @Test
+    fun parsesTheFilters() = runTest {
+        answer(
+            """
+            {"hidden_now": 9, "families": ["network"],
+             "job_types": [{"label": "my job type", "effect": "+3", "hides": null}],
+             "rules": [{"label": "senior title", "effect": "Hides", "hides": "Hides 9 jobs"}],
+             "off": []}
+            """.trimIndent()
+        )
+        assertEquals(
+            FiltersDto(
+                hiddenNow = 9,
+                families = listOf("network"),
+                jobTypes = listOf(FilterLineDto("my job type", "+3", null)),
+                rules = listOf(FilterLineDto("senior title", "Hides", "Hides 9 jobs")),
+                off = emptyList()
+            ),
+            api.filters()
+        )
+        assertEquals("/api/filters", server.takeRequest().target)
+    }
+
+    @Test
     fun parsesAJob() = runTest {
         answer(JOB_JSON)
         val job = api.job(42)

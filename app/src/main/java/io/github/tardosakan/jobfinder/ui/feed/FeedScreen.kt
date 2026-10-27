@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,9 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -50,6 +46,7 @@ import io.github.tardosakan.jobfinder.model.RunLevel
 import io.github.tardosakan.jobfinder.model.RunStatus
 import io.github.tardosakan.jobfinder.model.Status
 import io.github.tardosakan.jobfinder.model.Swipe
+import io.github.tardosakan.jobfinder.ui.ChoiceSwitch
 import io.github.tardosakan.jobfinder.ui.MeButton
 import io.github.tardosakan.jobfinder.ui.TopBar
 import io.github.tardosakan.jobfinder.ui.status.StatusBar
@@ -158,9 +155,22 @@ fun FeedScreen(
                             end = contentPadding.calculateEndPadding(direction)
                         )
             ) {
-                FeedViewSwitch(
-                    view = view,
-                    onView = onView,
+                ChoiceSwitch(
+                    choices = FeedView.entries,
+                    selected = view,
+                    icon = {
+                        when (it) {
+                            FeedView.CARDS -> R.drawable.ic_cards
+                            FeedView.LIST -> R.drawable.ic_list
+                        }
+                    },
+                    label = {
+                        when (it) {
+                            FeedView.CARDS -> stringResource(R.string.feed_view_cards)
+                            FeedView.LIST -> stringResource(R.string.feed_view_list)
+                        }
+                    },
+                    onSelect = onView,
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp)
                 )
                 if (status != null) StatusBar(statusLine(status.run))
@@ -208,42 +218,6 @@ fun FeedScreen(
                         .align(Alignment.BottomCenter)
                         .padding(bottom = contentPadding.calculateBottomPadding())
             )
-        }
-    }
-}
-
-/**
- * Cards | List, as on the web (and like its Dark | Light on the Me page): a pill of two
- * halves, the chosen one filled, each with its icon. A tap on a half calls [onView].
- */
-@Composable
-private fun FeedViewSwitch(
-    view: FeedView,
-    onView: (FeedView) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val choices =
-        listOf(
-            Triple(FeedView.CARDS, R.drawable.ic_cards, R.string.feed_view_cards),
-            Triple(FeedView.LIST, R.drawable.ic_list, R.string.feed_view_list)
-        )
-    SingleChoiceSegmentedButtonRow(modifier = modifier) {
-        choices.forEachIndexed { index, (choice, icon, label) ->
-            SegmentedButton(
-                selected = view == choice,
-                onClick = { onView(choice) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = choices.size),
-                // Our icon in both halves, instead of the default check mark on the chosen one.
-                icon = {
-                    Icon(
-                        painterResource(icon),
-                        contentDescription = null,
-                        modifier = Modifier.size(SegmentedButtonDefaults.IconSize)
-                    )
-                }
-            ) {
-                Text(stringResource(label))
-            }
         }
     }
 }

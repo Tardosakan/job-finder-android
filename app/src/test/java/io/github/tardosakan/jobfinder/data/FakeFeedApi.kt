@@ -5,6 +5,7 @@ import io.github.tardosakan.jobfinder.data.network.DecisionDto
 import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FeedApi
 import io.github.tardosakan.jobfinder.data.network.FeedDto
+import io.github.tardosakan.jobfinder.data.network.FiltersDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.SavedDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
@@ -18,7 +19,8 @@ import kotlinx.coroutines.CompletableDeferred
  * until the test completes it (a slow server); [undoGate] does the same for an Undo, and
  * [undoError], when set, fails only Undo. Saved: [saved] (or [error]); Mark applied answers
  * [appliedText] (or throws [markError]), and waits for [markGate] when one is set. The
- * status: [status] (or throws [statusError], apart from [error]).
+ * status: [status] (or throws [statusError], apart from [error]). Filters: [filters] (or
+ * [error]).
  */
 internal class FakeFeedApi(
     var feed: FeedDto? = null,
@@ -34,7 +36,8 @@ internal class FakeFeedApi(
     var markError: Exception? = null,
     var markGate: CompletableDeferred<Unit>? = null,
     var status: StatusDto? = null,
-    var statusError: Exception? = null
+    var statusError: Exception? = null,
+    var filters: FiltersDto? = null
 ) : FeedApi {
     val sorts = mutableListOf<String>()
     val jobIds = mutableListOf<Long>()
@@ -82,5 +85,10 @@ internal class FakeFeedApi(
     override suspend fun status(): StatusDto {
         statusError?.let { throw it }
         return checkNotNull(status)
+    }
+
+    override suspend fun filters(): FiltersDto {
+        error?.let { throw it }
+        return checkNotNull(filters)
     }
 }

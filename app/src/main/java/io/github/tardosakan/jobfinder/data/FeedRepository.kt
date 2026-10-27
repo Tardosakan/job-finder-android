@@ -4,6 +4,8 @@ import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FactDto
 import io.github.tardosakan.jobfinder.data.network.FeedApi
 import io.github.tardosakan.jobfinder.data.network.FeedRowDto
+import io.github.tardosakan.jobfinder.data.network.FilterLineDto
+import io.github.tardosakan.jobfinder.data.network.FiltersDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
 import io.github.tardosakan.jobfinder.data.network.RequirementDto
@@ -11,6 +13,8 @@ import io.github.tardosakan.jobfinder.data.network.SavedRowDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
 import io.github.tardosakan.jobfinder.model.Fact
 import io.github.tardosakan.jobfinder.model.Feed
+import io.github.tardosakan.jobfinder.model.FilterLine
+import io.github.tardosakan.jobfinder.model.Filters
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
 import io.github.tardosakan.jobfinder.model.NextRun
@@ -63,6 +67,9 @@ class FeedRepository(private val api: FeedApi) {
 
     /** The latest run (`null` before the first) and when the next one starts. */
     suspend fun status(): Status = api.status().toStatus()
+
+    /** Every rule and what it does (read-only). */
+    suspend fun filters(): Filters = api.filters().toFilters()
 }
 
 /** The network row as the app's own [Job]: the one place the two shapes meet. */
@@ -148,3 +155,14 @@ fun StatusDto.toStatus(): Status = Status(
     },
     nextRun = NextRun(nextRun.today, nextRun.time)
 )
+
+/** The rules as the app's own [Filters]. */
+fun FiltersDto.toFilters(): Filters = Filters(
+    hiddenNow = hiddenNow,
+    families = families,
+    jobTypes = jobTypes.map { it.toFilterLine() },
+    rules = rules.map { it.toFilterLine() },
+    off = off.map { it.toFilterLine() }
+)
+
+fun FilterLineDto.toFilterLine(): FilterLine = FilterLine(label, effect, hides)

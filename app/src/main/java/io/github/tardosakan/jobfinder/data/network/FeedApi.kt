@@ -88,6 +88,15 @@ interface FeedApi {
      */
     @GET("api/status")
     suspend fun status(): StatusDto
+
+    /**
+     * Every rule and what it does, as the web's Filters page (read-only).
+     *
+     * @throws retrofit2.HttpException when the server answers with an error.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @GET("api/filters")
+    suspend fun filters(): FiltersDto
 }
 
 // The server may add fields the app doesn't know yet; they must not break it.

@@ -74,5 +74,6 @@ private fun factIcon(name: String): Int? = when (name) {
     "home_work" -> R.drawable.ic_home_work
     "schedule" -> R.drawable.ic_schedule
     "public" -> R.drawable.ic_public
+    "check" -> R.drawable.ic_check
     else -> null
 }
