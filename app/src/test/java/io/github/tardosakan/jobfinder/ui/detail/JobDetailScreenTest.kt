@@ -1,0 +1,91 @@
+package io.github.tardosakan.jobfinder.ui.detail
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.tardosakan.jobfinder.R
+import io.github.tardosakan.jobfinder.data.sampleJobDetail
+import io.github.tardosakan.jobfinder.ui.setScreen
+import io.github.tardosakan.jobfinder.ui.text
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class JobDetailScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val job = sampleJobDetail
+
+    /** What the screen reported, in order: "back", "decide LIKE", … */
+    private val calls = mutableListOf<String>()
+
+    private fun showDetail(state: JobDetailUiState = JobDetailUiState.Ready(job)) {
+        compose.setScreen {
+            JobDetailScreen(
+                state = state,
+                onBack = { calls += "back" },
+                onRetry = { calls += "retry" },
+                onDecide = { calls += "decide $it" }
+            )
+        }
+    }
+
+    @Test
+    fun showsTheJob() {
+        showDetail()
+
+        compose.onNodeWithText(job.title).assertIsDisplayed()
+        compose.onNodeWithText(job.company!!).assertIsDisplayed()
+        // The "Why this score" lines are further down: scroll to the first, as a user would.
+        val reason = job.reasons.first().text
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(reason))
+        compose.onNodeWithText(reason).assertIsDisplayed()
+    }
+
+    @Test
+    fun buttonsDecide() {
+        showDetail()
+
+        compose.onNodeWithText(text(R.string.detail_like)).performClick()
+        compose.onNodeWithText(text(R.string.detail_pass)).performClick()
+
+        assertEquals(listOf("decide LIKE", "decide PASS"), calls)
+    }
+
+    @Test
+    fun errorOffersRetry() {
+        showDetail(JobDetailUiState.Error(DetailProblem.LoadFailed))
+
+        compose.onNodeWithText(text(R.string.detail_error)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.detail_retry)).performClick()
+
+        assertEquals(listOf("retry"), calls)
+    }
+
+    @Test
+    fun goneOffersNoRetry() {
+        showDetail(JobDetailUiState.Error(DetailProblem.Gone))
+
+        compose.onNodeWithText(text(R.string.detail_gone)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.detail_retry)).assertDoesNotExist()
+    }
+
+    @Test
+    fun backGoesBack() {
+        showDetail()
+
+        compose.onNodeWithContentDescription(text(R.string.detail_back)).performClick()
+
+        assertEquals(listOf("back"), calls)
+    }
+}
