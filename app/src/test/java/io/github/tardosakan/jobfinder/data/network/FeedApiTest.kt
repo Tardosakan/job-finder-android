@@ -119,6 +119,31 @@ class FeedApiTest {
     }
 
     @Test
+    fun parsesTheStatus() = runTest {
+        answer(
+            """
+            {"run": {"level": "warning", "time": "Today 07:00", "new": 2,
+                     "problems": ["left 9 email(s) in the inbox"]},
+             "next_run": {"today": false, "time": "07:00"}}
+            """.trimIndent()
+        )
+        assertEquals(
+            StatusDto(
+                RunDto("warning", "Today 07:00", 2, listOf("left 9 email(s) in the inbox")),
+                NextRunDto(today = false, time = "07:00")
+            ),
+            api.status()
+        )
+        assertEquals("/api/status", server.takeRequest().target)
+    }
+
+    @Test
+    fun parsesNoRunYet() = runTest {
+        answer("""{"run": null, "next_run": {"today": true, "time": "07:00"}}""")
+        assertEquals(StatusDto(null, NextRunDto(true, "07:00")), api.status())
+    }
+
+    @Test
     fun parsesAJob() = runTest {
         answer(JOB_JSON)
         val job = api.job(42)

@@ -7,6 +7,7 @@ import io.github.tardosakan.jobfinder.data.network.FeedApi
 import io.github.tardosakan.jobfinder.data.network.FeedDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.SavedDto
+import io.github.tardosakan.jobfinder.data.network.StatusDto
 import kotlinx.coroutines.CompletableDeferred
 
 /**
@@ -16,7 +17,8 @@ import kotlinx.coroutines.CompletableDeferred
  * [error], so a save can fail while the feed still loads; with a [saveGate], a save waits
  * until the test completes it (a slow server); [undoGate] does the same for an Undo, and
  * [undoError], when set, fails only Undo. Saved: [saved] (or [error]); Mark applied answers
- * [appliedText] (or throws [markError]), and waits for [markGate] when one is set.
+ * [appliedText] (or throws [markError]), and waits for [markGate] when one is set. The
+ * status: [status] (or throws [statusError], apart from [error]).
  */
 internal class FakeFeedApi(
     var feed: FeedDto? = null,
@@ -30,7 +32,9 @@ internal class FakeFeedApi(
     var saved: SavedDto? = null,
     var appliedText: String = "Applied 26 Oct",
     var markError: Exception? = null,
-    var markGate: CompletableDeferred<Unit>? = null
+    var markGate: CompletableDeferred<Unit>? = null,
+    var status: StatusDto? = null,
+    var statusError: Exception? = null
 ) : FeedApi {
     val sorts = mutableListOf<String>()
     val jobIds = mutableListOf<Long>()
@@ -73,5 +77,10 @@ internal class FakeFeedApi(
         markGate?.await()
         markError?.let { throw it }
         return AppliedDto(decisionId, "2026-10-26T10:00:00+02:00", appliedText)
+    }
+
+    override suspend fun status(): StatusDto {
+        statusError?.let { throw it }
+        return checkNotNull(status)
     }
 }

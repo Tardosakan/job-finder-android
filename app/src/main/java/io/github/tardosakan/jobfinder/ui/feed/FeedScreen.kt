@@ -45,14 +45,23 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.sampleJobs
+import io.github.tardosakan.jobfinder.model.NextRun
+import io.github.tardosakan.jobfinder.model.RunLevel
+import io.github.tardosakan.jobfinder.model.RunStatus
+import io.github.tardosakan.jobfinder.model.Status
 import io.github.tardosakan.jobfinder.model.Swipe
+import io.github.tardosakan.jobfinder.ui.MeButton
 import io.github.tardosakan.jobfinder.ui.TopBar
+import io.github.tardosakan.jobfinder.ui.status.StatusBar
+import io.github.tardosakan.jobfinder.ui.status.statusLine
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
- * The Feed for one [state]: the top bar ("Feed", how many to decide, a Saved button for
- * [onSaved]) and the Cards | List switch (showing [view]; a tap calls [onView]), a message
- * line when there is one, then the jobs as a [CardStack] or one [JobRow] each. Pull down to call [onRefresh]; tap a card or row for [onJobClick]
+ * The Feed for one [state]: the top bar ("Feed", how many to decide; buttons for [onSaved],
+ * [onFilters] and the round Me button for [onMe], with a dot when [status]'s run had
+ * problems) and the Cards | List switch (showing [view]; a tap calls [onView]), the run's
+ * status line (none while [status] is `null`), a message line when there is one, then the
+ * jobs as a [CardStack] or one [JobRow] each. Pull down to call [onRefresh]; tap a card or row for [onJobClick]
  * with its id; the stack's buttons call [onDecide]. The state's notice shows as a snackbar
  * at the bottom; its Undo calls [onUndo], and [onNoticeShown] hears when it has gone.
  */
@@ -68,6 +77,9 @@ fun FeedScreen(
     onUndo: () -> Unit,
     onNoticeShown: (Notice) -> Unit,
     onSaved: () -> Unit,
+    status: Status?,
+    onFilters: () -> Unit,
+    onMe: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val jobs = (state as? FeedUiState.Ready)?.jobs.orEmpty()
@@ -109,6 +121,13 @@ fun FeedScreen(
                             contentDescription = stringResource(R.string.saved_title)
                         )
                     }
+                    IconButton(onClick = onFilters) {
+                        Icon(
+                            painterResource(R.drawable.ic_tune),
+                            contentDescription = stringResource(R.string.filters_title)
+                        )
+                    }
+                    MeButton(run = status?.run, onClick = onMe)
                 }
             )
         }
@@ -144,6 +163,7 @@ fun FeedScreen(
                     onView = onView,
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp)
                 )
+                if (status != null) StatusBar(statusLine(status.run))
                 if (message != null) {
                     Text(
                         text = stringResource(message),
@@ -260,8 +280,15 @@ fun messageRes(state: FeedUiState): Int? = when (state) {
     }
 }
 
+private val previewStatus =
+    Status(RunStatus(RunLevel.OK, "Today 07:00", 3), NextRun(today = false, time = "07:00"))
+
 @Composable
-private fun PreviewFeed(state: FeedUiState, view: FeedView = FeedView.CARDS) {
+private fun PreviewFeed(
+    state: FeedUiState,
+    view: FeedView = FeedView.CARDS,
+    status: Status? = previewStatus
+) {
     JobFinderTheme {
         Surface {
             FeedScreen(
@@ -273,7 +300,10 @@ private fun PreviewFeed(state: FeedUiState, view: FeedView = FeedView.CARDS) {
                 onDecide = { _, _ -> },
                 onUndo = {},
                 onNoticeShown = {},
-                onSaved = {}
+                onSaved = {},
+                status = status,
+                onFilters = {},
+                onMe = {}
             )
         }
     }
@@ -319,4 +349,22 @@ private fun FeedScreenErrorPreview() {
 @Composable
 private fun FeedScreenRefreshFailedPreview() {
     PreviewFeed(FeedUiState.Ready(sampleJobs, refreshFailed = true))
+}
+
+@Preview(name = "Run going, problem dot")
+@Composable
+private fun FeedScreenGoingPreview() {
+    PreviewFeed(
+        FeedUiState.Ready(sampleJobs),
+        status = Status(RunStatus(RunLevel.GOING, "Today 07:00", 0), NextRun(true, "07:00"))
+    )
+}
+
+@Preview(name = "Run warning: no line, a dot")
+@Composable
+private fun FeedScreenWarningPreview() {
+    PreviewFeed(
+        FeedUiState.Ready(sampleJobs),
+        status = Status(RunStatus(RunLevel.WARNING, "Today 07:00", 2), NextRun(true, "07:00"))
+    )
 }

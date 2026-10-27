@@ -16,3 +16,13 @@ data class RunStatus(
     val new: Int,
     val problems: List<String> = emptyList()
 )
+
+/** When the next run starts: [today] or tomorrow, at [time] ("07:00"). */
+data class NextRun(val today: Boolean, val time: String)
+
+/**
+ * `/api/status`'s answer.
+ *
+ * @property run `null` before the first run.
+ */
+data class Status(val run: RunStatus?, val nextRun: NextRun)

@@ -79,6 +79,15 @@ interface FeedApi {
     @Headers("Content-Type: application/json")
     @POST("api/decisions/{id}/applied")
     suspend fun applied(@Path("id") decisionId: Long): AppliedDto
+
+    /**
+     * The latest run and when the next one starts, as the web's status line shows them.
+     *
+     * @throws retrofit2.HttpException when the server answers with an error.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @GET("api/status")
+    suspend fun status(): StatusDto
 }
 
 // The server may add fields the app doesn't know yet; they must not break it.

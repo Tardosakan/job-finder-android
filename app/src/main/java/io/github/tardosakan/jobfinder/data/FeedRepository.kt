@@ -8,14 +8,19 @@ import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
 import io.github.tardosakan.jobfinder.data.network.RequirementDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
+import io.github.tardosakan.jobfinder.data.network.StatusDto
 import io.github.tardosakan.jobfinder.model.Fact
 import io.github.tardosakan.jobfinder.model.Feed
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
+import io.github.tardosakan.jobfinder.model.NextRun
 import io.github.tardosakan.jobfinder.model.Reason
 import io.github.tardosakan.jobfinder.model.Requirement
+import io.github.tardosakan.jobfinder.model.RunLevel
+import io.github.tardosakan.jobfinder.model.RunStatus
 import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.model.Stage
+import io.github.tardosakan.jobfinder.model.Status
 import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
 
@@ -55,6 +60,9 @@ class FeedRepository(private val api: FeedApi) {
      * A 404 or 409 `HttpException` when it is no longer saved.
      */
     suspend fun markApplied(decisionId: Long): String = api.applied(decisionId).applied
+
+    /** The latest run (`null` before the first) and when the next one starts. */
+    suspend fun status(): Status = api.status().toStatus()
 }
 
 /** The network row as the app's own [Job]: the one place the two shapes meet. */
@@ -117,4 +125,26 @@ fun ReasonDto.toReason(): Reason = Reason(
         "down" -> ScoreSign.DOWN
         else -> ScoreSign.ZERO
     }
+)
+
+/**
+ * The status as the app's own [Status]. A level the app doesn't know (a newer server) is
+ * [RunLevel.FAILED]: a problem shown is better than a failed run looking like a quiet day.
+ */
+fun StatusDto.toStatus(): Status = Status(
+    run = run?.let {
+        RunStatus(
+            level = when (it.level) {
+                "ok" -> RunLevel.OK
+                "going" -> RunLevel.GOING
+                "stuck" -> RunLevel.STUCK
+                "warning" -> RunLevel.WARNING
+                else -> RunLevel.FAILED
+            },
+            time = it.time,
+            new = it.new,
+            problems = it.problems
+        )
+    },
+    nextRun = NextRun(nextRun.today, nextRun.time)
 )

@@ -14,6 +14,14 @@ data object FeedKey : NavKey
 @Serializable
 data object SavedKey : NavKey
 
+/** Filters (read-only): on top of whatever opened it, so Back returns there. */
+@Serializable
+data object FiltersKey : NavKey
+
+/** Me: always right on top of the Feed, as Saved. */
+@Serializable
+data object MeKey : NavKey
+
 /** One job's detail. Only the [id] travels: the detail loads its own job. */
 @Serializable
 data class JobKey(val id: Long) : NavKey
@@ -24,12 +32,13 @@ fun MutableList<NavKey>.openJob(id: Long) {
 }
 
 /**
- * Leaves the job [key] (the detail's Back arrow, or a decision): only while it is on top, so
- * a second tap during the slide back never removes the Feed (an empty stack crashes the app).
+ * Leaves [key] (a Back arrow, or a decision on the detail): only while it is on top, so a
+ * second tap during the slide back never removes the screen under it (and never the Feed:
+ * an empty stack crashes the app).
  *
  * @return whether it left: `false` for that second tap, which must do nothing else either.
  */
-fun MutableList<NavKey>.closeJob(key: JobKey): Boolean {
+fun MutableList<NavKey>.close(key: NavKey): Boolean {
     if (lastOrNull() != key) return false
     removeAt(lastIndex)
     return true
@@ -40,12 +49,20 @@ fun MutableList<NavKey>.closeJob(key: JobKey): Boolean {
  * top. So the stack is `[Feed, Saved]`, also after a second tap, and Back reaches the Feed
  * in one tap.
  */
-fun MutableList<NavKey>.openSaved() {
-    while (size > 1) removeAt(lastIndex)
-    add(SavedKey)
+fun MutableList<NavKey>.openSaved() = openOnFeed(SavedKey)
+
+/** Shows Me (the round button in the top bars), as [openSaved]: `[Feed, Me]`. */
+fun MutableList<NavKey>.openMe() = openOnFeed(MeKey)
+
+/**
+ * Shows Filters on top of whatever is there (the Feed's Filters icon, Me's Filters item), so
+ * Back returns to it; a second tap stacks nothing.
+ */
+fun MutableList<NavKey>.openFilters() {
+    if (lastOrNull() != FiltersKey) add(FiltersKey)
 }
 
-/** Leaves Saved (its Back arrow): only while it is on top, as [closeJob]. */
-fun MutableList<NavKey>.closeSaved() {
-    if (lastOrNull() == SavedKey) removeAt(lastIndex)
+private fun MutableList<NavKey>.openOnFeed(key: NavKey) {
+    while (size > 1) removeAt(lastIndex)
+    add(key)
 }

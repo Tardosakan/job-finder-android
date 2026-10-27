@@ -20,9 +20,9 @@ class KeysTest {
     }
 
     @Test
-    fun closeJobGoesBackToTheFeed() {
+    fun closeGoesBackToTheFeed() {
         val backStack = mutableListOf<NavKey>(FeedKey, JobKey(7))
-        backStack.closeJob(JobKey(7))
+        backStack.close(JobKey(7))
         assertEquals(listOf(FeedKey), backStack)
     }
 
@@ -30,16 +30,16 @@ class KeysTest {
     fun aSecondTapOnBackLeavesTheFeed() {
         // The detail's arrow still takes taps while the screen slides away.
         val backStack = mutableListOf<NavKey>(FeedKey)
-        backStack.closeJob(JobKey(7))
+        backStack.close(JobKey(7))
         assertEquals(listOf(FeedKey), backStack)
     }
 
     @Test
-    fun closeJobSaysWhetherItClosed() {
+    fun closeSaysWhetherItClosed() {
         // A fast second tap on "Interested" must not decide the job twice.
         val backStack = mutableListOf<NavKey>(FeedKey, JobKey(7))
-        assertEquals(true, backStack.closeJob(JobKey(7)))
-        assertEquals(false, backStack.closeJob(JobKey(7)))
+        assertEquals(true, backStack.close(JobKey(7)))
+        assertEquals(false, backStack.close(JobKey(7)))
     }
 
     @Test
@@ -58,11 +58,11 @@ class KeysTest {
     }
 
     @Test
-    fun closeSavedGoesBackToTheFeedOnce() {
+    fun closingSavedGoesBackToTheFeedOnce() {
         // A second tap on Back while Saved slides away must not remove the Feed.
         val backStack = mutableListOf<NavKey>(FeedKey, SavedKey)
-        backStack.closeSaved()
-        backStack.closeSaved()
+        backStack.close(SavedKey)
+        backStack.close(SavedKey)
         assertEquals(listOf(FeedKey), backStack)
     }
 
@@ -71,5 +71,43 @@ class KeysTest {
         val backStack = mutableListOf<NavKey>(FeedKey, JobKey(7))
         backStack.openSaved()
         assertEquals(listOf(FeedKey, SavedKey), backStack)
+    }
+
+    @Test
+    fun openMeFromSavedGoesOnTheFeed() {
+        val backStack = mutableListOf<NavKey>(FeedKey, SavedKey)
+        backStack.openMe()
+        assertEquals(listOf(FeedKey, MeKey), backStack)
+    }
+
+    @Test
+    fun openingMeAgainStacksNothing() {
+        val backStack = mutableListOf<NavKey>(FeedKey, MeKey)
+        backStack.openMe()
+        assertEquals(listOf(FeedKey, MeKey), backStack)
+    }
+
+    @Test
+    fun filtersFromMeGoesBackToMe() {
+        val backStack = mutableListOf<NavKey>(FeedKey, MeKey)
+        backStack.openFilters()
+        assertEquals(listOf(FeedKey, MeKey, FiltersKey), backStack)
+        backStack.close(FiltersKey)
+        assertEquals(listOf(FeedKey, MeKey), backStack)
+    }
+
+    @Test
+    fun openingFiltersAgainStacksNothing() {
+        val backStack = mutableListOf<NavKey>(FeedKey, FiltersKey)
+        backStack.openFilters()
+        assertEquals(listOf(FeedKey, FiltersKey), backStack)
+    }
+
+    @Test
+    fun closeLeavesAKeyThatIsNotOnTop() {
+        // Me under Filters: a late tap on Me's Back must not pop Filters.
+        val backStack = mutableListOf<NavKey>(FeedKey, MeKey, FiltersKey)
+        assertEquals(false, backStack.close(MeKey))
+        assertEquals(listOf(FeedKey, MeKey, FiltersKey), backStack)
     }
 }

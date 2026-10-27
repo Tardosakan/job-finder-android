@@ -45,4 +45,15 @@
     <string name="saved_mark_applied">Mark applied</string>
     <string name="saved_closed">Ad closed</string>
     <string name="notice_not_saved">This job is no longer saved.</string>
+    <string name="status_no_run">No run yet.</string>
+    <string name="status_none_new">%1$s, no new jobs</string>
+    <plurals name="status_ok">
+        <item quantity="one">%1$s, %2$d new job</item>
+        <item quantity="other">%1$s, %2$d new jobs</item>
+    </plurals>
+    <string name="status_going">Today\'s run is still going</string>
+    <string name="status_going_next">New jobs appear here when it\'s done.</string>
+    <string name="me_title">Me</string>
+    <string name="status_me_problem">Me: the last run had problems</string>
+    <string name="filters_title">Filters</string>
 </resources>

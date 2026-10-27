@@ -5,17 +5,24 @@ import io.github.tardosakan.jobfinder.data.network.FactDto
 import io.github.tardosakan.jobfinder.data.network.FeedDto
 import io.github.tardosakan.jobfinder.data.network.FeedRowDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
+import io.github.tardosakan.jobfinder.data.network.NextRunDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
 import io.github.tardosakan.jobfinder.data.network.RequirementDto
+import io.github.tardosakan.jobfinder.data.network.RunDto
 import io.github.tardosakan.jobfinder.data.network.SavedDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
+import io.github.tardosakan.jobfinder.data.network.StatusDto
 import io.github.tardosakan.jobfinder.model.Fact
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
+import io.github.tardosakan.jobfinder.model.NextRun
 import io.github.tardosakan.jobfinder.model.Reason
 import io.github.tardosakan.jobfinder.model.Requirement
+import io.github.tardosakan.jobfinder.model.RunLevel
+import io.github.tardosakan.jobfinder.model.RunStatus
 import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.model.Stage
+import io.github.tardosakan.jobfinder.model.Status
 import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
 import java.io.IOException
@@ -261,5 +268,54 @@ class FeedRepositoryTest {
         val api = FakeFeedApi(appliedText = "Applied 26 Oct")
         assertEquals("Applied 26 Oct", FeedRepository(api).markApplied(7))
         assertEquals(listOf(7L), api.marked)
+    }
+
+    private fun statusWith(level: String) =
+        FakeFeedApi(status = StatusDto(RunDto(level, "Today 07:00", 1), NextRunDto(true, "07:00")))
+
+    @Test
+    fun statusMapsTheRun() = runTest {
+        val api =
+            FakeFeedApi(
+                status =
+                    StatusDto(
+                        RunDto("warning", "Today 07:00", 2, listOf("left 9 email(s)")),
+                        NextRunDto(false, "07:00")
+                    )
+            )
+        assertEquals(
+            Status(
+                RunStatus(RunLevel.WARNING, "Today 07:00", 2, listOf("left 9 email(s)")),
+                NextRun(today = false, time = "07:00")
+            ),
+            FeedRepository(api).status()
+        )
+    }
+
+    @Test
+    fun statusMapsEveryLevel() = runTest {
+        val levels =
+            mapOf(
+                "ok" to RunLevel.OK,
+                "going" to RunLevel.GOING,
+                "stuck" to RunLevel.STUCK,
+                "warning" to RunLevel.WARNING,
+                "failed" to RunLevel.FAILED
+            )
+        for ((wire, level) in levels) {
+            assertEquals(wire, level, FeedRepository(statusWith(wire)).status().run?.level)
+        }
+    }
+
+    @Test
+    fun anUnknownLevelCountsAsFailed() = runTest {
+        // A newer server's level: better a problem shown than a failed run looking quiet.
+        assertEquals(RunLevel.FAILED, FeedRepository(statusWith("later")).status().run?.level)
+    }
+
+    @Test
+    fun noRunYetIsNull() = runTest {
+        val api = FakeFeedApi(status = StatusDto(null, NextRunDto(true, "07:00")))
+        assertEquals(Status(null, NextRun(true, "07:00")), FeedRepository(api).status())
     }
 }

@@ -32,13 +32,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.R
+import io.github.tardosakan.jobfinder.model.NextRun
+import io.github.tardosakan.jobfinder.model.RunLevel
+import io.github.tardosakan.jobfinder.model.RunStatus
+import io.github.tardosakan.jobfinder.model.Status
+import io.github.tardosakan.jobfinder.ui.MeButton
 import io.github.tardosakan.jobfinder.ui.TopBar
 import io.github.tardosakan.jobfinder.ui.feed.Problem
+import io.github.tardosakan.jobfinder.ui.status.StatusBar
+import io.github.tardosakan.jobfinder.ui.status.statusLine
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
- * The Saved list for one [state]: the top bar (Back for [onBack], "Saved", the count), a
- * message line when there is one, then one [SavedRow] per job (or the empty block). Pull down to call [onRefresh]; a
+ * The Saved list for one [state]: the top bar (Back for [onBack], "Saved", the count, the Me
+ * button for [onMe]), the run's status line ([status]; none while `null`), a message line
+ * when there is one, then one [SavedRow] per job (or the empty block). Pull down to call [onRefresh]; a
  * row tap gives its ad's address to [onOpen]; its "Mark applied" gives the decision id to
  * [onMarkApplied]. The state's notice shows as a snackbar; [onNoticeShown] hears when it went.
  */
@@ -51,6 +59,8 @@ fun SavedScreen(
     onMarkApplied: (Long) -> Unit,
     onNoticeShown: (SavedNotice) -> Unit,
     onBack: () -> Unit,
+    status: Status?,
+    onMe: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val ready = state as? SavedUiState.Ready
@@ -77,7 +87,8 @@ fun SavedScreen(
                 } else {
                     pluralStringResource(R.plurals.saved_count, jobs.size, jobs.size)
                 },
-                onBack = onBack
+                onBack = onBack,
+                actions = { MeButton(run = status?.run, onClick = onMe) }
             )
         }
     ) { contentPadding ->
@@ -97,6 +108,9 @@ fun SavedScreen(
             }
         ) {
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+                if (status != null) {
+                    item { StatusBar(statusLine(status.run)) }
+                }
                 if (message != null) {
                     item {
                         Text(
@@ -182,7 +196,9 @@ private fun PreviewSaved(state: SavedUiState) {
                 onOpen = {},
                 onMarkApplied = {},
                 onNoticeShown = {},
-                onBack = {}
+                onBack = {},
+                status = Status(RunStatus(RunLevel.OK, "Today 07:00", 3), NextRun(false, "07:00")),
+                onMe = {}
             )
         }
     }
