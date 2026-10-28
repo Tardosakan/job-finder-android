@@ -88,4 +88,15 @@ class JobDetailScreenTest {
 
         assertEquals(listOf("back"), calls)
     }
+
+    @Test
+    fun noScoreOnDetail() {
+        showDetail()
+
+        compose.onNodeWithText("+9").assertDoesNotExist()
+        // The reasons keep their words, not their weights.
+        val reason = job.reasons.first()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(reason.text))
+        compose.onNodeWithText(reason.weight).assertDoesNotExist()
+    }
 }

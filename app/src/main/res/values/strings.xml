@@ -21,9 +21,8 @@
     <string name="detail_key_tasks">Key tasks</string>
     <string name="detail_not_read">Ad not read yet: only the card\'s facts are shown.</string>
     <string name="detail_requirements">Requirements</string>
-    <string name="detail_why">Why this score</string>
+    <string name="detail_why">Why it\'s here</string>
     <string name="detail_no_reasons">No matching preferences</string>
-    <string name="detail_total">Score</string>
     <string name="detail_pass">Not for me</string>
     <string name="detail_like">Interested</string>
     <string name="notice_liked">Saved as Interested.</string>
@@ -51,6 +50,16 @@
     <string name="saved_empty">Jobs you mark Interested appear here.</string>
     <string name="saved_mark_applied">Mark applied</string>
     <string name="saved_closed">Ad closed</string>
+    <string name="saved_make_cv">Make CV</string>
+    <string name="saved_try_again">Try again</string>
+    <string name="saved_check_cv">Check CV</string>
+    <string name="saved_view_cv">View CV</string>
+    <string name="saved_cv_making">CV being made</string>
+    <string name="saved_cv_ready">CV ready to check</string>
+    <string name="saved_cv_approved">CV approved</string>
+    <string name="saved_cv_failed">CV failed</string>
+    <string name="saved_cv_failed_why">CV failed: %1$s</string>
+    <string name="saved_make_cv_failed">Couldn\'t ask for the CV. Try again.</string>
     <string name="notice_not_saved">This job is no longer saved.</string>
     <string name="status_no_run">No run yet.</string>
     <string name="status_none_new">%1$s, no new jobs</string>

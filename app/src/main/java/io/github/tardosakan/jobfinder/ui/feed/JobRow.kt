@@ -19,7 +19,7 @@ import io.github.tardosakan.jobfinder.data.sampleJobs
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
-/** One row of the Feed list: the score on the left, the job's words beside it. Tap: [onClick]. */
+/** One row of the Feed list: the job's title, meta and salary. Tap: [onClick]. */
 @Composable
 fun JobRow(job: Job, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
@@ -29,10 +29,8 @@ fun JobRow(job: Job, onClick: () -> Unit, modifier: Modifier = Modifier) {
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
-        // Top, so a title that wraps onto more lines doesn't move the score down.
         verticalAlignment = Alignment.Top
     ) {
-        ScoreText(job.score)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // No maxLines: titles wrap, never cut off.
             Text(text = job.title, style = MaterialTheme.typography.titleSmall)

@@ -44,6 +44,9 @@ internal class FakeFeedApi(
     val decided = mutableListOf<DecisionInDto>()
     val undone = mutableListOf<Long>()
     val marked = mutableListOf<Long>()
+    val madeCv = mutableListOf<Long>()
+    var savedCalls = 0
+    var makeCvError: Exception? = null
 
     override suspend fun feed(sort: String): FeedDto {
         sorts += sort
@@ -71,6 +74,7 @@ internal class FakeFeedApi(
     }
 
     override suspend fun saved(): SavedDto {
+        savedCalls++
         error?.let { throw it }
         return checkNotNull(saved)
     }
@@ -80,6 +84,11 @@ internal class FakeFeedApi(
         markGate?.await()
         markError?.let { throw it }
         return AppliedDto(decisionId, "2026-10-26T10:00:00+02:00", appliedText)
+    }
+
+    override suspend fun makeCv(decisionId: Long) {
+        madeCv += decisionId
+        makeCvError?.let { throw it }
     }
 
     override suspend fun status(): StatusDto {

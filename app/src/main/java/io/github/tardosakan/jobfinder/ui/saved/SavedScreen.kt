@@ -48,7 +48,8 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
  * button for [onMe]), the run's status line ([status]; none while `null`), a message line
  * when there is one, then one [SavedRow] per job (or the empty block). Pull down to call [onRefresh]; a
  * row tap gives its ad's address to [onOpen]; its "Mark applied" gives the decision id to
- * [onMarkApplied]. The state's notice shows as a snackbar; [onNoticeShown] hears when it went.
+ * [onMarkApplied]; its CV button gives the decision id to [onMakeCv] or the CV's id to
+ * [onCheckCv]. The state's notice shows as a snackbar; [onNoticeShown] hears when it went.
  */
 @OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox
 @Composable
@@ -57,6 +58,8 @@ fun SavedScreen(
     onRefresh: () -> Unit,
     onOpen: (String) -> Unit,
     onMarkApplied: (Long) -> Unit,
+    onMakeCv: (Long) -> Unit,
+    onCheckCv: (Long) -> Unit,
     onNoticeShown: (SavedNotice) -> Unit,
     onBack: () -> Unit,
     status: Status?,
@@ -128,7 +131,9 @@ fun SavedScreen(
                         job,
                         marking = job.decisionId in ready?.marking.orEmpty(),
                         onOpen = { onOpen(job.url) },
-                        onMarkApplied = { onMarkApplied(job.decisionId) }
+                        onMarkApplied = { onMarkApplied(job.decisionId) },
+                        onMakeCv = { onMakeCv(job.decisionId) },
+                        onCheckCv = onCheckCv
                     )
                     HorizontalDivider()
                 }
@@ -184,6 +189,7 @@ fun savedMessageRes(state: SavedUiState): Int? = when (state) {
 fun savedNoticeRes(notice: SavedNotice): Int = when (notice) {
     SavedNotice.NotSaved -> R.string.notice_not_saved
     SavedNotice.MarkFailed -> R.string.notice_save_failed
+    SavedNotice.MakeCvFailed -> R.string.saved_make_cv_failed
 }
 
 @Composable
@@ -195,6 +201,8 @@ private fun PreviewSaved(state: SavedUiState) {
                 onRefresh = {},
                 onOpen = {},
                 onMarkApplied = {},
+                onMakeCv = {},
+                onCheckCv = {},
                 onNoticeShown = {},
                 onBack = {},
                 status = Status(RunStatus(RunLevel.OK, "Today 07:00", 3), NextRun(false, "07:00")),

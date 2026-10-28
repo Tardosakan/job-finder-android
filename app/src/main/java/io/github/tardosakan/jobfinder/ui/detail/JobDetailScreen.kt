@@ -2,16 +2,20 @@ package io.github.tardosakan.jobfinder.ui.detail
 
 import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -172,18 +176,8 @@ private fun JobDetailBody(job: JobDetail, contentPadding: PaddingValues, onOpenA
         if (job.reasons.isEmpty()) {
             item { Note(stringResource(R.string.detail_no_reasons)) }
         } else {
-            items(job.reasons) { reason ->
-                ScoreLine(reason.text, reason.weight, scoreColor(reason.sign))
-            }
-        }
-        item {
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-            ScoreLine(
-                text = stringResource(R.string.detail_total),
-                weight = signed(job.score),
-                color = scoreColor(signOf(job.score)),
-                bold = true
-            )
+            // The words only: the weights are the ranking's own business.
+            items(job.reasons) { reason -> ReasonLine(reason.text, scoreColor(reason.sign)) }
         }
         item {
             Padded {
@@ -195,26 +189,11 @@ private fun JobDetailBody(job: JobDetail, contentPadding: PaddingValues, onOpenA
     }
 }
 
-/** The score line, the title and company, the facts and the salary. */
+/** The title and company, the facts and the salary. */
 @Composable
 private fun Head(job: JobDetail) {
     Padded {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = signed(job.score),
-                    color = scoreColor(signOf(job.score)),
-                    style = JobFinderType.score(44.sp)
-                )
-                Text(
-                    text = job.scoreLabel,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
             Text(text = job.title, style = MaterialTheme.typography.titleLarge)
             if (job.company != null) {
                 Text(text = job.company, style = MaterialTheme.typography.titleSmall)
@@ -262,15 +241,15 @@ private fun LazyListScope.section(@StringRes title: Int) {
 
 /** A "Why this score" line: the reason on the left, its weight on the right. */
 @Composable
-private fun ScoreLine(text: String, weight: String, color: Color, bold: Boolean = false) {
+private fun ReasonLine(text: String, color: Color) {
     Padded {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(
-                text = text,
-                modifier = Modifier.weight(1f),
-                fontWeight = if (bold) FontWeight.Bold else null
-            )
-            Text(text = weight, color = color, fontWeight = FontWeight.Bold)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // The reason's sign as a coloured dot: up in blue, down in orange.
+            Box(Modifier.size(8.dp).background(color, CircleShape))
+            Text(text = text, modifier = Modifier.weight(1f))
         }
     }
 }

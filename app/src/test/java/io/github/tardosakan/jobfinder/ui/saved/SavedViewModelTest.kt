@@ -4,6 +4,7 @@ import io.github.tardosakan.jobfinder.MainDispatcherRule
 import io.github.tardosakan.jobfinder.data.FakeFeedApi
 import io.github.tardosakan.jobfinder.data.FeedRepository
 import io.github.tardosakan.jobfinder.data.network.AppliedDto
+import io.github.tardosakan.jobfinder.data.network.SavedCvDto
 import io.github.tardosakan.jobfinder.data.network.SavedDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
 import io.github.tardosakan.jobfinder.data.toSavedJob
@@ -13,6 +14,7 @@ import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -179,5 +181,46 @@ class SavedViewModelTest {
         assertEquals(SavedNotice.MarkFailed, viewModel.ready().notice)
         viewModel.noticeShown(SavedNotice.MarkFailed)
         assertEquals(null, viewModel.ready().notice)
+    }
+
+    @Test
+    fun makeCvAsksTheServerThenReloads() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        val before = api.savedCalls
+
+        viewModel.makeCv(2)
+        advanceTimeBy(1)
+
+        assertEquals(listOf(2L), api.madeCv)
+        assertEquals(before + 1, api.savedCalls)
+    }
+
+    @Test
+    fun aRefusedMakeCvSaysSo() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        api.makeCvError = httpError(409)
+
+        viewModel.makeCv(2)
+        advanceTimeBy(1)
+
+        assertEquals(SavedNotice.MakeCvFailed, viewModel.ready().notice)
+    }
+
+    @Test
+    fun pollsWhileMaking() = runTest(rule.dispatcher) {
+        val making = row(1).copy(cv = SavedCvDto("working"))
+        api.saved = SavedDto(listOf(making))
+        SavedViewModel(FeedRepository(api))
+        advanceTimeBy(1)
+        assertEquals(1, api.savedCalls)
+
+        advanceTimeBy(SAVED_POLL_MS)
+        assertEquals(2, api.savedCalls)
+
+        api.saved = SavedDto(listOf(making.copy(cv = SavedCvDto("draft", tailoredId = 4))))
+        advanceTimeBy(SAVED_POLL_MS)
+        assertEquals(3, api.savedCalls)
+        advanceTimeBy(SAVED_POLL_MS * 3)
+        assertEquals(3, api.savedCalls) // ready: no more polling
     }
 }

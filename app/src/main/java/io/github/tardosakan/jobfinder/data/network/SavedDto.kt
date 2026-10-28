@@ -22,7 +22,24 @@ data class SavedRowDto(
     val score: Int,
     val stage: String,
     val applied: String?,
-    val url: String
+    val url: String,
+    val cv: SavedCvDto = SavedCvDto()
+)
+
+/**
+ * A saved job's tailored CV (the server's `SavedCv`).
+ *
+ * @property stage `"none"`, `"queued"`, `"working"`, `"failed"`, `"refused"`, `"draft"`,
+ *   `"rendering"`, `"approved"` or `"sent"`.
+ * @property text why it failed, for `"failed"` and `"refused"`.
+ * @property pdfName the PDF's file name, only for `"approved"`.
+ */
+@Serializable
+data class SavedCvDto(
+    val stage: String = "none",
+    val text: String? = null,
+    @SerialName("tailored_id") val tailoredId: Long? = null,
+    @SerialName("pdf_name") val pdfName: String? = null
 )
 
 /**

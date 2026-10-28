@@ -35,7 +35,10 @@ enum class SavedNotice {
     NotSaved,
 
     /** The save failed (no network, a server error); the button is back. */
-    MarkFailed
+    MarkFailed,
+
+    /** "Make CV" was refused or failed (no network, a CV already being made). */
+    MakeCvFailed
 }
 
 /**

@@ -12,6 +12,7 @@ enum class Stage { OPEN, CLOSED, APPLIED }
  * @property score the score the job had when it was swiped, not today's.
  * @property applied the server's "Applied 21 Oct" text; `null` until applied.
  * @property url the ad on its own site.
+ * @property cv where its tailored CV stands.
  */
 data class SavedJob(
     val decisionId: Long,
@@ -21,5 +22,6 @@ data class SavedJob(
     val score: Int,
     val stage: Stage,
     val applied: String?,
-    val url: String
+    val url: String,
+    val cv: CvState = CvState()
 )

@@ -5,7 +5,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,17 +26,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.R
+import io.github.tardosakan.jobfinder.model.CvStage
+import io.github.tardosakan.jobfinder.model.CvState
 import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.model.Stage
-import io.github.tardosakan.jobfinder.ui.feed.ScoreText
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
- * One row of the Saved list: the score swiped on, the title, the meta line, then where the
- * job stands. A tap on the score, title or meta: [onOpen]. The stage line is outside that
+ * One row of the Saved list: the title and the meta line, the CV's icon in the corner, then
+ * where the job stands. A tap on the title or meta: [onOpen]. The stage line is outside that
  * tap area: a tap on a waiting (disabled) button, or on the "Applied" text it turned into,
- * must not open the ad. The "Mark applied" button (only for an open job) calls
- * [onMarkApplied]; while [marking], it waits, disabled.
+ * must not open the ad. An open job offers "Mark applied" ([onMarkApplied]; while [marking],
+ * it waits, disabled) and its CV's button: "Make CV" or "Try again" ([onMakeCv]), "Check CV"
+ * or "View CV" ([onCheckCv] with the CV's id).
  */
 @Composable
 fun SavedRow(
@@ -45,19 +46,20 @@ fun SavedRow(
     marking: Boolean,
     onOpen: () -> Unit,
     onMarkApplied: () -> Unit,
+    onMakeCv: () -> Unit,
+    onCheckCv: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+    Column(modifier = modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onOpen)
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top
         ) {
-            ScoreText(job.score)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(text = job.title, style = MaterialTheme.typography.titleSmall)
                 if (job.meta.isNotEmpty()) {
                     Text(
@@ -67,10 +69,71 @@ fun SavedRow(
                     )
                 }
             }
+            CvIcon(job.cv)
         }
-        // Under the title: the row's side padding, the score's width, the gap beside it.
-        Box(Modifier.padding(start = 16.dp + 48.dp + 16.dp, top = 4.dp, end = 16.dp)) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             StageLine(job, marking, onMarkApplied)
+            if (job.stage == Stage.OPEN) CvButton(job.cv, onMakeCv, onCheckCv)
+        }
+    }
+}
+
+/** The CV's stage as a small icon with its words for TalkBack; nothing before a CV is asked for. */
+@Composable
+private fun CvIcon(cv: CvState) {
+    val (icon, tint) = when (cv.stage) {
+        CvStage.MAKING, CvStage.RENDERING ->
+            R.drawable.ic_schedule to MaterialTheme.colorScheme.onSurfaceVariant
+
+        CvStage.READY -> R.drawable.ic_cv_ready to MaterialTheme.colorScheme.primary
+
+        CvStage.APPROVED -> R.drawable.ic_check_circle to MaterialTheme.colorScheme.primary
+
+        CvStage.FAILED -> R.drawable.ic_error to MaterialTheme.colorScheme.error
+
+        CvStage.NONE, CvStage.SENT -> return
+    }
+    val description = when (cv.stage) {
+        CvStage.READY -> stringResource(R.string.saved_cv_ready)
+
+        CvStage.APPROVED -> stringResource(R.string.saved_cv_approved)
+
+        CvStage.FAILED -> cv.text?.let { stringResource(R.string.saved_cv_failed_why, it) }
+            ?: stringResource(R.string.saved_cv_failed)
+
+        else -> stringResource(R.string.saved_cv_making)
+    }
+    Icon(
+        painterResource(icon),
+        contentDescription = description,
+        modifier = Modifier.size(24.dp),
+        tint = tint
+    )
+}
+
+/** The CV's one action, by its stage; none while it is being made or drawn. */
+@Composable
+private fun CvButton(cv: CvState, onMakeCv: () -> Unit, onCheckCv: (Long) -> Unit) {
+    val id = cv.tailoredId
+    when {
+        cv.stage == CvStage.NONE -> TextButton(onClick = onMakeCv) {
+            Text(stringResource(R.string.saved_make_cv))
+        }
+
+        cv.stage == CvStage.FAILED -> TextButton(onClick = onMakeCv) {
+            Text(stringResource(R.string.saved_try_again))
+        }
+
+        cv.stage == CvStage.READY && id != null -> TextButton(onClick = { onCheckCv(id) }) {
+            Text(stringResource(R.string.saved_check_cv))
+        }
+
+        cv.stage == CvStage.APPROVED && id != null -> TextButton(onClick = { onCheckCv(id) }) {
+            Text(stringResource(R.string.saved_view_cv))
         }
     }
 }
@@ -142,7 +205,8 @@ internal val sampleSaved = listOf(
         4,
         Stage.OPEN,
         null,
-        "https://example.com/13"
+        "https://example.com/13",
+        CvState(CvStage.READY, tailoredId = 7)
     ),
     SavedJob(
         2,
@@ -171,7 +235,10 @@ private fun PreviewRows(marking: Boolean = false) {
     JobFinderTheme {
         Surface {
             Column {
-                sampleSaved.forEach { SavedRow(it, marking, onOpen = {}, onMarkApplied = {}) }
+                sampleSaved.forEach {
+                    SavedRow(it, marking, onOpen = {
+                    }, onMarkApplied = {}, onMakeCv = {}, onCheckCv = {})
+                }
             }
         }
     }

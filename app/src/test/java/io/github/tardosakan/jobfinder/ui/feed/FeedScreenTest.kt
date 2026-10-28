@@ -117,4 +117,18 @@ class FeedScreenTest {
 
         assertEquals(listOf("saved", "filters", "me"), calls)
     }
+
+    @Test
+    fun noScoreOnRow() {
+        showFeed(FeedUiState.Ready(sampleJobs), view = FeedView.LIST)
+
+        compose.onNodeWithText("+9").assertDoesNotExist()
+    }
+
+    @Test
+    fun noScoreOnCard() {
+        showFeed(FeedUiState.Ready(sampleJobs))
+
+        compose.onNodeWithText("+9").assertDoesNotExist()
+    }
 }

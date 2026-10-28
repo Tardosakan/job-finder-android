@@ -81,6 +81,18 @@ interface FeedApi {
     suspend fun applied(@Path("id") decisionId: Long): AppliedDto
 
     /**
+     * Asks the worker for a tailored CV for saved decision [decisionId] ("Make CV", and
+     * "Try again" after a failure). The answer (the new stage) isn't needed: Saved reloads.
+     *
+     * @throws retrofit2.HttpException 404 when it is no longer saved, 409 when a CV is
+     *   already being made or the job was applied to.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @Headers("Content-Type: application/json")
+    @POST("api/decisions/{id}/cv")
+    suspend fun makeCv(@Path("id") decisionId: Long)
+
+    /**
      * The latest run and when the next one starts, as the web's status line shows them.
      *
      * @throws retrofit2.HttpException when the server answers with an error.

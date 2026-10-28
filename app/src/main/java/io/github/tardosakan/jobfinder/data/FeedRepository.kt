@@ -9,8 +9,11 @@ import io.github.tardosakan.jobfinder.data.network.FiltersDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
 import io.github.tardosakan.jobfinder.data.network.RequirementDto
+import io.github.tardosakan.jobfinder.data.network.SavedCvDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
+import io.github.tardosakan.jobfinder.model.CvStage
+import io.github.tardosakan.jobfinder.model.CvState
 import io.github.tardosakan.jobfinder.model.Fact
 import io.github.tardosakan.jobfinder.model.Feed
 import io.github.tardosakan.jobfinder.model.FilterLine
@@ -70,6 +73,9 @@ class FeedRepository(private val api: FeedApi) {
      */
     suspend fun markApplied(decisionId: Long): String = api.applied(decisionId).applied
 
+    /** Asks for a tailored CV for saved decision [decisionId] ("Make CV", "Try again"). */
+    suspend fun makeCv(decisionId: Long) = api.makeCv(decisionId)
+
     /** The latest run (`null` before the first) and when the next one starts. */
     suspend fun status(): Status = api.status().toStatus()
 
@@ -105,7 +111,24 @@ fun SavedRowDto.toSavedJob(): SavedJob = SavedJob(
         else -> Stage.CLOSED // no Mark applied button for a stage it doesn't know
     },
     applied = applied,
-    url = url
+    url = url,
+    cv = cv.toCvState()
+)
+
+/** A saved job's CV as the app's own [CvState]; a stage the app doesn't know is [CvStage.NONE]. */
+fun SavedCvDto.toCvState(): CvState = CvState(
+    stage = when (stage) {
+        "queued", "working" -> CvStage.MAKING
+        "draft" -> CvStage.READY
+        "rendering" -> CvStage.RENDERING
+        "approved" -> CvStage.APPROVED
+        "failed", "refused" -> CvStage.FAILED
+        "sent" -> CvStage.SENT
+        else -> CvStage.NONE
+    },
+    text = text,
+    tailoredId = tailoredId,
+    pdfName = pdfName
 )
 
 /** The network detail as the app's own [JobDetail]. */

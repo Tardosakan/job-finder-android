@@ -114,16 +114,10 @@ fun JobCard(
     }
 }
 
-/** The score on the left; the posted date on the right, or the drag's intent instead. */
+/** The posted date on the right, or the drag's intent instead. */
 @Composable
 private fun Head(job: Job, intent: Swipe?, intentColor: Color?) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        // Left-aligned here, unlike a list's ScoreText column.
-        Text(
-            text = signed(job.score),
-            color = scoreColor(signOf(job.score)),
-            style = JobFinderType.score(30.sp)
-        )
         Spacer(Modifier.weight(1f))
         if (intent != null && intentColor != null) {
             val label = if (intent == Swipe.LIKE) R.string.detail_like else R.string.detail_pass

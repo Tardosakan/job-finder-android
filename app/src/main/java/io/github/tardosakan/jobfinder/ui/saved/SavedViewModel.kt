@@ -5,10 +5,13 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.data.FeedRepository
+import io.github.tardosakan.jobfinder.model.CvStage
+import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.ui.feed.Problem
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,17 +43,21 @@ class SavedViewModel @Inject constructor(
     val uiState: StateFlow<SavedUiState> = state.asStateFlow()
 
     private var loading: Job? = null
+    private var polling: Job? = null
 
     init {
         refresh()
     }
 
-    /** Loads the list again (pull to refresh); does nothing while a load runs or with no server. */
-    fun refresh() {
+    /**
+     * Loads the list again (pull to refresh); does nothing while a load runs or with no server.
+     * A [quiet] load (the poll, after "Make CV") shows no spinner.
+     */
+    fun refresh(quiet: Boolean = false) {
         if (repository == null || loading?.isActive == true) return
         state.update {
             if (it is SavedUiState.Ready) {
-                it.copy(refreshing = true, refreshFailed = false)
+                if (quiet) it else it.copy(refreshing = true, refreshFailed = false)
             } else {
                 SavedUiState.Loading
             }
@@ -67,6 +74,7 @@ class SavedViewModel @Inject constructor(
                         notice = ready?.notice
                     )
                 }
+                pollWhileMaking(jobs)
             } catch (e: IOException) {
                 loadFailed(e)
             } catch (e: HttpException) {
@@ -75,6 +83,41 @@ class SavedViewModel @Inject constructor(
                 loadFailed(e)
             }
         }
+    }
+
+    /** While a CV is being made or drawn, loads again after [SAVED_POLL_MS] (the icon changes). */
+    private fun pollWhileMaking(jobs: List<SavedJob>) {
+        polling?.cancel()
+        val busy = jobs.any { it.cv.stage == CvStage.MAKING || it.cv.stage == CvStage.RENDERING }
+        if (!busy) return
+        polling = viewModelScope.launch {
+            delay(SAVED_POLL_MS)
+            refresh(quiet = true)
+        }
+    }
+
+    /**
+     * Asks for a CV for saved decision [decisionId] ("Make CV", "Try again"), then loads the
+     * list again, which shows it being made. A refusal (409: one is already being made, the
+     * job was applied to) or a failure says so in the snackbar.
+     */
+    fun makeCv(decisionId: Long) {
+        if (repository == null) return
+        viewModelScope.launch {
+            try {
+                repository.makeCv(decisionId)
+                refresh(quiet = true)
+            } catch (e: IOException) {
+                makeCvFailed(e)
+            } catch (e: HttpException) {
+                makeCvFailed(e)
+            }
+        }
+    }
+
+    private fun makeCvFailed(e: Exception) {
+        errorLog.log("Couldn't ask for a CV", e)
+        editReady { it.copy(notice = SavedNotice.MakeCvFailed) }
     }
 
     private fun loadFailed(e: Exception) {
@@ -137,3 +180,6 @@ class SavedViewModel @Inject constructor(
         state.update { if (it is SavedUiState.Ready) change(it) else it }
     }
 }
+
+/** How often Saved loads again while a CV is being made: the worker takes a minute or so. */
+internal const val SAVED_POLL_MS = 10_000L

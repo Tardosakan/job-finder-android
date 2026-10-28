@@ -11,9 +11,12 @@ import io.github.tardosakan.jobfinder.data.network.NextRunDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
 import io.github.tardosakan.jobfinder.data.network.RequirementDto
 import io.github.tardosakan.jobfinder.data.network.RunDto
+import io.github.tardosakan.jobfinder.data.network.SavedCvDto
 import io.github.tardosakan.jobfinder.data.network.SavedDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
+import io.github.tardosakan.jobfinder.model.CvStage
+import io.github.tardosakan.jobfinder.model.CvState
 import io.github.tardosakan.jobfinder.model.Fact
 import io.github.tardosakan.jobfinder.model.FilterLine
 import io.github.tardosakan.jobfinder.model.Filters
@@ -369,5 +372,27 @@ class FeedRepositoryTest {
         val api =
             FakeFeedApi(filters = FiltersDto(0, emptyList(), emptyList(), emptyList(), emptyList()))
         assertEquals(true, FeedRepository(api).filters().isEmpty)
+    }
+
+    @Test
+    fun savedRowCvStages() {
+        val wire = mapOf(
+            "none" to CvStage.NONE,
+            "queued" to CvStage.MAKING,
+            "working" to CvStage.MAKING,
+            "draft" to CvStage.READY,
+            "rendering" to CvStage.RENDERING,
+            "approved" to CvStage.APPROVED,
+            "failed" to CvStage.FAILED,
+            "refused" to CvStage.FAILED,
+            "sent" to CvStage.SENT,
+            "something new" to CvStage.NONE
+        )
+        for ((stage, expected) in wire) {
+            val cv = SavedCvDto(stage, "why", 4, "CV - A - B.pdf").toCvState()
+            assertEquals(stage, expected, cv.stage)
+        }
+        val approved = SavedCvDto("approved", null, 4, "CV - A - B.pdf").toCvState()
+        assertEquals(CvState(CvStage.APPROVED, null, 4, "CV - A - B.pdf"), approved)
     }
 }

@@ -52,6 +52,11 @@ fun AppNav(errorLog: ErrorLog, settings: SettingsViewModel) {
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
+        // One slide for every screen and every way back (arrow, Back, the gesture), so no
+        // screen jumps while another slides.
+        transitionSpec = { forwardSlide() },
+        popTransitionSpec = { backSlide() },
+        predictivePopTransitionSpec = { backSlide() },
         // Each screen on the stack keeps its own saved state (the Feed's scroll spot) and
         // its own ViewModels, which go when the screen is popped.
         entryDecorators =
@@ -80,6 +85,7 @@ fun AppNav(errorLog: ErrorLog, settings: SettingsViewModel) {
                         status,
                         onBack = { backStack.close(SavedKey) },
                         onMe = { backStack.openMe() },
+                        onCheckCv = {}, // the check screen comes in step 12's Task 8
                         onOpen = { url ->
                             // Throws when no app can open it: nothing to do but note it.
                             try {
