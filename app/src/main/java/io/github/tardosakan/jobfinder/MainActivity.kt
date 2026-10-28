@@ -1,19 +1,33 @@
 package io.github.tardosakan.jobfinder
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation3.runtime.NavKey
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.tardosakan.jobfinder.data.CvSeenStore
 import io.github.tardosakan.jobfinder.model.ThemeChoice
 import io.github.tardosakan.jobfinder.navigation.AppNav
 import io.github.tardosakan.jobfinder.ui.SettingsViewModel
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
+import io.github.tardosakan.jobfinder.work.CvWatcher
+import io.github.tardosakan.jobfinder.work.EXTRA_OPEN
+import io.github.tardosakan.jobfinder.work.EXTRA_TAILORED_ID
+import io.github.tardosakan.jobfinder.work.openKey
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 /** The app's one Activity; Hilt can hand it objects (it is an entry point into the graph). */
 @AndroidEntryPoint
@@ -21,12 +35,25 @@ class MainActivity : ComponentActivity() {
     // Filled in by Hilt in onCreate (lateinit: no value until then).
     @Inject lateinit var errorLog: ErrorLog
 
+    @Inject lateinit var seenStore: CvSeenStore
+
     // In the Activity's store (by viewModels(), Hilt makes it): kept when the phone turns.
     private val settingsViewModel: SettingsViewModel by viewModels()
+
+    // The screen a notification's tap asks for; AppNav opens it, then clears it.
+    private var opening by mutableStateOf<NavKey?>(null)
+
+    // Android 13+: "Allow notifications?" once; a "no" is kept, the app works without.
+    private val askNotifications =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Only on a fresh start: after a turn of the phone the stack already has the screen.
+        if (savedInstanceState == null) opening = openKeyOf(intent)
+        CvWatcher.schedule(this)
+        askForNotificationsOnce()
         setContent {
             val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
             // Nothing until the settings are read (a few milliseconds): the window's own
@@ -34,9 +61,34 @@ class MainActivity : ComponentActivity() {
             settings?.let { current ->
                 val dark = current.theme?.let { it == ThemeChoice.DARK } ?: isSystemInDarkTheme()
                 JobFinderTheme(darkTheme = dark) {
-                    AppNav(errorLog = errorLog, settings = settingsViewModel)
+                    AppNav(
+                        errorLog = errorLog,
+                        settings = settingsViewModel,
+                        open = opening,
+                        onOpened = { opening = null }
+                    )
                 }
             }
+        }
+    }
+
+    // A tap on a notification while the app is open: the same Activity, a new Intent.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        opening = openKeyOf(intent)
+    }
+
+    private fun openKeyOf(intent: Intent?): NavKey? = openKey(
+        intent?.getStringExtra(EXTRA_OPEN),
+        intent?.getLongExtra(EXTRA_TAILORED_ID, -1) ?: -1
+    )
+
+    private fun askForNotificationsOnce() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        lifecycleScope.launch {
+            if (seenStore.askedNotifications()) return@launch
+            seenStore.setAskedNotifications()
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 }

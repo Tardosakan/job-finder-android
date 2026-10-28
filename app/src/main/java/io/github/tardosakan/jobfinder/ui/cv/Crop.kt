@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.core.graphics.scale
 import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -57,7 +58,7 @@ fun encodePhoto(bitmap: Bitmap, rect: Rect): ByteArray {
     val side = rect.width.roundToInt().coerceAtMost(min(bitmap.width - left, bitmap.height - top))
     val square = Bitmap.createBitmap(bitmap, left, top, side, side)
     val out = min(side, PHOTO_SIZE)
-    val sized = if (out == side) square else Bitmap.createScaledBitmap(square, out, out, true)
+    val sized = if (out == side) square else square.scale(out, out)
     var quality = 90
     while (true) {
         val bytes = ByteArrayOutputStream().also {

@@ -1,0 +1,35 @@
+package io.github.tardosakan.jobfinder.data
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.tardosakan.jobfinder.data.network.apiJson
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
+
+private val SEEN = stringPreferencesKey("cv_seen")
+private val ASKED = booleanPreferencesKey("asked_notifications")
+
+/**
+ * What the CV watcher remembers between its runs (`cvNews`'s map), and whether the app has
+ * asked for the notification permission. In the same settings file as [SettingsRepository].
+ */
+@Singleton
+class CvSeenStore @Inject constructor(private val store: DataStore<Preferences>) {
+    suspend fun seen(): Map<String, String> = store.data.first()[SEEN]
+        ?.let { runCatching { apiJson.decodeFromString<Map<String, String>>(it) }.getOrNull() }
+        .orEmpty()
+
+    suspend fun setSeen(seen: Map<String, String>) {
+        store.edit { it[SEEN] = apiJson.encodeToString(seen) }
+    }
+
+    suspend fun askedNotifications(): Boolean = store.data.first()[ASKED] == true
+
+    suspend fun setAskedNotifications() {
+        store.edit { it[ASKED] = true }
+    }
+}

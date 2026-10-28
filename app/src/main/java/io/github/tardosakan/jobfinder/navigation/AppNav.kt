@@ -1,11 +1,13 @@
 package io.github.tardosakan.jobfinder.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -45,9 +47,24 @@ import io.github.tardosakan.jobfinder.ui.status.StatusViewModel
  *   shows and changes them.
  */
 @Composable
-fun AppNav(errorLog: ErrorLog, settings: SettingsViewModel) {
+fun AppNav(
+    errorLog: ErrorLog,
+    settings: SettingsViewModel,
+    open: NavKey? = null,
+    onOpened: () -> Unit = {}
+) {
     // Saved when the phone turns or Android stops the app in the background.
     val backStack = rememberNavBackStack(FeedKey)
+    // A notification's tap: its screen, with Saved or Me under it, as if opened by hand.
+    LaunchedEffect(open) {
+        when (open) {
+            is CheckCvKey -> backStack.openCheckCv(open.tailoredId)
+            MasterCvKey -> backStack.openOnMe(MasterCvKey)
+            SavedKey -> backStack.openSaved()
+            else -> return@LaunchedEffect
+        }
+        onOpened()
+    }
     // Out here, not in the Feed's entry: the detail decides jobs through it too. The
     // Activity keeps it (also across a turn of the phone); the Feed is never popped anyway,
     // so it lives as long as before.

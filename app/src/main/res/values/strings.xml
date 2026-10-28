@@ -118,6 +118,11 @@
     <string name="me_master_cv_sub">Your CV, read into sections</string>
     <string name="me_photo">Photo</string>
     <string name="me_photo_sub">Used on the CVs made from now on</string>
+    <string name="notify_channel">CVs</string>
+    <string name="notify_ready">CV ready to check</string>
+    <string name="notify_failed">CV failed: %1$s</string>
+    <string name="notify_master_read">Your CV has been read: check it</string>
+    <string name="notify_master_failed">Your CV couldn\'t be read</string>
     <string name="check_title">Check CV</string>
     <string name="check_confirm">Confirm</string>
     <string name="check_confirmed">Confirmed</string>
