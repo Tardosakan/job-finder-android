@@ -1,5 +1,6 @@
 package io.github.tardosakan.jobfinder.data
 
+import io.github.tardosakan.jobfinder.data.network.createCvApi
 import io.github.tardosakan.jobfinder.data.network.createFeedApi
 
 /**
@@ -26,3 +27,7 @@ fun baseUrl(raw: String): String? {
  */
 fun repositoryFor(raw: String): FeedRepository? =
     baseUrl(raw)?.let { FeedRepository(createFeedApi(it)) }
+
+/** A [CvRepository] for the server at [raw], as [repositoryFor]; `null` when it isn't usable. */
+fun cvRepositoryFor(raw: String): CvRepository? =
+    baseUrl(raw)?.let { CvRepository(createCvApi(it)) }

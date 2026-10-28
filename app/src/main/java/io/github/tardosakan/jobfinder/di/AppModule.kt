@@ -13,7 +13,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.tardosakan.jobfinder.BuildConfig
 import io.github.tardosakan.jobfinder.ErrorLog
+import io.github.tardosakan.jobfinder.data.CvRepository
 import io.github.tardosakan.jobfinder.data.FeedRepository
+import io.github.tardosakan.jobfinder.data.cvRepositoryFor
 import io.github.tardosakan.jobfinder.data.repositoryFor
 import javax.inject.Singleton
 
@@ -30,6 +32,11 @@ object AppModule {
     @Provides
     @Singleton
     fun repository(): FeedRepository? = repositoryFor(BuildConfig.SERVER_URL)
+
+    /** The CV screens' repository, for the same server; `null` as [repository]. */
+    @Provides
+    @Singleton
+    fun cvRepository(): CvRepository? = cvRepositoryFor(BuildConfig.SERVER_URL)
 
     /**
      * The settings file (`settings.preferences_pb` in the app's own storage). Once for the

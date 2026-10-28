@@ -112,12 +112,12 @@ interface FeedApi {
 }
 
 // The server may add fields the app doesn't know yet; they must not break it.
-private val json = Json { ignoreUnknownKeys = true }
+internal val apiJson = Json { ignoreUnknownKeys = true }
 
 /** A [FeedApi] for the server at [baseUrl], which must end in "/" (see `baseUrl()`). */
 fun createFeedApi(baseUrl: String): FeedApi = Retrofit
     .Builder()
     .baseUrl(baseUrl)
-    .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+    .addConverterFactory(apiJson.asConverterFactory("application/json".toMediaType()))
     .build()
     .create()
