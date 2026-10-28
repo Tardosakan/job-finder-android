@@ -94,4 +94,40 @@
     <string name="status_stuck">%1$s: the run stopped without finishing</string>
     <string name="status_failed">%1$s: the run failed</string>
     <string name="status_details">Details: job-finder runs on the Asus.</string>
+    <!-- The CV screens -->
+    <string name="cv_section_blocked">Blocks approval</string>
+    <string name="cv_section_confirm">To confirm</string>
+    <string name="cv_section_check">Needs a look</string>
+    <string name="cv_choice_none">None</string>
+    <string name="cv_lines_hint">One per line.</string>
+    <string name="cv_save">Save</string>
+    <string name="cv_cancel">Cancel</string>
+    <plurals name="cv_count_experience">
+        <item quantity="one">%d job</item>
+        <item quantity="other">%d jobs</item>
+    </plurals>
+    <plurals name="cv_count_education">
+        <item quantity="one">%d school</item>
+        <item quantity="other">%d schools</item>
+    </plurals>
+    <plurals name="cv_count_skills">
+        <item quantity="one">%d skill</item>
+        <item quantity="other">%d skills</item>
+    </plurals>
+    <plurals name="cv_count_languages">
+        <item quantity="one">%d language</item>
+        <item quantity="other">%d languages</item>
+    </plurals>
+    <plurals name="cv_count_projects">
+        <item quantity="one">%d project</item>
+        <item quantity="other">%d projects</item>
+    </plurals>
+    <plurals name="cv_count_qualifications">
+        <item quantity="one">%d qualification</item>
+        <item quantity="other">%d qualifications</item>
+    </plurals>
+    <plurals name="cv_count_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
 </resources>
