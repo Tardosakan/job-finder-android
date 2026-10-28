@@ -12,6 +12,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.ui.SettingsViewModel
+import io.github.tardosakan.jobfinder.ui.cv.CheckCvRoute
+import io.github.tardosakan.jobfinder.ui.cv.CheckCvViewModel
 import io.github.tardosakan.jobfinder.ui.cv.MasterCvRoute
 import io.github.tardosakan.jobfinder.ui.cv.MasterCvViewModel
 import io.github.tardosakan.jobfinder.ui.cv.PhotoRoute
@@ -53,6 +55,15 @@ fun AppNav(errorLog: ErrorLog, settings: SettingsViewModel) {
     // Out here too: the Feed, Saved and Me show the same run.
     val status: StatusViewModel = hiltViewModel()
     val uriHandler = LocalUriHandler.current
+    // An ad in the browser (Saved's rows, the check screen's "Open ad").
+    val openUrl: (String) -> Unit = { url ->
+        // Throws when no app can open it: nothing to do but note it.
+        try {
+            uriHandler.openUri(url)
+        } catch (e: IllegalArgumentException) {
+            errorLog.log("Couldn't open $url", e)
+        }
+    }
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -89,15 +100,8 @@ fun AppNav(errorLog: ErrorLog, settings: SettingsViewModel) {
                         status,
                         onBack = { backStack.close(SavedKey) },
                         onMe = { backStack.openMe() },
-                        onCheckCv = {}, // the check screen comes in step 12's Task 8
-                        onOpen = { url ->
-                            // Throws when no app can open it: nothing to do but note it.
-                            try {
-                                uriHandler.openUri(url)
-                            } catch (e: IllegalArgumentException) {
-                                errorLog.log("Couldn't open $url", e)
-                            }
-                        }
+                        onCheckCv = { backStack.openCheckCv(it) },
+                        onOpen = openUrl
                     )
                 }
                 entry<JobKey> { key ->
@@ -142,6 +146,18 @@ fun AppNav(errorLog: ErrorLog, settings: SettingsViewModel) {
                     // Made in this entry's store: each visit loads afresh.
                     val masterCv: MasterCvViewModel = hiltViewModel()
                     MasterCvRoute(masterCv, onBack = { backStack.close(MasterCvKey) })
+                }
+                entry<CheckCvKey> { key ->
+                    val check =
+                        hiltViewModel<CheckCvViewModel, CheckCvViewModel.Factory>(
+                            creationCallback = { it.create(key.tailoredId) }
+                        )
+                    CheckCvRoute(
+                        check,
+                        onBack = { backStack.close(key) },
+                        onOpenAd = openUrl,
+                        onOpenPdf = {} // the documents provider comes in Task 10
+                    )
                 }
                 entry<PhotoKey> {
                     val photo: PhotoViewModel = hiltViewModel()

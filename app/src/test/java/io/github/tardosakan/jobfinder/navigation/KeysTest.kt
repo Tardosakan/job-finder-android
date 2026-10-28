@@ -128,4 +128,14 @@ class KeysTest {
         backStack.close(PhotoKey)
         assertEquals(listOf(FeedKey, MeKey), backStack)
     }
+
+    @Test
+    fun openCheckCvStacksOverSaved() {
+        val backStack = mutableListOf<NavKey>(FeedKey, MeKey)
+        backStack.openCheckCv(4)
+        assertEquals(listOf(FeedKey, SavedKey, CheckCvKey(4)), backStack)
+
+        backStack.openCheckCv(4) // a second tap adds nothing
+        assertEquals(listOf(FeedKey, SavedKey, CheckCvKey(4)), backStack)
+    }
 }

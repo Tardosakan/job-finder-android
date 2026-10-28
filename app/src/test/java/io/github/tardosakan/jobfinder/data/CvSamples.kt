@@ -6,7 +6,10 @@ import io.github.tardosakan.jobfinder.data.network.CvSectionDto
 import io.github.tardosakan.jobfinder.data.network.CvShownDto
 import io.github.tardosakan.jobfinder.data.network.CvStateDto
 import io.github.tardosakan.jobfinder.data.network.CvViewDto
+import io.github.tardosakan.jobfinder.data.network.MarkDto
 import io.github.tardosakan.jobfinder.data.network.RequestDto
+import io.github.tardosakan.jobfinder.data.network.TailoredOutDto
+import io.github.tardosakan.jobfinder.data.network.TailoredViewDto
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.HttpException
@@ -68,3 +71,53 @@ internal fun sampleView(vararg cvs: CvShownDto, open: Boolean = false) = CvViewD
 internal fun refusal(code: Int, detail: String) = HttpException(
     Response.error<Unit>(code, """{"detail": "$detail"}""".toResponseBody())
 )
+
+/** A made-up tailored CV [id]: one job with a 🟡 mark on its tasks. */
+internal fun sampleTailored(id: Long = 9, status: String = "draft", canApprove: Boolean = false) =
+    TailoredViewDto(
+        TailoredOutDto(
+            id,
+            2,
+            status,
+            "Junior SOC Analyst",
+            "Minta Kft.",
+            "https://example.com/ad/2",
+            canApprove,
+            emptyList()
+        ),
+        listOf(
+            CvSectionDto(
+                "experience",
+                "Experience",
+                listOf(
+                    CvItemDto(
+                        "experience[0]",
+                        listOf(
+                            CvFieldDto(
+                                "experience[0].bullets",
+                                "Tasks",
+                                "lines",
+                                kotlinx.serialization.json.JsonArray(
+                                    listOf(JsonPrimitive("Ran the SIEM"))
+                                ),
+                                marks = listOf(
+                                    MarkDto(
+                                        "experience[0].bullets",
+                                        "yellow",
+                                        "SIEM",
+                                        "new: SIEM",
+                                        "cv.mark.broader_name",
+                                        listOf("New words: SIEM"),
+                                        false
+                                    )
+                                )
+                            )
+                        ),
+                        head = "Helpdesk",
+                        removable = true
+                    )
+                )
+            )
+        ),
+        emptyList()
+    )

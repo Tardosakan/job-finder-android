@@ -30,6 +30,10 @@ data object MasterCvKey : NavKey
 @Serializable
 data object PhotoKey : NavKey
 
+/** A tailored CV's check screen: on top of Saved, so Back goes to Saved. */
+@Serializable
+data class CheckCvKey(val tailoredId: Long) : NavKey
+
 /** One job's detail. Only the [id] travels: the detail loads its own job. */
 @Serializable
 data class JobKey(val id: Long) : NavKey
@@ -83,5 +87,16 @@ private fun MutableList<NavKey>.openOnFeed(key: NavKey) {
 fun MutableList<NavKey>.openOnMe(key: NavKey) {
     if (lastOrNull() == key) return
     openOnFeed(MeKey)
+    add(key)
+}
+
+/**
+ * Opens tailored CV [tailoredId]'s check screen with Saved under it: `[Feed, Saved, CheckCv]`,
+ * from Saved's button or a notification alike. A second tap adds nothing.
+ */
+fun MutableList<NavKey>.openCheckCv(tailoredId: Long) {
+    val key = CheckCvKey(tailoredId)
+    if (lastOrNull() == key) return
+    openOnFeed(SavedKey)
     add(key)
 }

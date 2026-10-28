@@ -118,6 +118,15 @@
     <string name="me_master_cv_sub">Your CV, read into sections</string>
     <string name="me_photo">Photo</string>
     <string name="me_photo_sub">Used on the CVs made from now on</string>
+    <string name="check_title">Check CV</string>
+    <string name="check_confirm">Confirm</string>
+    <string name="check_confirmed">Confirmed</string>
+    <string name="check_open_ad">Open ad</string>
+    <string name="check_open_pdf">Open PDF</string>
+    <string name="check_status_draft">Check the marks, confirm or fix them, then approve.</string>
+    <string name="check_status_rendering">Approved: the PDF is being drawn…</string>
+    <string name="check_status_approved">Approved: in the file picker as “Job Finder”.</string>
+    <string name="check_status_sent">Applied with this CV.</string>
     <string name="photo_choose">Choose photo</string>
     <string name="photo_remove">Remove</string>
     <string name="photo_use">Use photo</string>
