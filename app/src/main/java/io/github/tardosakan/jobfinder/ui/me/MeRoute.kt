@@ -15,14 +15,16 @@ import java.time.LocalTime
 /**
  * Me with the app's shared ViewModels: the theme from [settingsViewModel] (a tap saves the
  * choice), the run from [statusViewModel] (asked again when Me opens). Back calls [onBack],
- * the Filters item [onFilters].
+ * the Filters item [onFilters], the CV items [onMasterCv] and [onPhoto].
  */
 @Composable
 fun MeRoute(
     settingsViewModel: SettingsViewModel,
     statusViewModel: StatusViewModel,
     onBack: () -> Unit,
-    onFilters: () -> Unit
+    onFilters: () -> Unit,
+    onMasterCv: () -> Unit,
+    onPhoto: () -> Unit
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val status by statusViewModel.status.collectAsStateWithLifecycle()
@@ -37,6 +39,8 @@ fun MeRoute(
         theme = settings?.theme ?: phone,
         onTheme = settingsViewModel::setTheme,
         onFilters = onFilters,
+        onMasterCv = onMasterCv,
+        onPhoto = onPhoto,
         onBack = onBack
     )
 }

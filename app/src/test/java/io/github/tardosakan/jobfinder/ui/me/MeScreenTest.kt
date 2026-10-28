@@ -34,6 +34,8 @@ class MeScreenTest {
                 theme = ThemeChoice.DARK,
                 onTheme = { calls += "theme $it" },
                 onFilters = { calls += "filters" },
+                onMasterCv = { calls += "master cv" },
+                onPhoto = { calls += "photo" },
                 onBack = { calls += "back" }
             )
         }
@@ -80,5 +82,15 @@ class MeScreenTest {
         showMe()
 
         compose.onNodeWithText(text(R.string.status_details)).assertDoesNotExist()
+    }
+
+    @Test
+    fun cvItemsOpenTheirScreens() {
+        showMe()
+
+        compose.onNodeWithText(text(R.string.me_master_cv)).performClick()
+        compose.onNodeWithText(text(R.string.me_photo)).performClick()
+
+        assertEquals(listOf("master cv", "photo"), calls)
     }
 }

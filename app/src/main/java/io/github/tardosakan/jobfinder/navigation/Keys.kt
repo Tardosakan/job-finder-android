@@ -22,6 +22,14 @@ data object FiltersKey : NavKey
 @Serializable
 data object MeKey : NavKey
 
+/** The master CV: always right on top of Me, so Back goes to Me. */
+@Serializable
+data object MasterCvKey : NavKey
+
+/** The CV photo: on top of Me, as [MasterCvKey]. */
+@Serializable
+data object PhotoKey : NavKey
+
 /** One job's detail. Only the [id] travels: the detail loads its own job. */
 @Serializable
 data class JobKey(val id: Long) : NavKey
@@ -64,5 +72,16 @@ fun MutableList<NavKey>.openFilters() {
 
 private fun MutableList<NavKey>.openOnFeed(key: NavKey) {
     while (size > 1) removeAt(lastIndex)
+    add(key)
+}
+
+/**
+ * Opens [key] (a CV screen) with Me under it: the stack becomes `[Feed, Me, key]`, so Back
+ * goes to Me, wherever it was opened from (Me's item, a notification). A second tap adds
+ * nothing.
+ */
+fun MutableList<NavKey>.openOnMe(key: NavKey) {
+    if (lastOrNull() == key) return
+    openOnFeed(MeKey)
     add(key)
 }

@@ -110,4 +110,22 @@ class KeysTest {
         assertEquals(false, backStack.close(MeKey))
         assertEquals(listOf(FeedKey, MeKey, FiltersKey), backStack)
     }
+
+    @Test
+    fun openOnMeStacksOverMe() {
+        val backStack = mutableListOf<NavKey>(FeedKey, SavedKey)
+        backStack.openOnMe(MasterCvKey)
+        assertEquals(listOf(FeedKey, MeKey, MasterCvKey), backStack)
+
+        backStack.openOnMe(MasterCvKey) // a second tap adds nothing
+        assertEquals(listOf(FeedKey, MeKey, MasterCvKey), backStack)
+    }
+
+    @Test
+    fun backFromMasterCvIsMe() {
+        val backStack = mutableListOf<NavKey>(FeedKey, MeKey)
+        backStack.openOnMe(PhotoKey)
+        backStack.close(PhotoKey)
+        assertEquals(listOf(FeedKey, MeKey), backStack)
+    }
 }

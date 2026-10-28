@@ -1,6 +1,8 @@
 package io.github.tardosakan.jobfinder.ui.me
 
 import android.content.res.Configuration
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +46,8 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
  * Me, as the web's Me page: the top bar (Back for [onBack], "Me"), the [greeting], the last
- * run's problems when [run] had any, the Filters item ([onFilters]) and Appearance with
+ * run's problems when [run] had any, the Filters item ([onFilters]), the CV items (Master CV:
+ * [onMasterCv], Photo: [onPhoto]) and Appearance with
  * Dark | Light (showing [theme], the one in effect; a tap calls [onTheme]).
  */
 @Composable
@@ -54,6 +57,8 @@ fun MeScreen(
     theme: ThemeChoice,
     onTheme: (ThemeChoice) -> Unit,
     onFilters: () -> Unit,
+    onMasterCv: () -> Unit,
+    onPhoto: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -72,7 +77,14 @@ fun MeScreen(
         ) {
             Text(greeting, style = MaterialTheme.typography.titleLarge)
             if (run != null && statusLine(run) == StatusLine.Problem) ProblemBanner(run)
-            FiltersItem(onFilters)
+            MeItem(R.drawable.ic_tune, R.string.filters_title, R.string.me_filters_sub, onFilters)
+            MeItem(
+                R.drawable.ic_cv_ready,
+                R.string.me_master_cv,
+                R.string.me_master_cv_sub,
+                onMasterCv
+            )
+            MeItem(R.drawable.ic_person, R.string.me_photo, R.string.me_photo_sub, onPhoto)
             Appearance(theme, onTheme)
         }
     }
@@ -137,9 +149,14 @@ private fun ProblemBanner(run: RunStatus) {
     }
 }
 
-/** A settings-style row that opens Filters, as the web's `.jf-item`. */
+/** A settings-style row that opens a screen, as the web's `.jf-item`. */
 @Composable
-private fun FiltersItem(onClick: () -> Unit) {
+private fun MeItem(
+    @DrawableRes icon: Int,
+    @StringRes title: Int,
+    @StringRes sub: Int,
+    onClick: () -> Unit
+) {
     Row(
         modifier =
             Modifier
@@ -153,14 +170,11 @@ private fun FiltersItem(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
-        Icon(painterResource(R.drawable.ic_tune), contentDescription = null, tint = muted)
+        Icon(painterResource(icon), contentDescription = null, tint = muted)
         Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
             Text(
-                stringResource(R.string.filters_title),
-                style = MaterialTheme.typography.titleSmall
-            )
-            Text(
-                stringResource(R.string.me_filters_sub),
+                stringResource(sub),
                 color = muted,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -214,6 +228,8 @@ private fun PreviewMe(run: RunStatus?, dark: Boolean = false) {
                 theme = if (dark) ThemeChoice.DARK else ThemeChoice.LIGHT,
                 onTheme = {},
                 onFilters = {},
+                onMasterCv = {},
+                onPhoto = {},
                 onBack = {}
             )
         }

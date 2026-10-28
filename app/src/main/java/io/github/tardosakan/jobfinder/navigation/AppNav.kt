@@ -12,6 +12,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.ui.SettingsViewModel
+import io.github.tardosakan.jobfinder.ui.cv.MasterCvRoute
+import io.github.tardosakan.jobfinder.ui.cv.MasterCvViewModel
 import io.github.tardosakan.jobfinder.ui.detail.JobDetailRoute
 import io.github.tardosakan.jobfinder.ui.detail.JobDetailViewModel
 import io.github.tardosakan.jobfinder.ui.feed.FeedRoute
@@ -129,8 +131,15 @@ fun AppNav(errorLog: ErrorLog, settings: SettingsViewModel) {
                         settings,
                         status,
                         onBack = { backStack.close(MeKey) },
-                        onFilters = { backStack.openFilters() }
+                        onFilters = { backStack.openFilters() },
+                        onMasterCv = { backStack.openOnMe(MasterCvKey) },
+                        onPhoto = { backStack.openOnMe(PhotoKey) }
                     )
+                }
+                entry<MasterCvKey> {
+                    // Made in this entry's store: each visit loads afresh.
+                    val masterCv: MasterCvViewModel = hiltViewModel()
+                    MasterCvRoute(masterCv, onBack = { backStack.close(MasterCvKey) })
                 }
             }
     )
