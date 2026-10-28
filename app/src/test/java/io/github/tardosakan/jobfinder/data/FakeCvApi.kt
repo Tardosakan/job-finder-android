@@ -88,7 +88,8 @@ internal class FakeCvApi(
 
     override suspend fun photo(): ResponseBody {
         error?.let { throw it }
-        return checkNotNull(photo) { "no photo" }.toResponseBody()
+        // No photo: the server's 404, as the repository expects.
+        return photo?.toResponseBody() ?: throw refusal(404, "No photo.")
     }
 
     override suspend fun setPhoto(body: PhotoInDto): PhotoOutDto {

@@ -14,6 +14,8 @@ import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.ui.SettingsViewModel
 import io.github.tardosakan.jobfinder.ui.cv.MasterCvRoute
 import io.github.tardosakan.jobfinder.ui.cv.MasterCvViewModel
+import io.github.tardosakan.jobfinder.ui.cv.PhotoRoute
+import io.github.tardosakan.jobfinder.ui.cv.PhotoViewModel
 import io.github.tardosakan.jobfinder.ui.detail.JobDetailRoute
 import io.github.tardosakan.jobfinder.ui.detail.JobDetailViewModel
 import io.github.tardosakan.jobfinder.ui.feed.FeedRoute
@@ -140,6 +142,10 @@ fun AppNav(errorLog: ErrorLog, settings: SettingsViewModel) {
                     // Made in this entry's store: each visit loads afresh.
                     val masterCv: MasterCvViewModel = hiltViewModel()
                     MasterCvRoute(masterCv, onBack = { backStack.close(MasterCvKey) })
+                }
+                entry<PhotoKey> {
+                    val photo: PhotoViewModel = hiltViewModel()
+                    PhotoRoute(photo, onBack = { backStack.close(PhotoKey) })
                 }
             }
     )
