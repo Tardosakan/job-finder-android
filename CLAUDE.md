@@ -14,6 +14,10 @@ GitHub: `Tardosakan/job-finder`):
 - the design and its 11 steps: `docs/plan-android-app.md`
 - the current step: `docs/plan-android-step-N.md` (ticked boxes = done)
 
+Beyond the screens (step 12): `work/CvWatcher` (WorkManager, every 15 min) posts the "CV
+ready" notifications; `files/CvDocumentsProvider` puts approved CVs in Android's file
+picker (a picked PDF lives in `cacheDir/picker/` only while it is open).
+
 How the author likes to work is in that repo's `CLAUDE.md` ("How I like to work"); it holds
 here too (plain words, one step at a time, say which window, compare to C#, "your function").
 
