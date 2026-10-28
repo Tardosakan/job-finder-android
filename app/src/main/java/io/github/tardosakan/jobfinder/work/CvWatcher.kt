@@ -5,6 +5,7 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
@@ -53,21 +54,30 @@ class CvWatcher @AssistedInject constructor(
     }
 
     companion object {
-        private const val NAME = "cv-watcher"
+        /** The every-15-minutes run's name. */
+        const val PERIODIC = "cv-watcher"
+
+        /** The one look when the app opens. */
+        const val NOW = "cv-watcher-now"
 
         /** Every 15 minutes with a network (kept if already planned), and once now. */
         fun schedule(context: Context) {
             val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
             val manager = WorkManager.getInstance(context)
             manager.enqueueUniquePeriodicWork(
-                NAME,
+                PERIODIC,
                 ExistingPeriodicWorkPolicy.KEEP,
                 PeriodicWorkRequestBuilder<CvWatcher>(
                     15,
                     TimeUnit.MINUTES
                 ).setConstraints(online).build()
             )
-            manager.enqueue(OneTimeWorkRequestBuilder<CvWatcher>().setConstraints(online).build())
+            // One look at a time: opening the app again while one waits (offline) adds none.
+            manager.enqueueUniqueWork(
+                NOW,
+                ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<CvWatcher>().setConstraints(online).build()
+            )
         }
     }
 }

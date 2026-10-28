@@ -93,6 +93,7 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     // Compose UI tests on the PC: Robolectric stands in for Android (step 11)
     testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.work.testing)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.junit)

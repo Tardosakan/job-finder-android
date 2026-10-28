@@ -79,4 +79,46 @@ class PhotoBytesTest {
         assertEquals(600, out.width) // smaller than 800: kept at its size
         assertEquals(600, out.height)
     }
+
+    /** A 40 × 20 JPEG with its left quarter red, tagged with EXIF [orientation]. */
+    private fun quarterRed(orientation: Int): ByteArray {
+        val stored = Bitmap.createBitmap(40, 20, Bitmap.Config.ARGB_8888)
+        stored.eraseColor(Color.BLUE)
+        for (x in 0 until 10) for (y in 0 until 20) stored.setPixel(x, y, Color.RED)
+        val file = File.createTempFile("selfie", ".jpg")
+        try {
+            file.writeBytes(
+                ByteArrayOutputStream().also {
+                    stored.compress(Bitmap.CompressFormat.JPEG, 100, it)
+                }.toByteArray()
+            )
+            ExifInterface(file).apply {
+                setAttribute(ExifInterface.TAG_ORIENTATION, orientation.toString())
+                saveAttributes()
+            }
+            return file.readBytes()
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun mirroredSelfieIsNotUpsideDown() {
+        // "Transpose" (orientation 5, some front cameras): shown 20 × 40, the top quarter red.
+        val upright = uprightBitmap(quarterRed(ExifInterface.ORIENTATION_TRANSPOSE))
+
+        assertEquals(20, upright.width)
+        assertTrue(Color.red(upright.getPixel(10, 3)) > 200)
+        assertTrue(Color.red(upright.getPixel(10, 36)) < 60)
+    }
+
+    @Test
+    fun transverseSelfieIsTheOtherWay() {
+        // "Transverse" (orientation 7): shown 20 × 40, the bottom quarter red.
+        val upright = uprightBitmap(quarterRed(ExifInterface.ORIENTATION_TRANSVERSE))
+
+        assertEquals(20, upright.width)
+        assertTrue(Color.red(upright.getPixel(10, 36)) > 200)
+        assertTrue(Color.red(upright.getPixel(10, 3)) < 60)
+    }
 }

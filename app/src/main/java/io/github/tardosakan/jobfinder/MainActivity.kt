@@ -54,9 +54,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Only on a fresh start: after a turn of the phone the stack already has the screen.
         if (savedInstanceState == null) opening = openKeyOf(intent)
-        CvWatcher.schedule(this)
-        // A PDF a viewer never closed (it crashed): no CV stays on the phone.
-        if (savedInstanceState == null) wipePickerCache(pickerCacheDir(this))
+        if (savedInstanceState == null) {
+            // Not again after a turn of the phone: the app didn't open anew.
+            CvWatcher.schedule(this)
+            // A PDF a viewer never closed (it crashed): no CV stays on the phone.
+            wipePickerCache(pickerCacheDir(this))
+        }
         askForNotificationsOnce()
         setContent {
             val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
