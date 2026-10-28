@@ -29,6 +29,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Job Finder in the file picker: approved CVs, fetched when picked. -->
+        <provider
+            android:name=".files.CvDocumentsProvider"
+            android:authorities="io.github.tardosakan.jobfinder.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+
         <!-- WorkManager starts through JobFinderApp (Hilt's worker factory), not by itself. -->
         <provider
             android:name="androidx.startup.InitializationProvider"

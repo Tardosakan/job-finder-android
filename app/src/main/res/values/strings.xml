@@ -123,6 +123,7 @@
     <string name="notify_failed">CV failed: %1$s</string>
     <string name="notify_master_read">Your CV has been read: check it</string>
     <string name="notify_master_failed">Your CV couldn\'t be read</string>
+    <string name="picker_folder">Approved CVs</string>
     <string name="check_title">Check CV</string>
     <string name="check_confirm">Confirm</string>
     <string name="check_confirmed">Confirmed</string>

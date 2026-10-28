@@ -18,6 +18,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation3.runtime.NavKey
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.tardosakan.jobfinder.data.CvSeenStore
+import io.github.tardosakan.jobfinder.files.pickerCacheDir
+import io.github.tardosakan.jobfinder.files.wipePickerCache
 import io.github.tardosakan.jobfinder.model.ThemeChoice
 import io.github.tardosakan.jobfinder.navigation.AppNav
 import io.github.tardosakan.jobfinder.ui.SettingsViewModel
@@ -53,6 +55,8 @@ class MainActivity : ComponentActivity() {
         // Only on a fresh start: after a turn of the phone the stack already has the screen.
         if (savedInstanceState == null) opening = openKeyOf(intent)
         CvWatcher.schedule(this)
+        // A PDF a viewer never closed (it crashed): no CV stays on the phone.
+        if (savedInstanceState == null) wipePickerCache(pickerCacheDir(this))
         askForNotificationsOnce()
         setContent {
             val settings by settingsViewModel.settings.collectAsStateWithLifecycle()

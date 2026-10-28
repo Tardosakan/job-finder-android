@@ -1,0 +1,77 @@
+package io.github.tardosakan.jobfinder.files
+
+import android.os.Looper
+import android.provider.DocumentsContract.Document
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+
+/** The documents provider's parts: its rows, the short-lived copy, the clean-up. */
+@RunWith(AndroidJUnit4::class)
+class CvDocumentsProviderTest {
+    private val files = listOf(PickerFile(11, "Minta Kft – Junior SOC Analyst.pdf"))
+
+    private fun tempDir(): File = Files.createTempDirectory("picker").toFile()
+
+    @Test
+    fun listsPickerFiles() {
+        val cursor = fileRows(files, null)
+
+        assertEquals(1, cursor.count)
+        cursor.moveToFirst()
+        assertEquals(
+            "11",
+            cursor.getString(cursor.getColumnIndexOrThrow(Document.COLUMN_DOCUMENT_ID))
+        )
+        assertEquals(
+            "application/pdf",
+            cursor.getString(cursor.getColumnIndexOrThrow(Document.COLUMN_MIME_TYPE))
+        )
+        assertEquals(
+            files[0].name,
+            cursor.getString(cursor.getColumnIndexOrThrow(Document.COLUMN_DISPLAY_NAME))
+        )
+    }
+
+    @Test
+    fun deletesFileOnClose() {
+        val dir = tempDir()
+
+        val descriptor = openCopy(dir, 11, "%PDF-1.4 made up".toByteArray())
+        val copy = File(dir, "11.pdf")
+        assertTrue(copy.exists())
+
+        descriptor.close()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertFalse(copy.exists())
+    }
+
+    @Test
+    fun wipesLeftoversOnCreate() {
+        val dir = tempDir()
+        File(dir, "7.pdf").writeText("left over")
+
+        wipePickerCache(dir)
+
+        assertEquals(0, dir.listFiles()?.size ?: 0)
+    }
+
+    @Test
+    fun emptyWhenServerDown() = runTest {
+        val down = object : PickerSource {
+            override suspend fun files(): List<PickerFile> = throw IOException("no route")
+            override suspend fun pdf(tailoredId: Long): ByteArray = throw IOException("no route")
+        }
+
+        assertEquals(emptyList<PickerFile>(), filesOrNone(down))
+    }
+}

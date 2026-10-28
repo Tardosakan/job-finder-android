@@ -1,8 +1,12 @@
 package io.github.tardosakan.jobfinder.navigation
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.provider.DocumentsContract
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -13,6 +17,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.tardosakan.jobfinder.ErrorLog
+import io.github.tardosakan.jobfinder.files.PICKER_AUTHORITY
 import io.github.tardosakan.jobfinder.ui.SettingsViewModel
 import io.github.tardosakan.jobfinder.ui.cv.CheckCvRoute
 import io.github.tardosakan.jobfinder.ui.cv.CheckCvViewModel
@@ -72,6 +77,20 @@ fun AppNav(
     // Out here too: the Feed, Saved and Me show the same run.
     val status: StatusViewModel = hiltViewModel()
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    // An approved CV in the phone's PDF viewer, through the file picker's provider: the
+    // copy it makes is deleted when the viewer closes it.
+    val openPdf: (Long) -> Unit = { id ->
+        val uri = DocumentsContract.buildDocumentUri(PICKER_AUTHORITY, id.toString())
+        val view = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/pdf")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try {
+            context.startActivity(view)
+        } catch (e: ActivityNotFoundException) {
+            errorLog.log("No app opens a PDF", e)
+        }
+    }
     // An ad in the browser (Saved's rows, the check screen's "Open ad").
     val openUrl: (String) -> Unit = { url ->
         // Throws when no app can open it: nothing to do but note it.
@@ -173,7 +192,7 @@ fun AppNav(
                         check,
                         onBack = { backStack.close(key) },
                         onOpenAd = openUrl,
-                        onOpenPdf = {} // the documents provider comes in Task 10
+                        onOpenPdf = { openPdf(key.tailoredId) }
                     )
                 }
                 entry<PhotoKey> {
