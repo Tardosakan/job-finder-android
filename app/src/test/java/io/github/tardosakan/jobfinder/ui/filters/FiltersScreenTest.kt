@@ -1,11 +1,18 @@
 package io.github.tardosakan.jobfinder.ui.filters
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.model.FilterLine
@@ -13,6 +20,7 @@ import io.github.tardosakan.jobfinder.model.Filters
 import io.github.tardosakan.jobfinder.ui.plural
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,14 +44,19 @@ class FiltersScreenTest {
             off = listOf(off)
         )
 
-    private fun showFilters(filters: Filters) {
+    private val added = mutableListOf<String>()
+    private val removed = mutableListOf<String>()
+
+    private fun showFilters(filters: Filters, saveFailed: Boolean = false) {
         compose.setScreen {
             FiltersScreen(
-                state = FiltersUiState.Ready(filters),
+                state = FiltersUiState.Ready(filters, saveFailed = saveFailed),
                 run = null,
                 onRefresh = {},
                 onBack = {},
-                onMe = {}
+                onMe = {},
+                onAddFamily = { added += it },
+                onRemoveFamily = { removed += it }
             )
         }
     }
@@ -72,5 +85,46 @@ class FiltersScreenTest {
         showFilters(Filters(0, emptyList(), emptyList(), emptyList(), emptyList()))
 
         compose.onNodeWithText(text(R.string.filters_empty)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aJobTypeIsRemovedWithItsCross() {
+        showFilters(filters.copy(families = listOf("Software development", "Testing")))
+
+        compose
+            .onNodeWithContentDescription(text(R.string.filters_remove, "Testing"))
+            .performClick()
+        assertEquals(listOf("Testing"), removed)
+    }
+
+    @Test
+    fun theLastJobTypeHasNoCross() {
+        showFilters(filters)
+
+        seen("Software development")
+        compose
+            .onNodeWithContentDescription(text(R.string.filters_remove, "Software development"))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun addSendsTheTypedNameAndEmptiesTheField() {
+        showFilters(filters)
+
+        val add = hasText(text(R.string.filters_add)) and hasClickAction()
+        compose.onNode(hasScrollAction()).performScrollToNode(add)
+        compose.onNode(add).assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performTextInput("Testing")
+        compose.onNode(add).assertIsEnabled().performClick()
+        assertEquals(listOf("Testing"), added)
+        compose.onNode(add).assertIsNotEnabled()
+    }
+
+    @Test
+    fun saysWhenTheChangeAppliesAndWhenASaveFailed() {
+        showFilters(filters, saveFailed = true)
+
+        seen(text(R.string.filters_next_run))
+        seen(text(R.string.filters_save_failed))
     }
 }

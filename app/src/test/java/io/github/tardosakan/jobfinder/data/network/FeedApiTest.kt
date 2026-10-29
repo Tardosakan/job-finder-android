@@ -167,6 +167,23 @@ class FeedApiTest {
     }
 
     @Test
+    fun saveFamiliesSendsTheWholeList() = runTest {
+        answer(
+            """
+            {"hidden_now": 2, "families": ["network", "help desk"],
+             "job_types": [], "rules": [], "off": []}
+            """.trimIndent()
+        )
+        val answer = api.saveFamilies(FamiliesInDto(listOf("network", "help desk")))
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/filters/families", request.target)
+        assertTrue(request.headers["Content-Type"].orEmpty().startsWith("application/json"))
+        assertEquals("""{"families":["network","help desk"]}""", request.body!!.utf8())
+        assertEquals(listOf("network", "help desk"), answer.families)
+    }
+
+    @Test
     fun parsesAJob() = runTest {
         answer(JOB_JSON)
         val job = api.job(42)

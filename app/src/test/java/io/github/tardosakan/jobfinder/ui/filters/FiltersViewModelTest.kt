@@ -9,11 +9,13 @@ import io.github.tardosakan.jobfinder.model.FilterLine
 import io.github.tardosakan.jobfinder.model.Filters
 import io.github.tardosakan.jobfinder.ui.feed.Problem
 import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -101,5 +103,66 @@ class FiltersViewModelTest {
         assertEquals(FiltersUiState.Ready(filters(9)), again.uiState.value)
         advanceUntilIdle()
         assertEquals(FiltersUiState.Ready(filters(4)), again.uiState.value)
+    }
+
+    private fun TestScope.families(viewModel: FiltersViewModel): List<String> {
+        advanceUntilIdle()
+        return (viewModel.uiState.value as FiltersUiState.Ready).filters.families
+    }
+
+    @Test
+    fun addSendsTheWholeListAndShowsTheAnswer() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        viewModel.addFamily("  help   desk ")
+        assertEquals(listOf("network", "help desk"), families(viewModel))
+        assertEquals(listOf(listOf("network", "help desk")), api.savedFamilies)
+    }
+
+    @Test
+    fun aBlankOrRepeatedAddSendsNothing() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        viewModel.addFamily("   ")
+        viewModel.addFamily("Network")
+        advanceUntilIdle()
+        assertTrue(api.savedFamilies.isEmpty())
+    }
+
+    @Test
+    fun removeSendsTheRestButNeverTheLastOne() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        viewModel.removeFamily("network") // the only one
+        advanceUntilIdle()
+        assertTrue(api.savedFamilies.isEmpty())
+        viewModel.addFamily("help desk")
+        advanceUntilIdle()
+        viewModel.removeFamily("network")
+        assertEquals(listOf("help desk"), families(viewModel))
+    }
+
+    @Test
+    fun aFailedSaveKeepsTheOldList() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        api.familiesError = IOException("Tailscale off")
+        viewModel.addFamily("help desk")
+        advanceUntilIdle()
+        assertEquals(
+            FiltersUiState.Ready(filters(9), saveFailed = true),
+            viewModel.uiState.value
+        )
+        assertEquals(1, errors.size)
+    }
+
+    @Test
+    fun aSecondChangeWaitsForTheFirst() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        val gate = CompletableDeferred<Unit>()
+        api.familiesGate = gate
+        viewModel.addFamily("help desk")
+        advanceUntilIdle()
+        assertTrue((viewModel.uiState.value as FiltersUiState.Ready).saving)
+        viewModel.addFamily("soc")
+        gate.complete(Unit)
+        assertEquals(listOf("network", "help desk"), families(viewModel))
+        assertEquals(1, api.savedFamilies.size)
     }
 }

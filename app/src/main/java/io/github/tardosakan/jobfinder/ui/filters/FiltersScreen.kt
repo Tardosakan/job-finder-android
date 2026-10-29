@@ -5,6 +5,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,43 +16,53 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.tardosakan.jobfinder.R
-import io.github.tardosakan.jobfinder.model.Fact
 import io.github.tardosakan.jobfinder.model.FilterLine
 import io.github.tardosakan.jobfinder.model.Filters
 import io.github.tardosakan.jobfinder.model.RunStatus
 import io.github.tardosakan.jobfinder.ui.MeButton
 import io.github.tardosakan.jobfinder.ui.TopBar
-import io.github.tardosakan.jobfinder.ui.feed.FactTags
 import io.github.tardosakan.jobfinder.ui.feed.Problem
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderType
 
 /**
- * The read-only Filters screen for one [state], as the web's Filters page: the top bar (Back
- * for [onBack], "Filters", the Me button for [onMe] with [run]'s dot), how many jobs are
- * hidden now, then the rules in three groups (job types, the other rules, switched off) and
- * how to change them. Pull down to call [onRefresh].
+ * The Filters screen for one [state], as the web's Filters page: the top bar (Back for
+ * [onBack], "Filters", the Me button for [onMe] with [run]'s dot), how many jobs are hidden
+ * now, then the rules in three groups (job types, the other rules, switched off) and how to
+ * change them. The job types are chips: ✕ calls [onRemoveFamily], the field's Add
+ * [onAddFamily]. Pull down to call [onRefresh].
  */
 @OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox
 @Composable
@@ -60,7 +72,9 @@ fun FiltersScreen(
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     onMe: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAddFamily: (String) -> Unit = {},
+    onRemoveFamily: (String) -> Unit = {}
 ) {
     val ready = state as? FiltersUiState.Ready
     val spinning = state is FiltersUiState.Loading || ready?.refreshing == true
@@ -95,14 +109,19 @@ fun FiltersScreen(
                 if (message != null) {
                     item { Muted(stringResource(message), Modifier.padding(16.dp)) }
                 }
-                if (ready != null) rules(ready.filters)
+                if (ready != null) rules(ready, onAddFamily, onRemoveFamily)
             }
         }
     }
 }
 
 /** The rules as list items: the banner, the three groups, the note; or the empty text. */
-private fun LazyListScope.rules(filters: Filters) {
+private fun LazyListScope.rules(
+    ready: FiltersUiState.Ready,
+    onAddFamily: (String) -> Unit,
+    onRemoveFamily: (String) -> Unit
+) {
+    val filters = ready.filters
     if (filters.isEmpty) {
         item { Muted(stringResource(R.string.filters_empty), Modifier.padding(16.dp)) }
         return
@@ -112,9 +131,12 @@ private fun LazyListScope.rules(filters: Filters) {
         item { Heading(R.string.filters_job_types) }
         if (filters.families.isNotEmpty()) {
             item {
-                FactTags(
-                    filters.families.map { Fact(it, warn = false, icon = "check") },
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                JobTypes(
+                    filters.families,
+                    saving = ready.saving,
+                    saveFailed = ready.saveFailed,
+                    onAdd = onAddFamily,
+                    onRemove = onRemoveFamily
                 )
             }
         }
@@ -133,6 +155,85 @@ private fun LazyListScope.rules(filters: Filters) {
             stringResource(R.string.filters_how_to_change),
             Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
         )
+    }
+}
+
+/**
+ * The job types as chips, each with ✕ (a tap calls [onRemove]; not on the last one), then a field and
+ * Add ([onAdd], or the keyboard's Done), and when the change applies. Nothing can change
+ * while one is [saving]; [saveFailed] says the last one wasn't saved.
+ */
+@OptIn(ExperimentalLayoutApi::class) // FlowRow
+@Composable
+private fun JobTypes(
+    families: List<String>,
+    saving: Boolean,
+    saveFailed: Boolean,
+    onAdd: (String) -> Unit,
+    onRemove: (String) -> Unit
+) {
+    var draft by rememberSaveable { mutableStateOf("") }
+    val canAdd = !saving && draft.isNotBlank()
+    val add = {
+        if (canAdd) {
+            onAdd(draft)
+            draft = ""
+        }
+    }
+    Column(
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            families.forEach { name ->
+                // The last one has no ✕: the server needs at least one job type.
+                val removable = families.size > 1
+                InputChip(
+                    selected = false,
+                    onClick = { if (removable) onRemove(name) },
+                    enabled = !saving,
+                    label = { Text(name) },
+                    trailingIcon =
+                        if (removable) {
+                            {
+                                Icon(
+                                    painterResource(R.drawable.ic_close),
+                                    contentDescription =
+                                        stringResource(R.string.filters_remove, name),
+                                    modifier = Modifier.size(InputChipDefaults.IconSize)
+                                )
+                            }
+                        } else {
+                            null
+                        }
+                )
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                modifier = Modifier.weight(1f),
+                label = { Text(stringResource(R.string.filters_new_job_type)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { add() })
+            )
+            TextButton(onClick = add, enabled = canAdd) {
+                Text(stringResource(R.string.filters_add))
+            }
+        }
+        if (saveFailed) {
+            Text(
+                stringResource(R.string.filters_save_failed),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        Muted(stringResource(R.string.filters_next_run))
     }
 }
 

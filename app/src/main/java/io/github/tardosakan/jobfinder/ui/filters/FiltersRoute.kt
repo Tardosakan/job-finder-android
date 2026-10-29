@@ -23,6 +23,8 @@ fun FiltersRoute(
         run = status?.run,
         onRefresh = viewModel::refresh,
         onBack = onBack,
-        onMe = onMe
+        onMe = onMe,
+        onAddFamily = viewModel::addFamily,
+        onRemoveFamily = viewModel::removeFamily
     )
 }

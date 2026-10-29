@@ -13,6 +13,10 @@ data class FiltersDto(
     val off: List<FilterLineDto>
 )
 
+/** `POST /api/filters/families`'s body (`FamiliesIn`): the whole list of job types. */
+@Serializable
+data class FamiliesInDto(val families: List<String>)
+
 /** One rule (`FilterLineOut`); see `FilterLine`. */
 @Serializable
 data class FilterLineDto(val label: String, val effect: String, val hides: String? = null)

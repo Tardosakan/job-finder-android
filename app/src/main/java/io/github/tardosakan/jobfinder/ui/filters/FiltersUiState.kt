@@ -13,11 +13,15 @@ sealed interface FiltersUiState {
      *
      * @property refreshing a refresh is running; the rules stay on screen meanwhile.
      * @property refreshFailed the last refresh failed; these are the rules from before.
+     * @property saving a change to the job types is being saved; no other change meanwhile.
+     * @property saveFailed the last change wasn't saved; the job types are as before.
      */
     data class Ready(
         val filters: Filters,
         val refreshing: Boolean = false,
-        val refreshFailed: Boolean = false
+        val refreshFailed: Boolean = false,
+        val saving: Boolean = false,
+        val saveFailed: Boolean = false
     ) : FiltersUiState
 
     /** Nothing to show, and why (the same reasons as the Feed's). */

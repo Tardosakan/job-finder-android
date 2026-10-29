@@ -2,6 +2,7 @@ package io.github.tardosakan.jobfinder.data
 
 import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FactDto
+import io.github.tardosakan.jobfinder.data.network.FamiliesInDto
 import io.github.tardosakan.jobfinder.data.network.FeedApi
 import io.github.tardosakan.jobfinder.data.network.FeedRowDto
 import io.github.tardosakan.jobfinder.data.network.FilterLineDto
@@ -96,8 +97,12 @@ class FeedRepository(private val api: FeedApi) {
     /** The latest run (`null` before the first) and when the next one starts. */
     suspend fun status(): Status = api.status().toStatus()
 
-    /** Every rule and what it does (read-only). */
+    /** Every rule and what it does. */
     suspend fun filters(): Filters = api.filters().toFilters().also { lastFilters = it }
+
+    /** Saves the job types [families] (the whole list); returns the rules as they are now. */
+    suspend fun saveFamilies(families: List<String>): Filters =
+        api.saveFamilies(FamiliesInDto(families)).toFilters().also { lastFilters = it }
 }
 
 /** The network row as the app's own [Job]: the one place the two shapes meet. */

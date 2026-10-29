@@ -89,7 +89,12 @@
     <string name="filters_rules">Rules</string>
     <string name="filters_off">Switched off</string>
     <string name="filters_empty">No rules yet: import them with job-finder prefs import on the Asus.</string>
-    <string name="filters_how_to_change">To change a rule, edit my-preferences.toml on the Asus and run job-finder prefs import my-preferences.toml.</string>
+    <string name="filters_how_to_change">To change another rule, edit my-preferences.toml on the Asus and run job-finder prefs import my-preferences.toml.</string>
+    <string name="filters_new_job_type">New job type</string>
+    <string name="filters_add">Add</string>
+    <string name="filters_remove">Remove %1$s</string>
+    <string name="filters_next_run">Changes apply from the next morning run.</string>
+    <string name="filters_save_failed">Couldn\'t save. Your job types are as before.</string>
     <string name="me_filters_sub">Every rule and how many jobs it hides</string>
     <string name="me_appearance">Appearance</string>
     <string name="me_dark">Dark</string>

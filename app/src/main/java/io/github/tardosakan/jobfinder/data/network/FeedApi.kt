@@ -109,6 +109,16 @@ interface FeedApi {
      */
     @GET("api/filters")
     suspend fun filters(): FiltersDto
+
+    /**
+     * Saves the account's job types (the whole list); the answer is the rules as they are now.
+     *
+     * @throws retrofit2.HttpException 422 when the list is empty or a name too long, 409 when
+     *   the account has no job-type rule.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @POST("api/filters/families")
+    suspend fun saveFamilies(@Body body: FamiliesInDto): FiltersDto
 }
 
 // The server may add fields the app doesn't know yet; they must not break it.
