@@ -53,11 +53,12 @@ class FeedViewModel @Inject constructor(
     /** Whether there is a saved decision that [undo] can take back. */
     val canUndo: StateFlow<Boolean> = undoable.asStateFlow()
 
+    // Above init: the first load reads it inside the constructor (Main.immediate).
+    private var sort = FeedSort.SCORE
+
     init {
         refresh()
     }
-
-    private var sort = FeedSort.SCORE
 
     /** Loads the feed again (pull to refresh); does nothing while a load runs or with no server. */
     fun refresh() {
