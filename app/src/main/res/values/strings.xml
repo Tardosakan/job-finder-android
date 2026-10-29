@@ -54,6 +54,8 @@
     <string name="saved_empty_title">Nothing saved yet</string>
     <string name="saved_empty">Jobs you mark Interested appear here.</string>
     <string name="saved_mark_applied">Mark applied</string>
+    <string name="saved_group_saved">Saved · %1$d</string>
+    <string name="saved_group_applied">Applied · %1$d</string>
     <string name="saved_closed">Ad closed</string>
     <string name="saved_make_cv">Make CV</string>
     <string name="saved_try_again">Try again</string>

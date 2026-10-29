@@ -46,7 +46,8 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 /**
  * The Saved list for one [state]: the top bar (Back for [onBack], "Saved", the count, the Me
  * button for [onMe]), the run's status line ([status]; none while `null`), a message line
- * when there is one, then one [SavedRow] per job (or the empty block). Pull down to call [onRefresh]; a
+ * when there is one, then the jobs in two headed groups, Saved and Applied ([savedGroups]),
+ * one [SavedRow] each (or the empty block). Pull down to call [onRefresh]; a
  * row tap gives its ad's address to [onOpen]; its "Mark applied" gives the decision id to
  * [onMarkApplied]; its CV button gives the decision id to [onMakeCv] or the CV's id to
  * [onCheckCv]. The state's notice shows as a snackbar; [onNoticeShown] hears when it went.
@@ -126,16 +127,19 @@ fun SavedScreen(
                 if (ready != null && jobs.isEmpty()) {
                     item { EmptySaved() }
                 }
-                items(jobs, key = { it.decisionId }) { job ->
-                    SavedRow(
-                        job,
-                        marking = job.decisionId in ready?.marking.orEmpty(),
-                        onOpen = { onOpen(job.url) },
-                        onMarkApplied = { onMarkApplied(job.decisionId) },
-                        onMakeCv = { onMakeCv(job.decisionId) },
-                        onCheckCv = onCheckCv
-                    )
-                    HorizontalDivider()
+                savedGroups(jobs).forEach { group ->
+                    item(key = group::class.simpleName) { GroupHeading(group) }
+                    items(group.jobs, key = { it.decisionId }) { job ->
+                        SavedRow(
+                            job,
+                            marking = job.decisionId in ready?.marking.orEmpty(),
+                            onOpen = { onOpen(job.url) },
+                            onMarkApplied = { onMarkApplied(job.decisionId) },
+                            onMakeCv = { onMakeCv(job.decisionId) },
+                            onCheckCv = onCheckCv
+                        )
+                        HorizontalDivider()
+                    }
                 }
             }
             SnackbarHost(
@@ -147,6 +151,21 @@ fun SavedScreen(
             )
         }
     }
+}
+
+/** A group's heading with its count: "Saved · 3", "Applied · 1". */
+@Composable
+private fun GroupHeading(group: SavedGroup) {
+    val text = when (group) {
+        is SavedGroup.Saved -> R.string.saved_group_saved
+        is SavedGroup.Applied -> R.string.saved_group_applied
+    }
+    Text(
+        stringResource(text, group.jobs.size),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)
+    )
 }
 
 /** No saved job yet: what Saved is for. */

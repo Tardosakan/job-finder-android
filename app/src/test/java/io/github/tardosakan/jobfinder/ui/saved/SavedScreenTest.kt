@@ -100,6 +100,23 @@ class SavedScreenTest {
     }
 
     @Test
+    fun appliedJobsHaveTheirOwnHeading() {
+        val applied = open.copy(decisionId = 13, stage = Stage.APPLIED, applied = "Applied 22 Oct")
+        showSaved(SavedUiState.Ready(listOf(open, closed, applied)))
+
+        compose.onNodeWithText(text(R.string.saved_group_saved, 2)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.saved_group_applied, 1)).assertIsDisplayed()
+    }
+
+    @Test
+    fun noAppliedHeadingWithoutAppliedJobs() {
+        showSaved(SavedUiState.Ready(listOf(open, closed)))
+
+        compose.onNodeWithText(text(R.string.saved_group_saved, 2)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.saved_group_applied, 0)).assertDoesNotExist()
+    }
+
+    @Test
     fun emptySavedSaysSo() {
         showSaved(SavedUiState.Ready(emptyList()))
 
