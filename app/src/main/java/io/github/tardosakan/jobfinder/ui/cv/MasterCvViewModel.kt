@@ -36,13 +36,23 @@ class MasterCvViewModel @Inject constructor(
     private val repository: CvRepository?,
     private val errorLog: ErrorLog = ErrorLog { _, _ -> }
 ) : ViewModel() {
+    // A visit after the first starts with the last CVs (no spinner) while they load afresh.
     private val state = MutableStateFlow(
-        if (repository ==
-            null
-        ) {
-            MasterCvUiState(loading = false, noServer = true)
-        } else {
-            MasterCvUiState()
+        when (val last = repository?.lastMaster) {
+            null -> if (repository ==
+                null
+            ) {
+                MasterCvUiState(loading = false, noServer = true)
+            } else {
+                MasterCvUiState()
+            }
+
+            else -> MasterCvUiState(
+                loading = false,
+                cvs = last.cvs,
+                requests = last.requests,
+                language = last.cvs.firstOrNull()?.language
+            )
         }
     )
     val uiState: StateFlow<MasterCvUiState> = state.asStateFlow()

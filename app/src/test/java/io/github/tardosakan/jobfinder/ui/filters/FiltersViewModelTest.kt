@@ -90,4 +90,16 @@ class FiltersViewModelTest {
         val viewModel = FiltersViewModel(repository = null)
         assertEquals(FiltersUiState.Error(Problem.NoServer), viewModel.uiState.value)
     }
+
+    @Test
+    fun aSecondVisitStartsWithTheLastRules() = runTest(rule.dispatcher) {
+        val repository = FeedRepository(api)
+        FiltersViewModel(repository)
+        advanceUntilIdle()
+        api.filters = dto(4)
+        val again = FiltersViewModel(repository)
+        assertEquals(FiltersUiState.Ready(filters(9)), again.uiState.value)
+        advanceUntilIdle()
+        assertEquals(FiltersUiState.Ready(filters(4)), again.uiState.value)
+    }
 }

@@ -223,4 +223,30 @@ class SavedViewModelTest {
         advanceTimeBy(SAVED_POLL_MS * 3)
         assertEquals(3, api.savedCalls) // ready: no more polling
     }
+
+    @Test
+    fun aSecondVisitStartsWithTheLastListAndNoSpinner() = runTest(rule.dispatcher) {
+        val repository = FeedRepository(api)
+        SavedViewModel(repository)
+        advanceUntilIdle()
+        api.saved = SavedDto(listOf(row(1)))
+        val again = SavedViewModel(repository)
+        assertEquals(SavedUiState.Ready(listOf(a, b, c)), again.uiState.value)
+        advanceUntilIdle()
+        assertEquals(SavedUiState.Ready(listOf(a)), again.uiState.value)
+    }
+
+    @Test
+    fun aFailedQuietLoadKeepsTheLastList() = runTest(rule.dispatcher) {
+        val repository = FeedRepository(api)
+        SavedViewModel(repository)
+        advanceUntilIdle()
+        api.error = IOException("no route to host")
+        val again = SavedViewModel(repository)
+        advanceUntilIdle()
+        assertEquals(
+            SavedUiState.Ready(listOf(a, b, c), refreshFailed = true),
+            again.uiState.value
+        )
+    }
 }

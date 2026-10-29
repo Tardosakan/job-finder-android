@@ -35,6 +35,11 @@ import retrofit2.HttpException
  * the caller; [problemText] turns a refusal into the server's own words.
  */
 class CvRepository(private val api: CvApi) {
+    /** [master]'s last answer, in memory only: Master CV opened again shows it at once. */
+    @Volatile
+    var lastMaster: MasterCvState? = null
+        private set
+
     /** Both master CVs, their sections and the worker's requests. */
     suspend fun master(): MasterCvState {
         val view = api.cvView()
@@ -45,7 +50,7 @@ class CvRepository(private val api: CvApi) {
             requests = view.state.requests.map {
                 CvRequest(it.id, it.kind, it.status, it.open, it.message)
             }
-        )
+        ).also { lastMaster = it }
     }
 
     /** Sends a CV PDF to be read; the bytes go as base64 and are not kept. */

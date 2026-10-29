@@ -9,6 +9,7 @@ import io.github.tardosakan.jobfinder.data.sampleView
 import io.github.tardosakan.jobfinder.model.FieldValue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -91,5 +92,17 @@ class MasterCvViewModelTest {
         viewModel.selectLanguage("en")
 
         assertEquals(5L, viewModel.uiState.value.shown?.id)
+    }
+
+    @Test
+    fun aSecondVisitStartsWithTheLastCvs() = runTest(rule.dispatcher) {
+        val repository = CvRepository(api)
+        MasterCvViewModel(repository)
+        advanceUntilIdle()
+        val again = MasterCvViewModel(repository)
+        val state = again.uiState.value
+        assertEquals(false, state.loading)
+        assertEquals(listOf("hu", "en"), state.cvs.map { it.language })
+        assertEquals("hu", state.language)
     }
 }

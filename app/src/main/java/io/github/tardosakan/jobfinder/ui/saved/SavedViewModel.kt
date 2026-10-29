@@ -36,9 +36,20 @@ class SavedViewModel @Inject constructor(
     private val repository: FeedRepository?,
     private val errorLog: ErrorLog = ErrorLog { _, _ -> }
 ) : ViewModel() {
+    // A visit after the first starts with the last list (no spinner) while it loads afresh.
     private val state =
-        MutableStateFlow<SavedUiState>(
-            if (repository == null) SavedUiState.Error(Problem.NoServer) else SavedUiState.Loading
+        MutableStateFlow(
+            when (val last = repository?.lastSaved) {
+                null -> if (repository ==
+                    null
+                ) {
+                    SavedUiState.Error(Problem.NoServer)
+                } else {
+                    SavedUiState.Loading
+                }
+
+                else -> SavedUiState.Ready(last)
+            }
         )
     val uiState: StateFlow<SavedUiState> = state.asStateFlow()
 
@@ -46,7 +57,7 @@ class SavedViewModel @Inject constructor(
     private var polling: Job? = null
 
     init {
-        refresh()
+        refresh(quiet = true)
     }
 
     /**

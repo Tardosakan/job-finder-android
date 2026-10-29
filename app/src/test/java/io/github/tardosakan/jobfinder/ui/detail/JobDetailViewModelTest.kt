@@ -100,4 +100,32 @@ class JobDetailViewModelTest {
         advanceUntilIdle()
         assertEquals(JobDetailUiState.Error(DetailProblem.LoadFailed), viewModel.uiState.value)
     }
+
+    @Test
+    fun aJobSeenBeforeShowsAtOnce() = runTest(rule.dispatcher) {
+        val repository = FeedRepository(api)
+        JobDetailViewModel(12, repository)
+        advanceUntilIdle()
+        val again = JobDetailViewModel(12, repository)
+        assertEquals(JobDetailUiState.Ready(detail.toJobDetail()), again.uiState.value)
+        api.detail = detail.copy(title = "Rendszergazda (új)")
+        advanceUntilIdle()
+        assertEquals(
+            JobDetailUiState.Ready(detail.copy(title = "Rendszergazda (új)").toJobDetail()),
+            again.uiState.value
+        )
+        // Another job isn't kept: it loads.
+        assertEquals(JobDetailUiState.Loading, JobDetailViewModel(13, repository).uiState.value)
+    }
+
+    @Test
+    fun aFailedQuietLoadKeepsTheJobSeen() = runTest(rule.dispatcher) {
+        val repository = FeedRepository(api)
+        JobDetailViewModel(12, repository)
+        advanceUntilIdle()
+        api.error = IOException("no route to host")
+        val again = JobDetailViewModel(12, repository)
+        advanceUntilIdle()
+        assertEquals(JobDetailUiState.Ready(detail.toJobDetail()), again.uiState.value)
+    }
 }

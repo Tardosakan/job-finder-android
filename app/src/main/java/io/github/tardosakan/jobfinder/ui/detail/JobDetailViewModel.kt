@@ -33,7 +33,13 @@ class JobDetailViewModel @AssistedInject constructor(
     private val repository: FeedRepository?,
     private val errorLog: ErrorLog = ErrorLog { _, _ -> }
 ) : ViewModel() {
-    private val state = MutableStateFlow(initialState(repository))
+    // A job seen before shows at once while it loads afresh.
+    private val state =
+        MutableStateFlow(
+            repository?.lastJob(id)?.let {
+                JobDetailUiState.Ready(it)
+            } ?: initialState(repository)
+        )
     val uiState: StateFlow<JobDetailUiState> = state.asStateFlow()
 
     private var loading: Job? = null
@@ -45,25 +51,29 @@ class JobDetailViewModel @AssistedInject constructor(
     /** Loads the job (again); does nothing while a load runs or with no server. */
     fun retry() {
         if (repository == null || loading?.isActive == true) return
-        state.value = JobDetailUiState.Loading
+        val shown = state.value as? JobDetailUiState.Ready
+        if (shown == null) state.value = JobDetailUiState.Loading
         loading = viewModelScope.launch {
             // Only these three: a CancellationException (the ViewModel is gone) must go on.
             try {
                 state.value = JobDetailUiState.Ready(repository.job(id))
             } catch (e: IOException) {
-                failed(e)
+                failed(e, shown)
             } catch (e: HttpException) {
-                failed(e)
+                failed(e, shown)
             } catch (e: SerializationException) {
-                failed(e)
+                failed(e, shown)
             }
         }
     }
 
-    private fun failed(e: Exception) {
+    /** A job already [shown] stays, unless it is gone from the feed (that the screen must say). */
+    private fun failed(e: Exception, shown: JobDetailUiState.Ready?) {
         val problem = problemOf(e)
         if (problem != DetailProblem.Gone) errorLog.log("Couldn't load job $id", e)
-        state.value = JobDetailUiState.Error(problem)
+        if (shown == null || problem == DetailProblem.Gone) {
+            state.value = JobDetailUiState.Error(problem)
+        }
     }
 
     /** Makes a [JobDetailViewModel] for job [id]; Hilt writes the code behind it. */

@@ -30,12 +30,28 @@ import io.github.tardosakan.jobfinder.model.Stage
 import io.github.tardosakan.jobfinder.model.Status
 import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The one place the app gets its jobs from (Google's data layer): screens ask here, never
  * the API itself. Errors are not hidden: they reach the caller, which shows them.
  */
 class FeedRepository(private val api: FeedApi) {
+    // The last answers, in memory only: a screen opened again shows them at once while it
+    // loads afresh. @Volatile: the CV watcher reads Saved off the main thread.
+    @Volatile
+    var lastSaved: List<SavedJob>? = null
+        private set
+
+    @Volatile
+    var lastFilters: Filters? = null
+        private set
+
+    private val jobsSeen = ConcurrentHashMap<Long, JobDetail>()
+
+    /** Job [id] as it last loaded, `null` when it hasn't yet. */
+    fun lastJob(id: Long): JobDetail? = jobsSeen[id]
+
     /** The ranked feed, sorted by [sort] ("score", "salary", "newest", "experience"). */
     suspend fun feed(sort: String = "score"): Feed {
         val answer = api.feed(sort)
@@ -49,7 +65,7 @@ class FeedRepository(private val api: FeedApi) {
     }
 
     /** One job in full; a 404 `HttpException` when it is no longer in the feed. */
-    suspend fun job(id: Long): JobDetail = api.job(id).toJobDetail()
+    suspend fun job(id: Long): JobDetail = api.job(id).toJobDetail().also { jobsSeen[id] = it }
 
     /** Saves the decision on job [id]; returns the decision's id (for [undo]). */
     suspend fun decide(id: Long, swipe: Swipe): Long {
@@ -65,7 +81,8 @@ class FeedRepository(private val api: FeedApi) {
     suspend fun undo(decisionId: Long) = api.undo(decisionId)
 
     /** The jobs marked Interested, newest first. */
-    suspend fun saved(): List<SavedJob> = api.saved().jobs.map { it.toSavedJob() }
+    suspend fun saved(): List<SavedJob> =
+        api.saved().jobs.map { it.toSavedJob() }.also { lastSaved = it }
 
     /**
      * Marks saved decision [decisionId] applied; returns the text to show ("Applied 26 Oct").
@@ -80,7 +97,7 @@ class FeedRepository(private val api: FeedApi) {
     suspend fun status(): Status = api.status().toStatus()
 
     /** Every rule and what it does (read-only). */
-    suspend fun filters(): Filters = api.filters().toFilters()
+    suspend fun filters(): Filters = api.filters().toFilters().also { lastFilters = it }
 }
 
 /** The network row as the app's own [Job]: the one place the two shapes meet. */
