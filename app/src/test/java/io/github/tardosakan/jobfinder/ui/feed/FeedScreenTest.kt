@@ -32,7 +32,11 @@ class FeedScreenTest {
     /** What the screen reported, in order: "open 101", "filters", … */
     private val calls = mutableListOf<String>()
 
-    private fun showFeed(state: FeedUiState, view: FeedView = FeedView.CARDS) {
+    private fun showFeed(
+        state: FeedUiState,
+        view: FeedView = FeedView.CARDS,
+        canUndo: Boolean = false
+    ) {
         compose.setScreen {
             FeedScreen(
                 state = state,
@@ -42,6 +46,7 @@ class FeedScreenTest {
                 onJobClick = { calls += "open $it" },
                 onDecide = { id, swipe -> calls += "decide $id $swipe" },
                 onUndo = { calls += "undo" },
+                canUndo = canUndo,
                 onNoticeShown = {},
                 onSaved = { calls += "saved" },
                 status = status,
@@ -91,13 +96,36 @@ class FeedScreenTest {
     }
 
     @Test
-    fun aLikeOffersUndo() {
-        showFeed(FeedUiState.Ready(sampleJobs.drop(1), notice = Notice.Liked))
+    fun aLikeInTheListOffersUndo() {
+        showFeed(FeedUiState.Ready(sampleJobs.drop(1), notice = Notice.Liked), FeedView.LIST)
 
         compose.onNodeWithText(text(R.string.notice_liked)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.notice_undo)).performClick()
 
         assertEquals(listOf("undo"), calls)
+    }
+
+    @Test
+    fun aLikeOnTheCardsHasOnlyTheUndoButton() {
+        showFeed(FeedUiState.Ready(sampleJobs.drop(1), notice = Notice.Liked), canUndo = true)
+
+        compose.onNodeWithText(text(R.string.notice_liked)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.notice_undo)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(text(R.string.notice_undo)).performClick()
+
+        assertEquals(listOf("undo"), calls)
+    }
+
+    @Test
+    fun theSnackbarGoesAfterFourSeconds() {
+        compose.mainClock.autoAdvance = false
+        showFeed(FeedUiState.Ready(sampleJobs.drop(1), notice = Notice.Liked), FeedView.LIST)
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText(text(R.string.notice_liked)).assertIsDisplayed()
+
+        compose.mainClock.advanceTimeBy(SNACKBAR_MS)
+
+        compose.onNodeWithText(text(R.string.notice_liked)).assertDoesNotExist()
     }
 
     @Test

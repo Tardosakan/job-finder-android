@@ -27,6 +27,7 @@ fun FeedRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val status by statusViewModel.status.collectAsStateWithLifecycle()
+    val canUndo by viewModel.canUndo.collectAsStateWithLifecycle()
     // rememberSaveable: kept when the phone turns (a plain remember would start over).
     var view by rememberSaveable { mutableStateOf(FeedView.CARDS) }
     FeedScreen(
@@ -44,6 +45,7 @@ fun FeedRoute(
         onSaved = onSaved,
         status = status,
         onFilters = onFilters,
-        onMe = onMe
+        onMe = onMe,
+        canUndo = canUndo
     )
 }

@@ -57,6 +57,7 @@ import io.github.tardosakan.jobfinder.ui.TopBar
 import io.github.tardosakan.jobfinder.ui.status.StatusBar
 import io.github.tardosakan.jobfinder.ui.status.statusLine
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The Feed for one [state]: the top bar ("Feed", how many to decide; buttons for [onSaved],
@@ -65,8 +66,10 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
  * status line (none while [status] is `null`), a message line when there is one, then the
  * jobs as a [CardStack] or one [JobRow] each; with none left and the run done, "That's all
  * for today" (how many the filters hide, the next run, Check filters → [onFilters]). Pull down to call [onRefresh]; tap a card or row for [onJobClick]
- * with its id; the stack's buttons call [onDecide]. The state's notice shows as a snackbar
- * at the bottom; its Undo calls [onUndo], and [onNoticeShown] hears when it has gone.
+ * with its id; the stack's buttons call [onDecide], its Undo [onUndo] (on while [canUndo]).
+ * The state's notice shows as a snackbar at the bottom for [SNACKBAR_MS], and
+ * [onNoticeShown] hears when it has gone; a Like or a Pass offers Undo there, except over
+ * the cards (their button does it, and the snackbar would cover it).
  */
 @OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox
 @Composable
@@ -83,7 +86,8 @@ fun FeedScreen(
     status: Status?,
     onFilters: () -> Unit,
     onMe: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    canUndo: Boolean = false
 ) {
     val jobs = (state as? FeedUiState.Ready)?.jobs.orEmpty()
     val spinning = state is FeedUiState.Loading || (state is FeedUiState.Ready && state.refreshing)
@@ -95,15 +99,27 @@ fun FeedScreen(
     val noticeText = notice?.let { stringResource(noticeRes(it)) }
     val undoText = stringResource(R.string.notice_undo)
     // Runs again whenever the notice changes; the snackbar waits inside it until it goes.
+    // The cards have their own Undo button, while a card is left to put it under.
+    val undoButton = view == FeedView.CARDS && jobs.isNotEmpty()
     LaunchedEffect(notice) {
         if (notice == null || noticeText == null) return@LaunchedEffect
         val undo = offersUndo(notice)
+        // Over the cards it would cover the Undo button, which already says it all.
+        if (undo && undoButton) {
+            onNoticeShown(notice)
+            return@LaunchedEffect
+        }
+        // Our own clock, not Short/Long: the phone's accessibility settings can stretch
+        // those (with an action) until the snackbar seems to never go. A timeout cancels
+        // showSnackbar, which takes the snackbar down.
         val result =
-            snackbar.showSnackbar(
-                message = noticeText,
-                actionLabel = if (undo) undoText else null,
-                duration = if (undo) SnackbarDuration.Long else SnackbarDuration.Short
-            )
+            withTimeoutOrNull(SNACKBAR_MS) {
+                snackbar.showSnackbar(
+                    message = noticeText,
+                    actionLabel = if (undo) undoText else null,
+                    duration = SnackbarDuration.Indefinite
+                )
+            }
         if (result == SnackbarResult.ActionPerformed) onUndo()
         onNoticeShown(notice)
     }
@@ -204,7 +220,9 @@ fun FeedScreen(
                                     jobs,
                                     onJobClick = onJobClick,
                                     onDecide = onDecide,
-                                    modifier = Modifier.fillParentMaxSize()
+                                    modifier = Modifier.fillParentMaxSize(),
+                                    canUndo = canUndo,
+                                    onUndo = onUndo
                                 )
                             }
                         }
@@ -271,6 +289,9 @@ private fun EmptyFeed(hidden: Int, next: NextRun?, onFilters: () -> Unit) {
         }
     }
 }
+
+/** How long a snackbar shows, in milliseconds. */
+const val SNACKBAR_MS = 4_000L
 
 /** The snackbar's text for [notice]. */
 @StringRes

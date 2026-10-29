@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,11 +27,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,17 +50,20 @@ import kotlinx.coroutines.launch
 
 /**
  * The Feed as cards: the first of [jobs] on top, the next one peeking out behind it, and
- * "Not for me" / "Interested" under them. Drag the top card: past [SWIPE_THRESHOLD] of its
- * width a release flies it out and decides it ([onDecide] with its id); a shorter drag
- * springs back. The buttons fly it out too. A tap opens it ([onJobClick]). With no jobs it
- * draws nothing: the Feed's message line says why.
+ * "Not for me" / Undo / "Interested" under them. Drag the top card: past [SWIPE_THRESHOLD]
+ * of its width a release flies it out and decides it ([onDecide] with its id); a shorter
+ * drag springs back. The buttons fly it out too. A tap opens it ([onJobClick]). Undo calls
+ * [onUndo], and is off unless [canUndo]. With no jobs it draws nothing: the Feed's message
+ * line says why (and its snackbar offers the Undo).
  */
 @Composable
 fun CardStack(
     jobs: List<Job>,
     onJobClick: (Long) -> Unit,
     onDecide: (Long, Swipe) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    canUndo: Boolean = false,
+    onUndo: () -> Unit = {}
 ) {
     val top = jobs.firstOrNull() ?: return
     val next = jobs.getOrNull(1)
@@ -173,10 +180,18 @@ fun CardStack(
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedButton(onClick = { fly(Swipe.PASS) }, modifier = Modifier.weight(1f)) {
                     Text(passText)
+                }
+                // Always here, so the bar doesn't jump; off with nothing to undo.
+                OutlinedIconButton(onClick = onUndo, enabled = canUndo) {
+                    Icon(
+                        painterResource(R.drawable.ic_undo),
+                        contentDescription = stringResource(R.string.notice_undo)
+                    )
                 }
                 Button(onClick = { fly(Swipe.LIKE) }, modifier = Modifier.weight(1f)) {
                     Text(likeText)

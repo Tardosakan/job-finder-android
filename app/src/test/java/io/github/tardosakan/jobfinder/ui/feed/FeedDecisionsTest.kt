@@ -253,4 +253,31 @@ class FeedDecisionsTest {
         advanceUntilIdle()
         assertEquals(listOf(31L, 32L), api.undone)
     }
+
+    @Test
+    fun canUndoFollowsTheLatestDecision() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        assertEquals(false, viewModel.canUndo.value)
+        viewModel.decide(2, Swipe.LIKE)
+        advanceUntilIdle()
+        assertEquals(true, viewModel.canUndo.value)
+        viewModel.undo()
+        advanceUntilIdle()
+        assertEquals(false, viewModel.canUndo.value)
+        api.saveError = IOException("no route to host")
+        viewModel.decide(2, Swipe.LIKE)
+        advanceUntilIdle()
+        assertEquals(false, viewModel.canUndo.value)
+    }
+
+    @Test
+    fun aRefusedUndoCantBeTriedAgain() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        viewModel.decide(2, Swipe.LIKE)
+        advanceUntilIdle()
+        api.undoError = httpError(409)
+        viewModel.undo()
+        advanceUntilIdle()
+        assertEquals(false, viewModel.canUndo.value)
+    }
 }

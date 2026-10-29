@@ -1,16 +1,20 @@
 package io.github.tardosakan.jobfinder.ui.feed
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.sampleJobs
 import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.setScreen
+import io.github.tardosakan.jobfinder.ui.text
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -27,9 +31,13 @@ class CardStackTest {
 
     private fun showCards(
         onJobClick: (Long) -> Unit = { _ -> },
-        onDecide: (Long, Swipe) -> Unit = { _, _ -> }
+        onDecide: (Long, Swipe) -> Unit = { _, _ -> },
+        canUndo: Boolean = false,
+        onUndo: () -> Unit = {}
     ) {
-        compose.setScreen { CardStack(sampleJobs, onJobClick, onDecide) }
+        compose.setScreen {
+            CardStack(sampleJobs, onJobClick, onDecide, canUndo = canUndo, onUndo = onUndo)
+        }
     }
 
     @Test
@@ -83,5 +91,21 @@ class CardStackTest {
 
         assertNull(decided)
         compose.onNodeWithText(top.title).assertIsDisplayed()
+    }
+
+    @Test
+    fun undoIsOffWithNothingToUndo() {
+        showCards()
+        compose.onNodeWithContentDescription(text(R.string.notice_undo)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun undoTapCallsUndo() {
+        var undone = 0
+        showCards(canUndo = true, onUndo = { undone++ })
+
+        compose.onNodeWithContentDescription(text(R.string.notice_undo)).performClick()
+
+        assertEquals(1, undone)
     }
 }

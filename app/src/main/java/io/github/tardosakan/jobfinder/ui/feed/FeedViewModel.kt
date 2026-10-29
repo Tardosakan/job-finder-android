@@ -41,7 +41,17 @@ class FeedViewModel @Inject constructor(
     private data class Decided(val decisionId: Long, val job: Job?, val index: Int)
 
     private var last: Decided? = null
+        set(value) {
+            field = value
+            undoable.value = value != null
+        }
     private var undoing: CoroutineJob? = null
+
+    // Apart from the state: the cards' Undo button follows it, the rows don't.
+    private val undoable = MutableStateFlow(false)
+
+    /** Whether there is a saved decision that [undo] can take back. */
+    val canUndo: StateFlow<Boolean> = undoable.asStateFlow()
 
     init {
         refresh()
