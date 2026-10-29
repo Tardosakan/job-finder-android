@@ -35,6 +35,11 @@
     <string name="notice_undo_failed">Couldn\'t undo. Is Tailscale on?</string>
     <string name="feed_view_cards">Cards</string>
     <string name="feed_view_list">List</string>
+    <string name="feed_sort_label">Sort</string>
+    <string name="feed_sort_score">Recommended</string>
+    <string name="feed_sort_salary">Salary</string>
+    <string name="feed_sort_newest">Newest</string>
+    <string name="feed_sort_experience">Less experience</string>
     <string name="feed_title">Feed</string>
     <plurals name="feed_to_decide">
         <item quantity="one">%d to decide</item>

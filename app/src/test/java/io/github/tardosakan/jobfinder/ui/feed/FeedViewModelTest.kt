@@ -123,6 +123,38 @@ class FeedViewModelTest {
         assertEquals(1, api.sorts.size)
         assertEquals(FeedUiState.Ready(oldJobs), viewModel.uiState.value)
     }
+
+    @Test
+    fun aSortReloadsWithItAndKeepsTheRows() = runTest(rule.dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        api.feed = feedOf(newJobs)
+        viewModel.setSort(FeedSort.SALARY)
+        assertEquals(oldJobs, (viewModel.uiState.value as FeedUiState.Ready).jobs)
+        advanceUntilIdle()
+        assertEquals(FeedUiState.Ready(newJobs), viewModel.uiState.value)
+        assertEquals(listOf("score", "salary"), api.sorts)
+        viewModel.refresh() // a pull keeps the sort
+        advanceUntilIdle()
+        assertEquals(listOf("score", "salary", "salary"), api.sorts)
+    }
+
+    @Test
+    fun theSameSortLoadsNothing() = runTest(rule.dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.setSort(FeedSort.SCORE)
+        advanceUntilIdle()
+        assertEquals(listOf("score"), api.sorts)
+    }
+
+    @Test
+    fun aSortDuringALoadStillLoadsIt() = runTest(rule.dispatcher) {
+        val viewModel = viewModel() // the first load hasn't run yet
+        viewModel.setSort(FeedSort.NEWEST)
+        advanceUntilIdle()
+        assertEquals("newest", api.sorts.last())
+    }
 }
 
 /** A server answer holding [jobs] (the reverse of `toJob()`). */

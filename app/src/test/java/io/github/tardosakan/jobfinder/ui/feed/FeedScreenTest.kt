@@ -1,10 +1,12 @@
 package io.github.tardosakan.jobfinder.ui.feed
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.sampleJobs
@@ -35,7 +37,8 @@ class FeedScreenTest {
     private fun showFeed(
         state: FeedUiState,
         view: FeedView = FeedView.CARDS,
-        canUndo: Boolean = false
+        canUndo: Boolean = false,
+        sort: FeedSort = FeedSort.SCORE
     ) {
         compose.setScreen {
             FeedScreen(
@@ -47,6 +50,8 @@ class FeedScreenTest {
                 onDecide = { id, swipe -> calls += "decide $id $swipe" },
                 onUndo = { calls += "undo" },
                 canUndo = canUndo,
+                sort = sort,
+                onSort = { calls += "sort $it" },
                 onNoticeShown = {},
                 onSaved = { calls += "saved" },
                 status = status,
@@ -126,6 +131,25 @@ class FeedScreenTest {
         compose.mainClock.advanceTimeBy(SNACKBAR_MS)
 
         compose.onNodeWithText(text(R.string.notice_liked)).assertDoesNotExist()
+    }
+
+    @Test
+    fun listOffersTheSortsAndAsksForOne() {
+        showFeed(FeedUiState.Ready(sampleJobs), FeedView.LIST, sort = FeedSort.SALARY)
+
+        compose.onNodeWithText(text(R.string.feed_sort_score)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.feed_sort_salary)).assertIsSelected()
+        compose.onNodeWithText(text(R.string.feed_sort_newest)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.feed_sort_experience)).performScrollTo().performClick()
+
+        assertEquals(listOf("sort ${FeedSort.EXPERIENCE}"), calls)
+    }
+
+    @Test
+    fun cardsHaveNoSorts() {
+        showFeed(FeedUiState.Ready(sampleJobs))
+
+        compose.onNodeWithText(text(R.string.feed_sort_salary)).assertDoesNotExist()
     }
 
     @Test

@@ -2,9 +2,11 @@ package io.github.tardosakan.jobfinder.ui.feed
 
 import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -15,9 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +46,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -69,7 +76,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * with its id; the stack's buttons call [onDecide], its Undo [onUndo] (on while [canUndo]).
  * The state's notice shows as a snackbar at the bottom for [SNACKBAR_MS], and
  * [onNoticeShown] hears when it has gone; a Like or a Pass offers Undo there, except over
- * the cards (their button does it, and the snackbar would cover it).
+ * the cards (their button does it, and the snackbar would cover it). List has the sort
+ * chips over its rows: [sort] checked, a tap calls [onSort].
  */
 @OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox
 @Composable
@@ -87,7 +95,9 @@ fun FeedScreen(
     onFilters: () -> Unit,
     onMe: () -> Unit,
     modifier: Modifier = Modifier,
-    canUndo: Boolean = false
+    canUndo: Boolean = false,
+    sort: FeedSort = FeedSort.SCORE,
+    onSort: (FeedSort) -> Unit = {}
 ) {
     val jobs = (state as? FeedUiState.Ready)?.jobs.orEmpty()
     val spinning = state is FeedUiState.Loading || (state is FeedUiState.Ready && state.refreshing)
@@ -228,6 +238,7 @@ fun FeedScreen(
                         }
 
                         FeedView.LIST -> {
+                            if (jobs.isNotEmpty()) item { SortChips(sort, onSort) }
                             item { Spacer(Modifier.height(8.dp)) }
                             // The key tells rows apart when the list changes (decided jobs go).
                             items(jobs, key = { it.id }) { job ->
@@ -244,6 +255,41 @@ fun FeedScreen(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = contentPadding.calculateBottomPadding())
+            )
+        }
+    }
+}
+
+/** List's sorts as a row of chips that scrolls sideways: [sort] checked, a tap calls [onSort]. */
+@Composable
+private fun SortChips(sort: FeedSort, onSort: (FeedSort) -> Unit) {
+    val label = stringResource(R.string.feed_sort_label)
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .semantics { contentDescription = label },
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        FeedSort.entries.forEach { choice ->
+            FilterChip(
+                selected = choice == sort,
+                onClick = { onSort(choice) },
+                label = { Text(stringResource(choice.label)) },
+                leadingIcon =
+                    if (choice == sort) {
+                        {
+                            Icon(
+                                painterResource(R.drawable.ic_check),
+                                contentDescription = null,
+                                modifier = Modifier.size(FilterChipDefaults.IconSize)
+                            )
+                        }
+                    } else {
+                        null
+                    }
             )
         }
     }

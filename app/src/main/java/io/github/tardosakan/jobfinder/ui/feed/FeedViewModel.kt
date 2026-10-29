@@ -57,6 +57,8 @@ class FeedViewModel @Inject constructor(
         refresh()
     }
 
+    private var sort = FeedSort.SCORE
+
     /** Loads the feed again (pull to refresh); does nothing while a load runs or with no server. */
     fun refresh() {
         if (repository == null || loading?.isActive == true) return
@@ -64,7 +66,7 @@ class FeedViewModel @Inject constructor(
         loading = viewModelScope.launch {
             // Only these three: a CancellationException (the ViewModel is gone) must go on.
             try {
-                val feed = repository.feed()
+                val feed = repository.feed(sort.api)
                 // A notice not shown yet stays: else the refresh would close its snackbar.
                 state.update {
                     FeedUiState.Ready(
@@ -83,6 +85,17 @@ class FeedViewModel @Inject constructor(
                 failed(e) // the JSON isn't what the app expects
             }
         }
+    }
+
+    /**
+     * Loads the feed in [sort] order (List's chips; the Cards ask for [FeedSort.SCORE]); the
+     * rows stay on screen meanwhile. A load in the old order is dropped. The same sort: nothing.
+     */
+    fun setSort(sort: FeedSort) {
+        if (sort == this.sort) return
+        this.sort = sort
+        loading?.cancel()
+        refresh()
     }
 
     private fun failed(e: Exception) {
