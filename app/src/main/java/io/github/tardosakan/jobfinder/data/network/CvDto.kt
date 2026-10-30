@@ -41,21 +41,30 @@ data class CvShownDto(
     val sections: List<CvSectionDto>
 )
 
-/** A section of either view; the master CV's has [removable] and [flag]. */
+/**
+ * A section of either view; the master CV's has [removable], [flag] and, for a list
+ * section, [blank]: the empty fields "+ Add" fills in.
+ */
 @Serializable
 data class CvSectionDto(
     val name: String,
     val title: String,
     val items: List<CvItemDto>,
     val removable: Boolean = false,
-    val flag: String? = null
+    val flag: String? = null,
+    val blank: CvItemDto? = null
 )
 
-/** An item: one job, one school…; the tailored view adds [head], [sub] and [marks]. */
+/**
+ * An item: one job, one school…; the master view names it with [title] and [subtitle], the
+ * tailored view with [head], [sub] and adds [marks].
+ */
 @Serializable
 data class CvItemDto(
     val path: String,
     val fields: List<CvFieldDto>,
+    val title: String = "",
+    val subtitle: String = "",
     val head: String = "",
     val sub: String = "",
     val marks: List<MarkDto> = emptyList(),
@@ -117,6 +126,14 @@ data class ImportInDto(val filename: String, @SerialName("pdf_base64") val pdfBa
 /** An edit: the field's path and its new value (a string, or a list for "lines"). */
 @Serializable
 data class FieldInDto(val path: String, val value: JsonElement)
+
+/** `POST /api/cv/{id}/item`'s body: one item's changed fields, by field name. */
+@Serializable
+data class ItemInDto(val item: String, val values: Map<String, JsonElement>)
+
+/** `POST /api/cv/{id}/add`'s body: a new item for [section], by field name. */
+@Serializable
+data class AddInDto(val section: String, val values: Map<String, JsonElement>)
 
 /** A path: the item to remove, the mark to confirm. */
 @Serializable

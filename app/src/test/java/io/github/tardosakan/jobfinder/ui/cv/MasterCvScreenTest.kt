@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.model.CvField
 import io.github.tardosakan.jobfinder.model.CvItem
+import io.github.tardosakan.jobfinder.model.CvRequest
 import io.github.tardosakan.jobfinder.model.CvSection
 import io.github.tardosakan.jobfinder.model.FieldKind
 import io.github.tardosakan.jobfinder.model.FieldValue
@@ -38,7 +39,7 @@ class MasterCvScreenTest {
                 listOf(
                     CvItem(
                         "skills[0]",
-                        "",
+                        "Linux · advanced",
                         "",
                         true,
                         listOf(
@@ -50,7 +51,8 @@ class MasterCvScreenTest {
                             )
                         )
                     )
-                )
+                ),
+                blank = CvItem("", "", "", false, emptyList())
             )
         )
     )
@@ -64,13 +66,12 @@ class MasterCvScreenTest {
                 onBack = { calls += "back" },
                 onLanguage = { calls += "language $it" },
                 onToggle = { calls += "toggle $it" },
-                onEdit = { calls += "edit ${it.path}" },
-                onSave = {},
-                onDismissEdit = {},
-                onRemove = { calls += "remove $it" },
+                onEditItem = { section, path -> calls += "edit $section $path" },
+                onAdd = { calls += "add $it" },
                 onApprove = { calls += "approve" },
                 onUpload = { calls += "upload" },
-                onRetry = {}
+                onRetry = {},
+                onRetryMirror = { calls += "retry mirror" }
             )
         }
     }
@@ -78,7 +79,7 @@ class MasterCvScreenTest {
     private val both = listOf(cv(3, "hu", "approved"), cv(5, "en", "draft"))
 
     @Test
-    fun languageTabsSwitchCv() {
+    fun languageSwitchSwitchesCv() {
         show(MasterCvUiState(loading = false, cvs = both, language = "hu"))
 
         compose.onNodeWithText("Skills hu").assertExists()
@@ -122,11 +123,51 @@ class MasterCvScreenTest {
     }
 
     @Test
-    fun anOpenFieldTapEdits() {
+    fun anOpenSectionShowsShortItemsWithEdit() {
         show(MasterCvUiState(loading = false, cvs = both, language = "hu", open = "skills"))
 
-        compose.onNodeWithText("Linux").performClick()
+        compose.onNodeWithText("Linux · advanced").assertExists()
+        compose.onNodeWithText("Name").assertDoesNotExist() // no field rows
+        compose.onNodeWithText(text(R.string.cv_edit)).performClick()
 
-        assertEquals(listOf("edit skills[0].name"), calls)
+        assertEquals(listOf("edit skills skills[0]"), calls)
+    }
+
+    @Test
+    fun addUnderAListSection() {
+        show(MasterCvUiState(loading = false, cvs = both, language = "hu", open = "skills"))
+
+        compose.onNodeWithText(text(R.string.cv_add)).performClick()
+
+        assertEquals(listOf("add skills"), calls)
+    }
+
+    @Test
+    fun aFailedMirrorOffersRetry() {
+        val failed = CvRequest(7, "cv_mirror", "refused", false, "Over the monthly cap.")
+        show(
+            MasterCvUiState(
+                loading = false,
+                cvs = both,
+                language = "hu",
+                requests = listOf(failed)
+            )
+        )
+
+        compose.onNodeWithText("Over the monthly cap.").assertExists()
+        compose.onNodeWithText(text(R.string.cv_mirror_retry)).performClick()
+
+        assertEquals(listOf("retry mirror"), calls)
+    }
+
+    @Test
+    fun anOpenMirrorHasNoRetry() {
+        val open = CvRequest(7, "cv_mirror", "queued", true, "English updating…")
+        show(
+            MasterCvUiState(loading = false, cvs = both, language = "hu", requests = listOf(open))
+        )
+
+        compose.onNodeWithText("English updating…").assertExists()
+        compose.onNodeWithText(text(R.string.cv_mirror_retry)).assertDoesNotExist()
     }
 }

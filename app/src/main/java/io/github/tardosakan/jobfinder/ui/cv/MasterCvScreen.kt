@@ -1,5 +1,6 @@
 package io.github.tardosakan.jobfinder.ui.cv
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,37 +11,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.model.CvField
 import io.github.tardosakan.jobfinder.model.CvItem
+import io.github.tardosakan.jobfinder.model.CvRequest
 import io.github.tardosakan.jobfinder.model.FieldValue
+import io.github.tardosakan.jobfinder.ui.ChoiceSwitch
 import io.github.tardosakan.jobfinder.ui.TopBar
 
 /**
- * The master CV for one [state]: the top bar (Back: [onBack]), a tab per language
- * ([onLanguage]), what the worker is doing, the sections ([onToggle] opens one; a field tap
- * gives it to [onEdit]; "Remove" gives an item's path to [onRemove] after a confirm),
- * "Approve" for a draft ([onApprove]) and "Upload a new CV" ([onUpload]). The editor shows
- * while [MasterCvUiState.editing]: [onSave], [onDismissEdit].
+ * The master CV for one [state]: the top bar (Back: [onBack]), an EN | HU switch
+ * ([onLanguage]), what the worker is doing (a failed update of the other language has
+ * Retry: [onRetryMirror]), the sections ([onToggle] opens one). An open section lists its
+ * items short (a job's title and dates), each with "Edit" ([onEditItem] gets the section and
+ * the item's path, "" for contact and summary), and a list section ends with "Add"
+ * ([onAdd]). "Approve" for a draft ([onApprove]) and "Upload a new CV" ([onUpload]).
  */
 @Composable
 fun MasterCvScreen(
@@ -48,16 +48,14 @@ fun MasterCvScreen(
     onBack: () -> Unit,
     onLanguage: (String) -> Unit,
     onToggle: (String) -> Unit,
-    onEdit: (CvField) -> Unit,
-    onSave: (FieldValue) -> Unit,
-    onDismissEdit: () -> Unit,
-    onRemove: (String) -> Unit,
+    onEditItem: (section: String, path: String) -> Unit,
+    onAdd: (String) -> Unit,
     onApprove: () -> Unit,
     onUpload: () -> Unit,
     onRetry: () -> Unit,
+    onRetryMirror: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var removing by rememberSaveable { mutableStateOf<String?>(null) }
     Scaffold(
         modifier = modifier,
         topBar = { TopBar(title = stringResource(R.string.cv_title), onBack = onBack) }
@@ -70,34 +68,18 @@ fun MasterCvScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (state.cvs.size > 1) {
-                val index = state.cvs.indexOfFirst {
-                    it.language == state.language
-                }.coerceAtLeast(0)
-                SecondaryTabRow(selectedTabIndex = index) {
-                    state.cvs.forEach { cv ->
-                        Tab(
-                            selected = cv.language == state.language,
-                            onClick = { onLanguage(cv.language) },
-                            text = { Text(cv.language.uppercase()) }
-                        )
-                    }
-                }
+            val languages = state.cvs.map { it.language }
+            if (languages.size > 1) {
+                ChoiceSwitch(
+                    choices = languages,
+                    selected = state.language ?: languages.first(),
+                    icon = { R.drawable.ic_public },
+                    label = { stringResource(languageName(it)) },
+                    onSelect = onLanguage,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-            state.requests.forEach { request ->
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (request.open) {
-                        CircularProgressIndicator(
-                            Modifier.size(20.dp),
-                            strokeWidth = 2.dp
-                        )
-                    }
-                    Text(request.message, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+            state.requests.forEach { request -> RequestLine(request, onRetryMirror) }
             Problem(state, onRetry)
             when {
                 state.loading -> CircularProgressIndicator(
@@ -122,8 +104,28 @@ fun MasterCvScreen(
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    CvSections(cv.sections, state.open, onToggle) { item ->
-                        MasterItem(item, onEdit, onRemove = { removing = it })
+                    CvSections(
+                        cv.sections,
+                        state.open,
+                        onToggle,
+                        footer = { section ->
+                            if (section.blank != null) {
+                                TextButton(onClick = { onAdd(section.name) }) {
+                                    Icon(
+                                        painterResource(R.drawable.ic_add),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        stringResource(R.string.cv_add),
+                                        Modifier.padding(start = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+                    ) { item ->
+                        val section = cv.sections.first { item in it.items }
+                        ItemRow(item) { onEditItem(section.name, item.path) }
                     }
                     if (cv.status == "draft") {
                         Button(onClick = onApprove, modifier = Modifier.fillMaxWidth()) {
@@ -143,40 +145,73 @@ fun MasterCvScreen(
             }
         }
     }
-    state.editing?.let { field ->
-        FieldEditor(field, onSave, onDismissEdit, error = state.editError, saving = state.saving)
-    }
-    removing?.let { path ->
-        AlertDialog(
-            onDismissRequest = { removing = null },
-            text = { Text(stringResource(R.string.cv_remove_ask)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    onRemove(path)
-                    removing = null
-                }) { Text(stringResource(R.string.cv_remove)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    removing = null
-                }) { Text(stringResource(R.string.cv_cancel)) }
-            }
-        )
-    }
 }
 
-/** One item: each field as label, value and its ⚠ text; a tap edits. "Remove" when it can go. */
+/** What the worker is doing, in its words; a failed or refused mirror has Retry. */
 @Composable
-private fun MasterItem(item: CvItem, onEdit: (CvField) -> Unit, onRemove: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        item.fields.forEach { field -> FieldRow(field, onClick = { onEdit(field) }) }
-        if (item.removable) {
-            TextButton(onClick = {
-                onRemove(item.path)
-            }) { Text(stringResource(R.string.cv_remove)) }
+private fun RequestLine(request: CvRequest, onRetryMirror: () -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (request.open) {
+            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        }
+        Text(
+            request.message,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f)
+        )
+        if (request.kind == "cv_mirror" && request.status in setOf("failed", "refused")) {
+            TextButton(onClick = onRetryMirror) { Text(stringResource(R.string.cv_mirror_retry)) }
         }
     }
 }
+
+/** One item, short: its name over its dates (or a field's flag), and a visible Edit. */
+@Composable
+private fun ItemRow(item: CvItem, onEdit: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                item.head.ifEmpty { "—" },
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (item.sub.isNotEmpty()) {
+                Text(
+                    item.sub,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            item.fields.firstNotNullOfOrNull { it.flag }?.let {
+                Text(
+                    it,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+        OutlinedButton(onClick = onEdit) {
+            Icon(
+                painterResource(R.drawable.ic_edit),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(stringResource(R.string.cv_edit), Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+@StringRes
+private fun languageName(code: String): Int =
+    if (code == "hu") R.string.cv_language_hu else R.string.cv_language_en
 
 /** A field's label over its value (an empty one shows a dash), with its flag in warning colour. */
 @Composable

@@ -1,10 +1,12 @@
 package io.github.tardosakan.jobfinder.data
 
+import io.github.tardosakan.jobfinder.data.network.AddInDto
 import io.github.tardosakan.jobfinder.data.network.CvApi
 import io.github.tardosakan.jobfinder.data.network.CvFieldDto
 import io.github.tardosakan.jobfinder.data.network.CvSectionDto
 import io.github.tardosakan.jobfinder.data.network.FieldInDto
 import io.github.tardosakan.jobfinder.data.network.ImportInDto
+import io.github.tardosakan.jobfinder.data.network.ItemInDto
 import io.github.tardosakan.jobfinder.data.network.MarkDto
 import io.github.tardosakan.jobfinder.data.network.PathInDto
 import io.github.tardosakan.jobfinder.data.network.PhotoInDto
@@ -21,6 +23,10 @@ import io.github.tardosakan.jobfinder.model.MasterCvState
 import io.github.tardosakan.jobfinder.model.TailoredCv
 import io.github.tardosakan.jobfinder.model.Zone
 import java.util.Base64
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -40,6 +46,11 @@ class CvRepository(private val api: CvApi) {
     var lastMaster: MasterCvState? = null
         private set
 
+    private val changed = MutableStateFlow(0)
+
+    /** Counts the master CV changes made through here: the Master CV loads again on each. */
+    val changes: StateFlow<Int> = changed.asStateFlow()
+
     /** Both master CVs, their sections and the worker's requests. */
     suspend fun master(): MasterCvState {
         val view = api.cvView()
@@ -58,10 +69,32 @@ class CvRepository(private val api: CvApi) {
         api.importCv(ImportInDto(filename, Base64.getEncoder().encodeToString(pdf)))
     }
 
-    suspend fun editMaster(id: Long, path: String, value: FieldValue) =
-        api.cvField(id, FieldInDto(path, value.toJson()))
+    /** Saves the fields of item [item] (`experience[1]`), by field name. */
+    suspend fun saveItem(id: Long, item: String, values: Map<String, FieldValue>) {
+        api.cvItem(id, ItemInDto(item, values.mapValues { it.value.toItemJson() }))
+        changed.update { it + 1 }
+    }
 
-    suspend fun removeFromMaster(id: Long, path: String) = api.cvRemove(id, PathInDto(path))
+    /** Adds a new item to [section] (`skills`); a field left out is empty. */
+    suspend fun addItem(id: Long, section: String, values: Map<String, FieldValue>) {
+        api.cvAdd(id, AddInDto(section, values.mapValues { it.value.toItemJson() }))
+        changed.update { it + 1 }
+    }
+
+    /** Sends the last failed update of the other language again. */
+    suspend fun retryMirror() {
+        api.cvMirrorRetry()
+    }
+
+    suspend fun editMaster(id: Long, path: String, value: FieldValue) {
+        api.cvField(id, FieldInDto(path, value.toJson()))
+        changed.update { it + 1 }
+    }
+
+    suspend fun removeFromMaster(id: Long, path: String) {
+        api.cvRemove(id, PathInDto(path))
+        changed.update { it + 1 }
+    }
 
     suspend fun approveMaster(id: Long) = api.cvApprove(id)
 
@@ -127,6 +160,14 @@ fun problemText(e: HttpException): String? {
     }.getOrNull()
 }
 
+/** As `ItemIn` takes it: text, a list, a boolean, or null for nothing set. */
+private fun FieldValue.toItemJson(): JsonElement = when (this) {
+    is FieldValue.Text -> JsonPrimitive(text)
+    is FieldValue.Lines -> JsonArray(lines.map { JsonPrimitive(it) })
+    is FieldValue.Check -> JsonPrimitive(on)
+    FieldValue.Empty -> JsonNull
+}
+
 /** As the web page sends it: text and choices as a string, lines as a list, a switch as "true"/"false". */
 private fun FieldValue.toJson(): JsonElement = when (this) {
     is FieldValue.Text -> JsonPrimitive(text)
@@ -140,11 +181,12 @@ private fun CvSectionDto.toSection(): CvSection = CvSection(
     title = title,
     removable = removable,
     flag = flag,
+    blank = blank?.let { CvItem("", "", "", false, it.fields.map { f -> f.toField() }) },
     items = items.map { item ->
         CvItem(
             path = item.path,
-            head = item.head,
-            sub = item.sub,
+            head = item.head.ifEmpty { item.title },
+            sub = item.sub.ifEmpty { item.subtitle },
             // A master section's items can go when the section's can; a tailored item says.
             removable = item.removable || (removable && item.path.isNotEmpty()),
             fields = item.fields.map { it.toField() },

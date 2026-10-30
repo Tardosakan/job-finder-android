@@ -48,7 +48,18 @@ internal fun sampleShown(id: Long, language: String, status: String = "draft") =
                     listOf(CvFieldDto("skills[0].name", "Name", "text", JsonPrimitive("Linux")))
                 )
             ),
-            removable = true
+            removable = true,
+            blank = CvItemDto("", listOf(CvFieldDto("name", "Name", "text")))
+        ),
+        CvSectionDto(
+            "goal",
+            "Summary",
+            listOf(
+                CvItemDto(
+                    "",
+                    listOf(CvFieldDto("goal", "Summary", "area", JsonPrimitive("Sysadmin")))
+                )
+            )
         )
     )
 )

@@ -1,9 +1,11 @@
 package io.github.tardosakan.jobfinder.data
 
+import io.github.tardosakan.jobfinder.data.network.AddInDto
 import io.github.tardosakan.jobfinder.data.network.CvApi
 import io.github.tardosakan.jobfinder.data.network.CvViewDto
 import io.github.tardosakan.jobfinder.data.network.FieldInDto
 import io.github.tardosakan.jobfinder.data.network.ImportInDto
+import io.github.tardosakan.jobfinder.data.network.ItemInDto
 import io.github.tardosakan.jobfinder.data.network.PathInDto
 import io.github.tardosakan.jobfinder.data.network.PhotoInDto
 import io.github.tardosakan.jobfinder.data.network.PhotoOutDto
@@ -44,6 +46,22 @@ internal class FakeCvApi(
     override suspend fun cvField(id: Long, body: FieldInDto) {
         sent += "field $id ${body.path} ${body.value}"
         error?.let { throw it }
+    }
+
+    override suspend fun cvItem(id: Long, body: ItemInDto) {
+        sent += "item $id ${body.item} ${body.values}"
+        error?.let { throw it }
+    }
+
+    override suspend fun cvAdd(id: Long, body: AddInDto) {
+        sent += "add $id ${body.section} ${body.values}"
+        error?.let { throw it }
+    }
+
+    override suspend fun cvMirrorRetry(): RequestDto {
+        sent += "retry mirror"
+        error?.let { throw it }
+        return RequestDto(8, "cv_mirror", "queued", true, "English updating…")
     }
 
     override suspend fun cvRemove(id: Long, body: PathInDto) {

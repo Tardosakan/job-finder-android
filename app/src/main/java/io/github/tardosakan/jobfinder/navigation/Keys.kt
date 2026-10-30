@@ -26,6 +26,14 @@ data object MeKey : NavKey
 @Serializable
 data object MasterCvKey : NavKey
 
+/**
+ * One master CV item's edit page, on top of the Master CV so Back returns to it (the same
+ * section open, the same spot). [path] is the item (`experience[1]`); "" for a new item of
+ * list section [section], or for contact and summary, which are one record each.
+ */
+@Serializable
+data class CvItemKey(val cvId: Long, val section: String, val path: String) : NavKey
+
 /** The CV photo: on top of Me, as [MasterCvKey]. */
 @Serializable
 data object PhotoKey : NavKey

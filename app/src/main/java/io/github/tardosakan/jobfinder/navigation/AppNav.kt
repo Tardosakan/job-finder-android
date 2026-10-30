@@ -21,6 +21,8 @@ import io.github.tardosakan.jobfinder.files.PICKER_AUTHORITY
 import io.github.tardosakan.jobfinder.ui.SettingsViewModel
 import io.github.tardosakan.jobfinder.ui.cv.CheckCvRoute
 import io.github.tardosakan.jobfinder.ui.cv.CheckCvViewModel
+import io.github.tardosakan.jobfinder.ui.cv.CvItemRoute
+import io.github.tardosakan.jobfinder.ui.cv.CvItemViewModel
 import io.github.tardosakan.jobfinder.ui.cv.MasterCvRoute
 import io.github.tardosakan.jobfinder.ui.cv.MasterCvViewModel
 import io.github.tardosakan.jobfinder.ui.cv.PhotoRoute
@@ -181,7 +183,23 @@ fun AppNav(
                 entry<MasterCvKey> {
                     // Made in this entry's store: each visit loads afresh.
                     val masterCv: MasterCvViewModel = hiltViewModel()
-                    MasterCvRoute(masterCv, onBack = { backStack.close(MasterCvKey) })
+                    MasterCvRoute(
+                        masterCv,
+                        onBack = { backStack.close(MasterCvKey) },
+                        onEditItem = { cvId, section, path ->
+                            // Only from the Master CV on top: a fast second tap opens none.
+                            if (backStack.lastOrNull() == MasterCvKey) {
+                                backStack.add(CvItemKey(cvId, section, path))
+                            }
+                        }
+                    )
+                }
+                entry<CvItemKey> { key ->
+                    val item =
+                        hiltViewModel<CvItemViewModel, CvItemViewModel.Factory>(
+                            creationCallback = { it.create(key) }
+                        )
+                    CvItemRoute(item, onClose = { backStack.close(key) })
                 }
                 entry<CheckCvKey> { key ->
                     val check =

@@ -11,10 +11,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * The Master CV with its [viewModel]. "Upload a new CV" opens Android's file picker for a
- * PDF; its bytes go to the server and nowhere else.
+ * PDF; its bytes go to the server and nowhere else. Edit and Add open an item's page:
+ * [onEditItem] gets the CV's id, the section and the item's path ("" for a new item, or for
+ * contact and summary, which are one record each).
  */
 @Composable
-fun MasterCvRoute(viewModel: MasterCvViewModel, onBack: () -> Unit) {
+fun MasterCvRoute(
+    viewModel: MasterCvViewModel,
+    onBack: () -> Unit,
+    onEditItem: (cvId: Long, section: String, path: String) -> Unit
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val resolver = LocalContext.current.contentResolver
     val pick =
@@ -32,12 +38,11 @@ fun MasterCvRoute(viewModel: MasterCvViewModel, onBack: () -> Unit) {
         onBack = onBack,
         onLanguage = viewModel::selectLanguage,
         onToggle = viewModel::toggle,
-        onEdit = viewModel::edit,
-        onSave = viewModel::save,
-        onDismissEdit = viewModel::dismissEdit,
-        onRemove = viewModel::remove,
+        onEditItem = { section, path -> state.shown?.let { onEditItem(it.id, section, path) } },
+        onAdd = { section -> state.shown?.let { onEditItem(it.id, section, "") } },
         onApprove = viewModel::approve,
         onUpload = { pick.launch(arrayOf("application/pdf")) },
-        onRetry = viewModel::refresh
+        onRetry = viewModel::refresh,
+        onRetryMirror = viewModel::retryMirror
     )
 }

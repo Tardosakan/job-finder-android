@@ -134,4 +134,51 @@ class CvRepositoryTest {
             api.sent
         )
     }
+
+    private val summaryJson = """
+        {"state": {"requests": []},
+         "cvs": [{"id": 3, "language": "hu", "status": "approved", "sections": [
+            {"name": "skills", "title": "Skills", "removable": true, "flag": null,
+             "items": [{"path": "skills[0]", "title": "Linux · good", "subtitle": "",
+                "fields": []}],
+             "blank": {"path": "", "title": "", "subtitle": "", "fields": [
+                {"path": "name", "label": "Name", "kind": "text", "value": null,
+                 "choices": [], "flag": null}]}}]}]}
+    """.trimIndent()
+
+    @Test
+    fun masterItemsHaveTheirLinesAndSectionsABlank() = runTest {
+        val api = FakeCvApi(view = apiJson.decodeFromString<CvViewDto>(summaryJson))
+
+        val section = repository(api).master().cvs.single().sections.single()
+
+        assertEquals("Linux · good", section.items.single().head)
+        assertEquals(listOf("name"), section.blank?.fields?.map { it.path })
+    }
+
+    @Test
+    fun saveAndAddSendFieldNamesAndValues() = runTest {
+        val api = FakeCvApi()
+        val repository = repository(api)
+
+        repository.saveItem(
+            3,
+            "experience[0]",
+            mapOf(
+                "title" to FieldValue.Text("Helpdesk"),
+                "tasks" to FieldValue.Lines(listOf("a")),
+                "current" to FieldValue.Check(true)
+            )
+        )
+        repository.addItem(3, "skills", mapOf("level" to FieldValue.Empty))
+
+        assertEquals(
+            listOf(
+                "item 3 experience[0] {title=\"Helpdesk\", tasks=[\"a\"], current=true}",
+                "add 3 skills {level=null}"
+            ),
+            api.sent
+        )
+        assertEquals(2, repository.changes.value)
+    }
 }

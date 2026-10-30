@@ -123,7 +123,13 @@
     <string name="cv_approve">Approve</string>
     <string name="cv_upload">Upload a new CV (PDF)</string>
     <string name="cv_remove">Remove</string>
+    <string name="cv_edit">Edit</string>
+    <string name="cv_add">Add</string>
+    <string name="cv_mirror_retry">Retry</string>
+    <string name="cv_language_hu">HU</string>
+    <string name="cv_language_en">EN</string>
     <string name="cv_remove_ask">Remove this from the CV?</string>
+    <string name="cv_remove_confirm">Yes, remove</string>
     <string name="cv_yes">Yes</string>
     <string name="cv_no">No</string>
     <string name="me_master_cv">Master CV</string>

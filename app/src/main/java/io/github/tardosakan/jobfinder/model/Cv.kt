@@ -58,13 +58,18 @@ data class CvItem(
     val marks: List<Mark> = emptyList()
 )
 
-/** One section (Experience, Skills…), in the CV's order. */
+/**
+ * One section (Experience, Skills…), in the CV's order.
+ *
+ * @property blank a master list section's empty fields, for "+ Add"; `null`: none.
+ */
 data class CvSection(
     val name: String,
     val title: String,
     val removable: Boolean,
     val flag: String?,
-    val items: List<CvItem>
+    val items: List<CvItem>,
+    val blank: CvItem? = null
 )
 
 /** A request to the worker (reading or translating the CV), in the server's words. */

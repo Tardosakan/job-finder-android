@@ -36,7 +36,8 @@ private const val SUMMARY_LENGTH = 40
  * (`null`: all closed), a tap on a card's head gives its name to [onToggle]. A closed card
  * shows its title, a short summary and a mark when something inside needs a look: 🔴 a
  * mark that blocks approval, 🟡 one to confirm, ⚠ a field the reading was unsure of. An
- * open card draws each item with [item]. The master CV and the check screen both use it.
+ * open card draws each item with [item], then [footer]. The master CV and the check screen
+ * both use it.
  */
 @Composable
 fun CvSections(
@@ -44,6 +45,7 @@ fun CvSections(
     open: String?,
     onToggle: (String) -> Unit,
     modifier: Modifier = Modifier,
+    footer: @Composable (CvSection) -> Unit = {},
     item: @Composable (CvItem) -> Unit
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -83,6 +85,7 @@ fun CvSections(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         section.items.forEach { item(it) }
+                        footer(section)
                     }
                 }
             }

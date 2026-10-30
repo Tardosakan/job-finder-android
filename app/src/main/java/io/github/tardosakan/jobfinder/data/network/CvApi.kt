@@ -33,6 +33,19 @@ interface CvApi {
     @POST("api/cv/{id}/remove")
     suspend fun cvRemove(@Path("id") id: Long, @Body body: PathInDto)
 
+    /** Saves one item's fields of master CV [id]; the other language follows. */
+    @POST("api/cv/{id}/item")
+    suspend fun cvItem(@Path("id") id: Long, @Body body: ItemInDto)
+
+    /** Adds an item to master CV [id] (and to the other language). */
+    @POST("api/cv/{id}/add")
+    suspend fun cvAdd(@Path("id") id: Long, @Body body: AddInDto)
+
+    /** Sends a failed or refused update of the other language again. */
+    @Headers("Content-Type: application/json")
+    @POST("api/cv/mirror/retry")
+    suspend fun cvMirrorRetry(): RequestDto
+
     /** Approves master CV [id]; no body, so the JSON header is set by hand. */
     @Headers("Content-Type: application/json")
     @POST("api/cv/{id}/approve")

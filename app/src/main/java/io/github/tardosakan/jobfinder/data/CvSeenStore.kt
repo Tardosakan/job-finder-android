@@ -12,13 +12,36 @@ import kotlinx.coroutines.flow.first
 
 private val SEEN = stringPreferencesKey("cv_seen")
 private val ASKED = booleanPreferencesKey("asked_notifications")
+private val CV_LANGUAGE = stringPreferencesKey("cv_language")
+
+/** Which language the Master CV showed last, so the next visit opens on it. */
+interface CvLanguageMemory {
+    suspend fun last(): String?
+
+    suspend fun remember(language: String)
+
+    /** Remembers nothing (tests, previews). */
+    data object None : CvLanguageMemory {
+        override suspend fun last(): String? = null
+
+        override suspend fun remember(language: String) = Unit
+    }
+}
 
 /**
- * What the CV watcher remembers between its runs (`cvNews`'s map), and whether the app has
- * asked for the notification permission. In the same settings file as [SettingsRepository].
+ * What the CV watcher remembers between its runs (`cvNews`'s map), whether the app has
+ * asked for the notification permission, and the Master CV's last language. In the same
+ * settings file as [SettingsRepository].
  */
 @Singleton
-class CvSeenStore @Inject constructor(private val store: DataStore<Preferences>) {
+class CvSeenStore @Inject constructor(private val store: DataStore<Preferences>) :
+    CvLanguageMemory {
+    override suspend fun last(): String? = store.data.first()[CV_LANGUAGE]
+
+    override suspend fun remember(language: String) {
+        store.edit { it[CV_LANGUAGE] = language }
+    }
+
     suspend fun seen(): Map<String, String> = store.data.first()[SEEN]
         ?.let { runCatching { apiJson.decodeFromString<Map<String, String>>(it) }.getOrNull() }
         .orEmpty()

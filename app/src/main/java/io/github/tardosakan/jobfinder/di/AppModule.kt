@@ -13,7 +13,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.tardosakan.jobfinder.BuildConfig
 import io.github.tardosakan.jobfinder.ErrorLog
+import io.github.tardosakan.jobfinder.data.CvLanguageMemory
 import io.github.tardosakan.jobfinder.data.CvRepository
+import io.github.tardosakan.jobfinder.data.CvSeenStore
 import io.github.tardosakan.jobfinder.data.FeedRepository
 import io.github.tardosakan.jobfinder.data.cvRepositoryFor
 import io.github.tardosakan.jobfinder.data.repositoryFor
@@ -32,6 +34,10 @@ object AppModule {
     @Provides
     @Singleton
     fun repository(): FeedRepository? = repositoryFor(BuildConfig.SERVER_URL)
+
+    /** Where the Master CV keeps its last language: the CV watcher's store. */
+    @Provides
+    fun cvLanguageMemory(store: CvSeenStore): CvLanguageMemory = store
 
     /** The CV screens' repository, for the same server; `null` as [repository]. */
     @Provides
