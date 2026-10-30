@@ -90,6 +90,7 @@ class MasterCvViewModel @Inject constructor(
                         loading = false,
                         cvs = loaded.cvs,
                         requests = loaded.requests,
+                        notes = loaded.notes,
                         language =
                             now.language?.takeIf { it in languages }
                                 ?: remembered?.takeIf { it in languages }

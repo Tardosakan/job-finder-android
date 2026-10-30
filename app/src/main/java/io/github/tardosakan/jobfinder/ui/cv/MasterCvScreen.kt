@@ -80,6 +80,13 @@ fun MasterCvScreen(
                 )
             }
             state.requests.forEach { request -> RequestLine(request, onRetryMirror) }
+            state.notes.forEach {
+                Text(
+                    it,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
             Problem(state, onRetry)
             when {
                 state.loading -> CircularProgressIndicator(
@@ -147,7 +154,7 @@ fun MasterCvScreen(
     }
 }
 
-/** What the worker is doing, in its words; a failed or refused mirror has Retry. */
+/** What the worker is doing, in its words; a mirror Retry can send again has Retry. */
 @Composable
 private fun RequestLine(request: CvRequest, onRetryMirror: () -> Unit) {
     Row(
@@ -162,7 +169,7 @@ private fun RequestLine(request: CvRequest, onRetryMirror: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f)
         )
-        if (request.kind == "cv_mirror" && request.status in setOf("failed", "refused")) {
+        if (request.retry) {
             TextButton(onClick = onRetryMirror) { Text(stringResource(R.string.cv_mirror_retry)) }
         }
     }

@@ -136,7 +136,9 @@ class CvRepositoryTest {
     }
 
     private val summaryJson = """
-        {"state": {"requests": []},
+        {"state": {"requests": [{"id": 7, "kind": "cv_mirror", "status": "refused",
+            "open": false, "message": "Over the cap.", "retry": true}],
+            "notes": ["Approve the English draft first."]},
          "cvs": [{"id": 3, "language": "hu", "status": "approved", "sections": [
             {"name": "skills", "title": "Skills", "removable": true, "flag": null,
              "items": [{"path": "skills[0]", "title": "Linux · good", "subtitle": "",
@@ -150,7 +152,11 @@ class CvRepositoryTest {
     fun masterItemsHaveTheirLinesAndSectionsABlank() = runTest {
         val api = FakeCvApi(view = apiJson.decodeFromString<CvViewDto>(summaryJson))
 
-        val section = repository(api).master().cvs.single().sections.single()
+        val state = repository(api).master()
+        val section = state.cvs.single().sections.single()
+
+        assertTrue(state.requests.single().retry)
+        assertEquals(listOf("Approve the English draft first."), state.notes)
 
         assertEquals("Linux · good", section.items.single().head)
         assertEquals(listOf("name"), section.blank?.fields?.map { it.path })

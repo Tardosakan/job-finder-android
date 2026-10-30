@@ -10,6 +10,7 @@ import io.github.tardosakan.jobfinder.model.MasterCv
  * @property language the tab shown; `null` with no CV.
  * @property requests what the worker is doing (reading, translating), in its words.
  * @property open the open section's name; `null`: all closed.
+ * @property notes why edits stay in one language (a draft waits, the two don't pair).
  * @property problem why loading or a change failed, in plain words; `null` when all is well.
  * @property noServer the app has no usable server address.
  */
@@ -19,6 +20,7 @@ data class MasterCvUiState(
     val language: String? = null,
     val requests: List<CvRequest> = emptyList(),
     val open: String? = null,
+    val notes: List<String> = emptyList(),
     val problem: String? = null,
     val noServer: Boolean = false
 ) {

@@ -144,7 +144,8 @@ class MasterCvScreenTest {
 
     @Test
     fun aFailedMirrorOffersRetry() {
-        val failed = CvRequest(7, "cv_mirror", "refused", false, "Over the monthly cap.")
+        val failed =
+            CvRequest(7, "cv_mirror", "refused", false, "Over the monthly cap.", retry = true)
         show(
             MasterCvUiState(
                 loading = false,
@@ -158,6 +159,31 @@ class MasterCvScreenTest {
         compose.onNodeWithText(text(R.string.cv_mirror_retry)).performClick()
 
         assertEquals(listOf("retry mirror"), calls)
+    }
+
+    @Test
+    fun aFailureRetryCantFixHasNoRetry() {
+        val failed = CvRequest(7, "cv_mirror", "failed", false, "Take your contact details out.")
+        show(
+            MasterCvUiState(loading = false, cvs = both, language = "hu", requests = listOf(failed))
+        )
+
+        compose.onNodeWithText("Take your contact details out.").assertExists()
+        compose.onNodeWithText(text(R.string.cv_mirror_retry)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aNoteSaysWhyEditsStayInOneLanguage() {
+        show(
+            MasterCvUiState(
+                loading = false,
+                cvs = both,
+                language = "hu",
+                notes = listOf("Approve the English draft first.")
+            )
+        )
+
+        compose.onNodeWithText("Approve the English draft first.").assertExists()
     }
 
     @Test

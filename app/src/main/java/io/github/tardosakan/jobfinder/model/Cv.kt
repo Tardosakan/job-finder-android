@@ -72,13 +72,17 @@ data class CvSection(
     val blank: CvItem? = null
 )
 
-/** A request to the worker (reading or translating the CV), in the server's words. */
+/**
+ * A request to the worker (reading or translating the CV), in the server's words;
+ * [retry]: a failed update of the other language that Retry can send again.
+ */
 data class CvRequest(
     val id: Long,
     val kind: String,
     val status: String,
     val open: Boolean,
-    val message: String
+    val message: String,
+    val retry: Boolean = false
 )
 
 /** One master CV: `"hu"` or `"en"`, `"draft"` or `"approved"`. */
@@ -89,8 +93,12 @@ data class MasterCv(
     val sections: List<CvSection>
 )
 
-/** Both master CVs and what the worker is doing with them. */
-data class MasterCvState(val cvs: List<MasterCv>, val requests: List<CvRequest>)
+/** Both master CVs, what the worker is doing with them, and why edits stay in one language. */
+data class MasterCvState(
+    val cvs: List<MasterCv>,
+    val requests: List<CvRequest>,
+    val notes: List<String> = emptyList()
+)
 
 /**
  * A tailored CV on its check screen.

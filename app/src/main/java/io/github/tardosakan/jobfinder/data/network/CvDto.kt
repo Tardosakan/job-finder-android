@@ -12,9 +12,9 @@ import kotlinx.serialization.json.JsonNull
 @Serializable
 data class CvViewDto(val state: CvStateDto, val cvs: List<CvShownDto>)
 
-/** The requests part of `CvStateOut`. */
+/** The requests part of `CvStateOut`, and [notes]: why edits stay in one language. */
 @Serializable
-data class CvStateDto(val requests: List<RequestDto>)
+data class CvStateDto(val requests: List<RequestDto>, val notes: List<String> = emptyList())
 
 /**
  * One request to the worker (`RequestOut`).
@@ -22,6 +22,7 @@ data class CvStateDto(val requests: List<RequestDto>)
  * @property kind `"cv_import"`, `"cv_translate"`, …
  * @property status `"queued"`, `"running"`, `"done"`, `"failed"`, `"refused"`.
  * @property message what the page says about it, in the server's words.
+ * @property retry a failed update of the other language that Retry can send again.
  */
 @Serializable
 data class RequestDto(
@@ -29,7 +30,8 @@ data class RequestDto(
     val kind: String,
     val status: String,
     val open: Boolean,
-    val message: String
+    val message: String,
+    val retry: Boolean = false
 )
 
 /** One master CV (`CvShownOut`): `"hu"` or `"en"`, `"draft"` or `"approved"`. */

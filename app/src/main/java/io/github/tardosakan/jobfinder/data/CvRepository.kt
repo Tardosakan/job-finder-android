@@ -59,8 +59,9 @@ class CvRepository(private val api: CvApi) {
                 MasterCv(cv.id, cv.language, cv.status, cv.sections.map { it.toSection() })
             },
             requests = view.state.requests.map {
-                CvRequest(it.id, it.kind, it.status, it.open, it.message)
-            }
+                CvRequest(it.id, it.kind, it.status, it.open, it.message, it.retry)
+            },
+            notes = view.state.notes
         ).also { lastMaster = it }
     }
 
