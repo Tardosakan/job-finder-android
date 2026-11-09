@@ -108,4 +108,37 @@ class CvItemScreenTest {
         show(job.copy(error = "Job title: this can't be empty."))
         compose.onNodeWithText("Job title: this can't be empty.").assertExists()
     }
+
+    @Test
+    fun contactShowsBirthDateAndLicence() {
+        // The server sends these two contact fields since the CV layout B work; the page
+        // draws whatever fields it gets, so they need no code of their own.
+        show(
+            CvItemUiState(
+                title = "Contact",
+                fields = listOf(
+                    CvField(
+                        "contact.birth_date",
+                        "Birth date (YYYY-MM-DD)",
+                        FieldKind.TEXT,
+                        FieldValue.Text("")
+                    ),
+                    CvField(
+                        "contact.driving_licence",
+                        "Driving licence",
+                        FieldKind.TEXT,
+                        FieldValue.Text("B")
+                    )
+                ),
+                texts = mapOf("contact.birth_date" to "", "contact.driving_licence" to "B"),
+                checks = emptyMap(),
+                canRemove = false
+            )
+        )
+
+        compose.onNodeWithText("Birth date (YYYY-MM-DD)").assertExists()
+        compose.onNodeWithText("B").performTextReplacement("B, C")
+
+        assertEquals(listOf("text contact.driving_licence B, C"), calls)
+    }
 }
