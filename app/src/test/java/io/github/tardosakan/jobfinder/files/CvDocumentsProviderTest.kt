@@ -17,7 +17,7 @@ import org.robolectric.Shadows.shadowOf
 /** The documents provider's parts: its rows, the short-lived copy, the clean-up. */
 @RunWith(AndroidJUnit4::class)
 class CvDocumentsProviderTest {
-    private val files = listOf(PickerFile(11, "Minta Kft – Junior SOC Analyst.pdf"))
+    private val files = listOf(PickerFile(11, "Teszt Elek - CV - Minta Kft.pdf", "Junior SOC Analyst"))
 
     private fun tempDir(): File = Files.createTempDirectory("picker").toFile()
 
@@ -38,6 +38,10 @@ class CvDocumentsProviderTest {
         assertEquals(
             files[0].name,
             cursor.getString(cursor.getColumnIndexOrThrow(Document.COLUMN_DISPLAY_NAME))
+        )
+        assertEquals(
+            "Junior SOC Analyst",
+            cursor.getString(cursor.getColumnIndexOrThrow(Document.COLUMN_SUMMARY))
         )
     }
 

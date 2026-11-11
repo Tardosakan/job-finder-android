@@ -62,6 +62,7 @@ private val DOCUMENT_COLUMNS = arrayOf(
     Document.COLUMN_DOCUMENT_ID,
     Document.COLUMN_MIME_TYPE,
     Document.COLUMN_DISPLAY_NAME,
+    Document.COLUMN_SUMMARY,
     Document.COLUMN_FLAGS,
     Document.COLUMN_SIZE,
     Document.COLUMN_LAST_MODIFIED
@@ -75,6 +76,7 @@ fun fileRows(files: List<PickerFile>, projection: Array<out String>?): Cursor {
             .add(Document.COLUMN_DOCUMENT_ID, file.tailoredId.toString())
             .add(Document.COLUMN_MIME_TYPE, PDF)
             .add(Document.COLUMN_DISPLAY_NAME, file.name)
+            .add(Document.COLUMN_SUMMARY, file.summary)
             .add(Document.COLUMN_FLAGS, 0)
     }
     return cursor

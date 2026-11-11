@@ -13,7 +13,7 @@ class PickerFilesTest {
         id: Long,
         stage: Stage,
         cv: CvStage,
-        name: String? = "CV - Minta Kft - Junior SOC Analyst.pdf"
+        name: String? = "Teszt Elek - CV - Minta Kft.pdf"
     ) = SavedJob(
         decisionId = id,
         postingId = id + 100,
@@ -50,16 +50,14 @@ class PickerFilesTest {
     }
 
     @Test
-    fun nameDropsCvPrefix() {
+    fun nameAsTheServerSendsIt() {
         val file = pickerFiles(listOf(job(1, Stage.OPEN, CvStage.APPROVED))).single()
-        assertEquals("Minta Kft – Junior SOC Analyst.pdf", file.name)
+        assertEquals("Teszt Elek - CV - Minta Kft.pdf", file.name)
     }
 
     @Test
-    fun noCompanyNoDash() {
-        val file = pickerFiles(
-            listOf(job(1, Stage.OPEN, CvStage.APPROVED, "CV - - - Rendszergazda.pdf"))
-        ).single()
-        assertEquals("Rendszergazda.pdf", file.name)
+    fun jobTitleAsSummary() {
+        val file = pickerFiles(listOf(job(1, Stage.OPEN, CvStage.APPROVED))).single()
+        assertEquals("Junior SOC Analyst", file.summary)
     }
 }
