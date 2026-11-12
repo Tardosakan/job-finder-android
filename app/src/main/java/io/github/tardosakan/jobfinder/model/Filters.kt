@@ -1,30 +1,57 @@
 package io.github.tardosakan.jobfinder.model
 
-/**
- * One rule on the Filters screen, its texts made by the server.
- *
- * @property effect what it does: "Hides", "+3", "−1 per 30 days".
- * @property hides how much a hide rule hides: "Hides 9 jobs", or "Would hide 4 jobs" when it
- *   is off; `null` for a rule that only moves jobs up or down.
- */
-data class FilterLine(val label: String, val effect: String, val hides: String? = null)
+/** "My level" on the Filters form: one naming scale; [wire] is the server's word. */
+enum class Level(val wire: String) {
+    ENTRY("entry"),
+    JUNIOR("junior"),
+    MEDIOR("medior"),
+    SENIOR("senior");
+
+    /** Entry and Junior show the "Hide jobs that ask for N+ years" line. */
+    val asksYears: Boolean get() = this == ENTRY || this == JUNIOR
+
+    companion object {
+        /** The level for the server's [word]; `null` for none or a word this app doesn't know. */
+        fun of(word: String?): Level? = entries.firstOrNull { it.wire == word }
+    }
+}
+
+/** Where the form is: nothing set, filled in from the CV (not yet checked), or checked. */
+enum class FilterState {
+    EMPTY,
+    FILLED,
+    CONFIRMED;
+
+    companion object {
+        /** The state for the server's [word]; a word this app doesn't know reads as checked. */
+        fun of(word: String): FilterState = when (word) {
+            "empty" -> EMPTY
+            "filled" -> FILLED
+            else -> CONFIRMED
+        }
+    }
+}
 
 /**
- * The read-only Filters screen: the profile's rules, as the web's Filters page.
+ * The person's filters: the five sections of the Filters screen (the server's `FormOut`).
+ *
+ * @property places towns and counties ("Pest megye") as one list of chips.
+ * @property languages English lowercase names ("english"), as the server keeps them.
+ * @property maxYears "Hide jobs that ask for N+ years"; only with Entry or Junior.
+ */
+data class FilterForm(
+    val places: List<String> = emptyList(),
+    val remoteOk: Boolean = false,
+    val jobTypes: List<String> = emptyList(),
+    val level: Level? = null,
+    val maxYears: Int? = null,
+    val languages: List<String> = emptyList(),
+    val hideTitles: List<String> = emptyList()
+)
+
+/**
+ * The Filters screen: how many jobs the filters hide now, the form and where it is.
  *
  * @property hiddenNow jobs hidden right now (one can be hidden by several rules).
- * @property families the job families switched on, shown as tags.
- * @property jobTypes the job-type rules that are on.
- * @property rules every other rule that is on, in the profile's order.
- * @property off the rules switched off, of any kind.
  */
-data class Filters(
-    val hiddenNow: Int,
-    val families: List<String>,
-    val jobTypes: List<FilterLine>,
-    val rules: List<FilterLine>,
-    val off: List<FilterLine>
-) {
-    /** No rules at all (no profile, or none imported yet): the "No rules yet" text. */
-    val isEmpty: Boolean get() = jobTypes.isEmpty() && rules.isEmpty() && off.isEmpty()
-}
+data class Filters(val hiddenNow: Int, val state: FilterState, val form: FilterForm)

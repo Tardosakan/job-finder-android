@@ -1,6 +1,7 @@
 package io.github.tardosakan.jobfinder.data.network
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -102,7 +103,7 @@ interface FeedApi {
     suspend fun status(): StatusDto
 
     /**
-     * Every rule and what it does, as the web's Filters page (read-only).
+     * The account's filter form, its state and how many jobs it hides now.
      *
      * @throws retrofit2.HttpException when the server answers with an error.
      * @throws java.io.IOException when the server can't be reached.
@@ -111,14 +112,25 @@ interface FeedApi {
     suspend fun filters(): FiltersDto
 
     /**
-     * Saves the account's job types (the whole list); the answer is the rules as they are now.
+     * Saves the whole form; the answer is the filters as they are now.
      *
-     * @throws retrofit2.HttpException 422 when the list is empty or a name too long, 409 when
-     *   the account has no job-type rule.
+     * @throws retrofit2.HttpException 422 when an entry is wrong (an unknown place or
+     *   language, too many words), 409 when the account's rules were imported from a file
+     *   and not yet converted; the body's `detail` says which, in plain words.
      * @throws java.io.IOException when the server can't be reached.
      */
-    @POST("api/filters/families")
-    suspend fun saveFamilies(@Body body: FamiliesInDto): FiltersDto
+    @POST("api/filters/form")
+    suspend fun saveForm(@Body body: FormDto): FiltersDto
+
+    /**
+     * "Looks right": the form filled in from the CV is checked. [body] is `{}` (a POST must
+     * be JSON).
+     *
+     * @throws retrofit2.HttpException 409 when the account has no form yet.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @POST("api/filters/confirm")
+    suspend fun confirmFilters(@Body body: JsonObject): FiltersDto
 }
 
 // The server may add fields the app doesn't know yet; they must not break it.

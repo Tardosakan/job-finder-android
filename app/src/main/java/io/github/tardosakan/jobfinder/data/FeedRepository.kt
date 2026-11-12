@@ -2,11 +2,10 @@ package io.github.tardosakan.jobfinder.data
 
 import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FactDto
-import io.github.tardosakan.jobfinder.data.network.FamiliesInDto
 import io.github.tardosakan.jobfinder.data.network.FeedApi
 import io.github.tardosakan.jobfinder.data.network.FeedRowDto
-import io.github.tardosakan.jobfinder.data.network.FilterLineDto
 import io.github.tardosakan.jobfinder.data.network.FiltersDto
+import io.github.tardosakan.jobfinder.data.network.FormDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
 import io.github.tardosakan.jobfinder.data.network.RequirementDto
@@ -14,14 +13,16 @@ import io.github.tardosakan.jobfinder.data.network.SavedCvDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
 import io.github.tardosakan.jobfinder.model.CvStage
-import io.github.tardosakan.jobfinder.model.DistanceBand
 import io.github.tardosakan.jobfinder.model.CvState
+import io.github.tardosakan.jobfinder.model.DistanceBand
 import io.github.tardosakan.jobfinder.model.Fact
 import io.github.tardosakan.jobfinder.model.Feed
-import io.github.tardosakan.jobfinder.model.FilterLine
+import io.github.tardosakan.jobfinder.model.FilterForm
+import io.github.tardosakan.jobfinder.model.FilterState
 import io.github.tardosakan.jobfinder.model.Filters
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
+import io.github.tardosakan.jobfinder.model.Level
 import io.github.tardosakan.jobfinder.model.NextRun
 import io.github.tardosakan.jobfinder.model.Reason
 import io.github.tardosakan.jobfinder.model.Requirement
@@ -33,6 +34,7 @@ import io.github.tardosakan.jobfinder.model.Status
 import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.serialization.json.JsonObject
 
 /**
  * The one place the app gets its jobs from (Google's data layer): screens ask here, never
@@ -98,12 +100,16 @@ class FeedRepository(private val api: FeedApi) {
     /** The latest run (`null` before the first) and when the next one starts. */
     suspend fun status(): Status = api.status().toStatus()
 
-    /** Every rule and what it does. */
+    /** The filter form, its state and how many jobs it hides now. */
     suspend fun filters(): Filters = api.filters().toFilters().also { lastFilters = it }
 
-    /** Saves the job types [families] (the whole list); returns the rules as they are now. */
-    suspend fun saveFamilies(families: List<String>): Filters =
-        api.saveFamilies(FamiliesInDto(families)).toFilters().also { lastFilters = it }
+    /** Saves the whole [form]; returns the filters as the server has them now. */
+    suspend fun saveForm(form: FilterForm): Filters =
+        api.saveForm(form.toDto()).toFilters().also { lastFilters = it }
+
+    /** "Looks right": the form filled in from the CV is checked; returns the filters now. */
+    suspend fun confirmFilters(): Filters =
+        api.confirmFilters(JsonObject(emptyMap())).toFilters().also { lastFilters = it }
 }
 
 /** The network row as the app's own [Job]: the one place the two shapes meet. */
@@ -209,13 +215,27 @@ fun StatusDto.toStatus(): Status = Status(
     nextRun = NextRun(nextRun.today, nextRun.time)
 )
 
-/** The rules as the app's own [Filters]. */
-fun FiltersDto.toFilters(): Filters = Filters(
-    hiddenNow = hiddenNow,
-    families = families,
-    jobTypes = jobTypes.map { it.toFilterLine() },
-    rules = rules.map { it.toFilterLine() },
-    off = off.map { it.toFilterLine() }
+/** The filters as the app's own [Filters]. */
+fun FiltersDto.toFilters(): Filters =
+    Filters(hiddenNow = hiddenNow, state = FilterState.of(state), form = form.toForm())
+
+fun FormDto.toForm(): FilterForm = FilterForm(
+    places = places,
+    remoteOk = remoteOk,
+    jobTypes = jobTypes,
+    level = Level.of(level),
+    maxYears = maxYears,
+    languages = languages,
+    hideTitles = hideTitles
 )
 
-fun FilterLineDto.toFilterLine(): FilterLine = FilterLine(label, effect, hides)
+/** The form as the server takes it (`FormIn`). */
+fun FilterForm.toDto(): FormDto = FormDto(
+    places = places,
+    remoteOk = remoteOk,
+    jobTypes = jobTypes,
+    level = level?.wire,
+    maxYears = maxYears,
+    languages = languages,
+    hideTitles = hideTitles
+)

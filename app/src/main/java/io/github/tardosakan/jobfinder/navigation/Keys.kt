@@ -14,7 +14,7 @@ data object FeedKey : NavKey
 @Serializable
 data object SavedKey : NavKey
 
-/** Filters (read-only): on top of whatever opened it, so Back returns there. */
+/** Filters (the form): on top of whatever opened it, so Back returns there. */
 @Serializable
 data object FiltersKey : NavKey
 

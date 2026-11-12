@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -12,13 +13,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
@@ -27,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -42,27 +47,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.tardosakan.jobfinder.R
-import io.github.tardosakan.jobfinder.model.FilterLine
+import io.github.tardosakan.jobfinder.model.FilterForm
+import io.github.tardosakan.jobfinder.model.FilterState
 import io.github.tardosakan.jobfinder.model.Filters
+import io.github.tardosakan.jobfinder.model.Level
 import io.github.tardosakan.jobfinder.model.RunStatus
 import io.github.tardosakan.jobfinder.ui.MeButton
 import io.github.tardosakan.jobfinder.ui.TopBar
 import io.github.tardosakan.jobfinder.ui.feed.Problem
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
-import io.github.tardosakan.jobfinder.ui.theme.JobFinderType
 
 /**
- * The Filters screen for one [state], as the web's Filters page: the top bar (Back for
- * [onBack], "Filters", the Me button for [onMe] with [run]'s dot), how many jobs are hidden
- * now, then the rules in three groups (job types, the other rules, switched off) and how to
- * change them. The job types are chips: ✕ calls [onRemoveFamily], the field's Add
- * [onAddFamily]. Pull down to call [onRefresh].
+ * The Filters screen for one [state]: the top bar (Back for [onBack], "Filters", the Me
+ * button for [onMe] with [run]'s dot), the "Filled in from your CV" banner with "Looks
+ * right" ([onLooksRight]) while the form waits for its check, how many jobs are hidden now,
+ * then the form's five sections: Where, Job types, My level, Languages I speak, Hide titles
+ * with. A chip's ✕ calls [onRemoveChip], a field's Add [onAddChip]; Remote [onRemoteOk], a
+ * level [onLevel], the years [onMaxYears]. Each change is saved at once; nothing can change
+ * while one saves. Pull down to call [onRefresh].
  */
 @OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox
 @Composable
@@ -73,13 +82,19 @@ fun FiltersScreen(
     onBack: () -> Unit,
     onMe: () -> Unit,
     modifier: Modifier = Modifier,
-    onAddFamily: (String) -> Unit = {},
-    onRemoveFamily: (String) -> Unit = {}
+    onAddChip: (ChipList, String) -> Unit = { _, _ -> },
+    onRemoveChip: (ChipList, String) -> Unit = { _, _ -> },
+    onRemoteOk: (Boolean) -> Unit = {},
+    onLevel: (Level) -> Unit = {},
+    onMaxYears: (Int?) -> Unit = {},
+    onLooksRight: () -> Unit = {}
 ) {
     val ready = state as? FiltersUiState.Ready
     val spinning = state is FiltersUiState.Loading || ready?.refreshing == true
     val message = filtersMessageRes(state)
     val pull = rememberPullToRefreshState()
+    val actions =
+        FormActions(onAddChip, onRemoveChip, onRemoteOk, onLevel, onMaxYears, onLooksRight)
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -109,140 +124,293 @@ fun FiltersScreen(
                 if (message != null) {
                     item { Muted(stringResource(message), Modifier.padding(16.dp)) }
                 }
-                if (ready != null) rules(ready, onAddFamily, onRemoveFamily)
+                if (ready != null) form(ready, actions)
             }
         }
     }
 }
 
-/** The rules as list items: the banner, the three groups, the note; or the empty text. */
-private fun LazyListScope.rules(
-    ready: FiltersUiState.Ready,
-    onAddFamily: (String) -> Unit,
-    onRemoveFamily: (String) -> Unit
-) {
-    val filters = ready.filters
-    if (filters.isEmpty) {
-        item { Muted(stringResource(R.string.filters_empty), Modifier.padding(16.dp)) }
-        return
+/** What the form's controls call; one bundle, so the list's parts take one argument. */
+private class FormActions(
+    val addChip: (ChipList, String) -> Unit,
+    val removeChip: (ChipList, String) -> Unit,
+    val remoteOk: (Boolean) -> Unit,
+    val level: (Level) -> Unit,
+    val maxYears: (Int?) -> Unit,
+    val looksRight: () -> Unit
+)
+
+/** The banner (only while the form waits for its check), the hidden count, the five sections. */
+private fun LazyListScope.form(ready: FiltersUiState.Ready, actions: FormActions) {
+    val form = ready.filters.form
+    val enabled = !ready.saving
+    val failed = { section: FormSection -> ready.saveFailed?.takeIf { it.section == section } }
+    if (ready.filters.state == FilterState.FILLED) {
+        item(key = "check") { CheckBanner(enabled, failed(FormSection.CHECK), actions.looksRight) }
     }
-    item { HiddenNow(filters.hiddenNow) }
-    if (filters.jobTypes.isNotEmpty()) {
-        item { Heading(R.string.filters_job_types) }
-        if (filters.families.isNotEmpty()) {
-            item {
-                JobTypes(
-                    filters.families,
-                    saving = ready.saving,
-                    saveFailed = ready.saveFailed,
-                    onAdd = onAddFamily,
-                    onRemove = onRemoveFamily
-                )
-            }
+    item(key = "hidden") { HiddenNow(ready.filters.hiddenNow) }
+    item(key = "where") {
+        Section(R.string.filters_where, failed(FormSection.WHERE)) {
+            Chips(ChipList.PLACES, form.places, R.string.filters_new_place, enabled, actions)
+            RemoteOk(form.remoteOk, enabled, actions.remoteOk)
         }
-        group(filters.jobTypes, off = false)
     }
-    if (filters.rules.isNotEmpty()) {
-        item { Heading(R.string.filters_rules) }
-        group(filters.rules, off = false)
+    item(key = "job_types") {
+        Section(R.string.filters_job_types, failed(FormSection.JOB_TYPES)) {
+            Chips(
+                ChipList.JOB_TYPES,
+                form.jobTypes,
+                R.string.filters_new_job_type,
+                enabled,
+                actions
+            )
+        }
     }
-    if (filters.off.isNotEmpty()) {
-        item { Heading(R.string.filters_off) }
-        group(filters.off, off = true)
+    item(key = "level") {
+        Section(R.string.filters_level, failed(FormSection.LEVEL)) {
+            Levels(form.level, enabled, actions.level)
+            if (form.level?.asksYears == true) MaxYears(form.maxYears, enabled, actions.maxYears)
+        }
     }
-    item {
+    item(key = "languages") {
+        Section(R.string.filters_languages, failed(FormSection.LANGUAGES)) {
+            // The server keeps "english"; the chip says "English".
+            Chips(
+                ChipList.LANGUAGES,
+                form.languages,
+                R.string.filters_new_language,
+                enabled,
+                actions,
+                show = { word -> word.replaceFirstChar { it.titlecase() } }
+            )
+        }
+    }
+    item(key = "hide_titles") {
+        Section(R.string.filters_hide_titles, failed(FormSection.HIDE_TITLES)) {
+            Chips(
+                ChipList.HIDE_TITLES,
+                form.hideTitles,
+                R.string.filters_new_title_word,
+                enabled,
+                actions
+            )
+        }
+    }
+    item(key = "note") {
         Muted(
-            stringResource(R.string.filters_how_to_change),
-            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
+            stringResource(R.string.filters_next_run),
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 24.dp)
         )
     }
 }
 
-/**
- * The job types as chips, each with ✕ (a tap calls [onRemove]; not on the last one), then a field and
- * Add ([onAdd], or the keyboard's Done), and when the change applies. Nothing can change
- * while one is [saving]; [saveFailed] says the last one wasn't saved.
- */
-@OptIn(ExperimentalLayoutApi::class) // FlowRow
+/** "Filled in from your CV…" and "Looks right" ([onLooksRight]); [failed] when it wasn't saved. */
 @Composable
-private fun JobTypes(
-    families: List<String>,
-    saving: Boolean,
-    saveFailed: Boolean,
-    onAdd: (String) -> Unit,
-    onRemove: (String) -> Unit
-) {
-    var draft by rememberSaveable { mutableStateOf("") }
-    val canAdd = !saving && draft.isNotBlank()
-    val add = {
-        if (canAdd) {
-            onAdd(draft)
-            draft = ""
-        }
-    }
+private fun CheckBanner(enabled: Boolean, failed: SaveFailed?, onLooksRight: () -> Unit) {
     Column(
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        modifier =
+            Modifier
+                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                .fillMaxWidth()
+                .background(
+                    MaterialTheme.colorScheme.secondaryContainer,
+                    RoundedCornerShape(12.dp)
+                )
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            families.forEach { name ->
-                // The last one has no ✕: the server needs at least one job type.
-                val removable = families.size > 1
-                InputChip(
-                    selected = false,
-                    onClick = { if (removable) onRemove(name) },
-                    enabled = !saving,
-                    label = { Text(name) },
-                    trailingIcon =
-                        if (removable) {
-                            {
-                                Icon(
-                                    painterResource(R.drawable.ic_close),
-                                    contentDescription =
-                                        stringResource(R.string.filters_remove, name),
-                                    modifier = Modifier.size(InputChipDefaults.IconSize)
-                                )
-                            }
-                        } else {
-                            null
-                        }
-                )
-            }
+        Text(
+            stringResource(R.string.filters_filled),
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            style = MaterialTheme.typography.bodyMedium
+        )
+        FilledTonalButton(onClick = onLooksRight, enabled = enabled) {
+            Text(stringResource(R.string.filters_looks_right))
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = draft,
-                onValueChange = { draft = it },
-                modifier = Modifier.weight(1f),
-                label = { Text(stringResource(R.string.filters_new_job_type)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { add() })
-            )
-            TextButton(onClick = add, enabled = canAdd) {
-                Text(stringResource(R.string.filters_add))
-            }
-        }
-        if (saveFailed) {
-            Text(
-                stringResource(R.string.filters_save_failed),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-        Muted(stringResource(R.string.filters_next_run))
+        if (failed != null) Failure(failed)
     }
 }
 
-/** One group's rules, a hairline between two. */
-private fun LazyListScope.group(lines: List<FilterLine>, off: Boolean) {
-    items(lines.size) { index ->
-        if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-        Rule(lines[index], off)
+/**
+ * One section: a hairline, its [heading], then [content] and, when its last change
+ * [failed], why, as the web's `.filter-block`.
+ */
+@Composable
+private fun Section(
+    @StringRes heading: Int,
+    failed: SaveFailed?,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(modifier = Modifier.padding(top = 20.dp)) {
+        HorizontalDivider()
+        Text(
+            stringResource(heading),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp)
+        )
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            content()
+            if (failed != null) Failure(failed)
+        }
     }
+}
+
+/** Why a change wasn't saved: the server's words, or "Couldn't save" when it wasn't reached. */
+@Composable
+private fun Failure(failed: SaveFailed) {
+    Text(
+        failed.problem ?: stringResource(R.string.filters_save_failed),
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodyMedium
+    )
+}
+
+/**
+ * The [chips] of [list], each with ✕, then a field ([fieldLabel]) and Add (or the
+ * keyboard's Done). A chip shows [show] of its word; the word itself goes to the actions.
+ */
+@OptIn(ExperimentalLayoutApi::class) // FlowRow
+@Composable
+private fun Chips(
+    list: ChipList,
+    chips: List<String>,
+    @StringRes fieldLabel: Int,
+    enabled: Boolean,
+    actions: FormActions,
+    show: (String) -> String = { it }
+) {
+    var draft by rememberSaveable { mutableStateOf("") }
+    val canAdd = enabled && draft.isNotBlank()
+    val add = {
+        if (canAdd) {
+            actions.addChip(list, draft)
+            draft = ""
+        }
+    }
+    if (chips.isNotEmpty()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            chips.forEach { word ->
+                InputChip(
+                    selected = false,
+                    onClick = { actions.removeChip(list, word) },
+                    enabled = enabled,
+                    label = { Text(show(word)) },
+                    trailingIcon = {
+                        Icon(
+                            painterResource(R.drawable.ic_close),
+                            contentDescription = stringResource(
+                                R.string.filters_remove,
+                                show(word)
+                            ),
+                            modifier = Modifier.size(InputChipDefaults.IconSize)
+                        )
+                    }
+                )
+            }
+        }
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { draft = it },
+            modifier = Modifier.weight(1f),
+            label = { Text(stringResource(fieldLabel)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { add() })
+        )
+        TextButton(onClick = add, enabled = canAdd) {
+            Text(stringResource(R.string.filters_add))
+        }
+    }
+}
+
+/** "Remote is OK": the whole row toggles ([onChange]). */
+@Composable
+private fun RemoteOk(on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = on,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = onChange
+                )
+                .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            stringResource(R.string.filters_remote_ok),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Switch(checked = on, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+/** The four levels as chips, [level] picked; a tap calls [onPick] (the picked one unpicks). */
+@OptIn(ExperimentalLayoutApi::class) // FlowRow
+@Composable
+private fun Levels(level: Level?, enabled: Boolean, onPick: (Level) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Level.entries.forEach { choice ->
+            FilterChip(
+                selected = choice == level,
+                onClick = { onPick(choice) },
+                enabled = enabled,
+                label = { Text(stringResource(levelRes(choice))) }
+            )
+        }
+    }
+}
+
+@StringRes
+private fun levelRes(level: Level): Int = when (level) {
+    Level.ENTRY -> R.string.filters_level_entry
+    Level.JUNIOR -> R.string.filters_level_junior
+    Level.MEDIOR -> R.string.filters_level_medior
+    Level.SENIOR -> R.string.filters_level_senior
+}
+
+/**
+ * "Hide jobs that ask for N+ years": a number field (digits only, empty for no limit) and
+ * Set (or Done), which calls [onSet] when the number differs from [years].
+ */
+@Composable
+private fun MaxYears(years: Int?, enabled: Boolean, onSet: (Int?) -> Unit) {
+    // Starts again from the server's number after each save.
+    var draft by rememberSaveable(years) { mutableStateOf(years?.toString().orEmpty()) }
+    val typed = draft.toIntOrNull()
+    val canSet = enabled && typed != years
+    val set = { if (canSet) onSet(typed) }
+    Text(stringResource(R.string.filters_max_years), style = MaterialTheme.typography.bodyLarge)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { text -> draft = text.filter(Char::isDigit).take(2) },
+            modifier = Modifier.width(96.dp),
+            label = { Text(stringResource(R.string.filters_max_years_field)) },
+            singleLine = true,
+            keyboardOptions =
+                KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { set() })
+        )
+        TextButton(onClick = set, enabled = canSet) {
+            Text(stringResource(R.string.filters_set))
+        }
+    }
+    Muted(stringResource(R.string.filters_max_years_hint))
 }
 
 /** "9 jobs hidden right now", as the web's banner at the top of Filters. */
@@ -279,59 +447,6 @@ private fun HiddenNow(count: Int) {
     }
 }
 
-/** A group's heading, with a hairline above it, as the web's `.filter-block`. */
-@Composable
-private fun Heading(@StringRes text: Int) {
-    Column(modifier = Modifier.padding(top = 20.dp)) {
-        HorizontalDivider()
-        Text(
-            stringResource(text),
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp)
-        )
-    }
-}
-
-/**
- * One rule: its label and, for a hide rule, what it hides (in the pass colour; muted when
- * the rule is [off]); its effect on the right in the numbers' style.
- */
-@Composable
-private fun Rule(line: FilterLine, off: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    val ink = if (off) colors.onSurfaceVariant else colors.onSurface
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(line.label, color = ink, style = MaterialTheme.typography.bodyLarge)
-            if (line.hides != null) {
-                val tint = if (off) colors.onSurfaceVariant else colors.tertiary
-                Row(
-                    modifier = Modifier.padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_visibility_off),
-                        contentDescription = null,
-                        tint = tint,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        line.hides,
-                        color = tint,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = if (off) FontWeight.Medium else FontWeight.SemiBold
-                    )
-                }
-            }
-        }
-        Text(line.effect, color = ink, style = JobFinderType.score(15.sp), maxLines = 1)
-    }
-}
-
 @Composable
 private fun Muted(text: String, modifier: Modifier = Modifier) {
     Text(
@@ -342,7 +457,7 @@ private fun Muted(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** The line at the top for [state]; `null` once the rules are here and fresh. */
+/** The line at the top for [state]; `null` once the form is here and fresh. */
 @StringRes
 fun filtersMessageRes(state: FiltersUiState): Int? = when (state) {
     FiltersUiState.Loading -> R.string.filters_loading
@@ -355,19 +470,21 @@ fun filtersMessageRes(state: FiltersUiState): Int? = when (state) {
     is FiltersUiState.Ready -> if (state.refreshFailed) R.string.feed_refresh_error else null
 }
 
-// Made-up rules for the previews (never real ones).
+// A made-up form for the previews (never a real one).
 private val sampleFilters =
     Filters(
         hiddenNow = 12,
-        families = listOf("IT support / helpdesk", "network"),
-        jobTypes = listOf(FilterLine("my job type", "+3"), FilterLine("other job type", "\u22128")),
-        rules =
-            listOf(
-                FilterLine("senior title", "Hides", "Hides 9 jobs"),
-                FilterLine("linux", "+2"),
-                FilterLine("old ads", "\u22121 per 30 days")
-            ),
-        off = listOf(FilterLine("night shifts", "Hides", "Would hide 4 jobs"))
+        state = FilterState.CONFIRMED,
+        form =
+            FilterForm(
+                places = listOf("Szeged", "Csongrád-Csanád megye"),
+                remoteOk = true,
+                jobTypes = listOf("IT support / helpdesk", "network"),
+                level = Level.JUNIOR,
+                maxYears = 3,
+                languages = listOf("hungarian", "english"),
+                hideTitles = listOf("senior", "diákmunka")
+            )
     )
 
 @Composable
@@ -391,20 +508,14 @@ private fun FiltersScreenDarkPreview() {
     PreviewFilters(FiltersUiState.Ready(sampleFilters))
 }
 
-@Preview(name = "No rules yet")
+@Preview(name = "Filled in from the CV", showSystemUi = true)
 @Composable
-private fun FiltersScreenEmptyPreview() {
-    PreviewFilters(
-        FiltersUiState.Ready(Filters(0, emptyList(), emptyList(), emptyList(), emptyList()))
-    )
+private fun FiltersScreenFilledPreview() {
+    PreviewFilters(FiltersUiState.Ready(sampleFilters.copy(state = FilterState.FILLED)))
 }
 
-@Preview(name = "Only switched off")
+@Preview(name = "A new profile", showSystemUi = true)
 @Composable
-private fun FiltersScreenOffOnlyPreview() {
-    PreviewFilters(
-        FiltersUiState.Ready(
-            sampleFilters.copy(hiddenNow = 0, jobTypes = emptyList(), rules = emptyList())
-        )
-    )
+private fun FiltersScreenEmptyPreview() {
+    PreviewFilters(FiltersUiState.Ready(Filters(0, FilterState.EMPTY, FilterForm())))
 }

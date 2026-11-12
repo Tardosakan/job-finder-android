@@ -2,6 +2,7 @@ package io.github.tardosakan.jobfinder.data.network
 
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
@@ -145,21 +146,21 @@ class FeedApiTest {
 
     @Test
     fun parsesTheFilters() = runTest {
-        answer(
-            """
-            {"hidden_now": 9, "families": ["network"],
-             "job_types": [{"label": "my job type", "effect": "+3", "hides": null}],
-             "rules": [{"label": "senior title", "effect": "Hides", "hides": "Hides 9 jobs"}],
-             "off": []}
-            """.trimIndent()
-        )
+        answer(FILTERS_JSON)
         assertEquals(
             FiltersDto(
                 hiddenNow = 9,
-                families = listOf("network"),
-                jobTypes = listOf(FilterLineDto("my job type", "+3", null)),
-                rules = listOf(FilterLineDto("senior title", "Hides", "Hides 9 jobs")),
-                off = emptyList()
+                state = "filled",
+                form =
+                    FormDto(
+                        places = listOf("Szeged", "Pest megye"),
+                        remoteOk = true,
+                        jobTypes = listOf("network"),
+                        level = "junior",
+                        maxYears = 3,
+                        languages = listOf("english"),
+                        hideTitles = listOf("senior")
+                    )
             ),
             api.filters()
         )
@@ -167,20 +168,39 @@ class FeedApiTest {
     }
 
     @Test
-    fun saveFamiliesSendsTheWholeList() = runTest {
-        answer(
-            """
-            {"hidden_now": 2, "families": ["network", "help desk"],
-             "job_types": [], "rules": [], "off": []}
-            """.trimIndent()
+    fun saveFormSendsTheWholeForm() = runTest {
+        answer(FILTERS_JSON)
+        val form = FormDto(
+            places = listOf("Szeged"),
+            remoteOk = false,
+            jobTypes = emptyList(),
+            level = null,
+            maxYears = null,
+            languages = listOf("english"),
+            hideTitles = emptyList()
         )
-        val answer = api.saveFamilies(FamiliesInDto(listOf("network", "help desk")))
+        api.saveForm(form)
         val request = server.takeRequest()
         assertEquals("POST", request.method)
-        assertEquals("/api/filters/families", request.target)
+        assertEquals("/api/filters/form", request.target)
         assertTrue(request.headers["Content-Type"].orEmpty().startsWith("application/json"))
-        assertEquals("""{"families":["network","help desk"]}""", request.body!!.utf8())
-        assertEquals(listOf("network", "help desk"), answer.families)
+        // Every field, the empty ones and the nulls too: the server needs each one.
+        assertEquals(
+            """{"places":["Szeged"],"remote_ok":false,"job_types":[],"level":null,""" +
+                """"max_years":null,"languages":["english"],"hide_titles":[]}""",
+            request.body!!.utf8()
+        )
+    }
+
+    @Test
+    fun confirmSendsAnEmptyObject() = runTest {
+        answer(FILTERS_JSON)
+        api.confirmFilters(JsonObject(emptyMap()))
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/filters/confirm", request.target)
+        assertTrue(request.headers["Content-Type"].orEmpty().startsWith("application/json"))
+        assertEquals("{}", request.body!!.utf8())
     }
 
     @Test
@@ -317,6 +337,17 @@ class FeedApiTest {
                "salary_lines": ["650 000 Ft", "Gross per month"]}
              ],
              "capped": false, "run_in_progress": false, "to_decide": 1}
+            """.trimIndent()
+
+        // As the server sends it: the rules as lines too, which the app doesn't read.
+        val FILTERS_JSON =
+            """
+            {"hidden_now": 9, "families": ["network"],
+             "job_types": [{"label": "my job type", "effect": "+3", "hides": null}],
+             "rules": [], "off": [], "state": "filled",
+             "form": {"places": ["Szeged", "Pest megye"], "remote_ok": true,
+                      "job_types": ["network"], "level": "junior", "max_years": 3,
+                      "languages": ["english"], "hide_titles": ["senior"]}}
             """.trimIndent()
 
         val JOB_JSON =

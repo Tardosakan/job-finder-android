@@ -1,26 +1,31 @@
 package io.github.tardosakan.jobfinder.ui.filters
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tardosakan.jobfinder.R
-import io.github.tardosakan.jobfinder.model.FilterLine
+import io.github.tardosakan.jobfinder.model.FilterForm
+import io.github.tardosakan.jobfinder.model.FilterState
 import io.github.tardosakan.jobfinder.model.Filters
+import io.github.tardosakan.jobfinder.model.Level
 import io.github.tardosakan.jobfinder.ui.plural
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,32 +36,38 @@ import org.robolectric.annotation.GraphicsMode
 class FiltersScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    // Made-up rules, one in each section.
-    private val jobType = FilterLine("Not software development", "Hides", "Hides 9 jobs")
-    private val rule = FilterLine("Python in the title", "+5")
-    private val off = FilterLine("Senior in the title", "Hides", "Would hide 4 jobs")
-    private val filters =
-        Filters(
-            hiddenNow = 12,
-            families = listOf("Software development"),
-            jobTypes = listOf(jobType),
-            rules = listOf(rule),
-            off = listOf(off)
+    // A made-up form, something in each section.
+    private val form =
+        FilterForm(
+            places = listOf("Szeged", "Pest megye"),
+            remoteOk = true,
+            jobTypes = listOf("Software development"),
+            level = Level.JUNIOR,
+            maxYears = 3,
+            languages = listOf("english"),
+            hideTitles = listOf("diákmunka")
         )
 
-    private val added = mutableListOf<String>()
-    private val removed = mutableListOf<String>()
+    private val calls = mutableListOf<String>()
 
-    private fun showFilters(filters: Filters, saveFailed: Boolean = false) {
+    private fun show(
+        form: FilterForm = this.form,
+        state: FilterState = FilterState.CONFIRMED,
+        saveFailed: SaveFailed? = null
+    ) {
         compose.setScreen {
             FiltersScreen(
-                state = FiltersUiState.Ready(filters, saveFailed = saveFailed),
+                state = FiltersUiState.Ready(Filters(12, state, form), saveFailed = saveFailed),
                 run = null,
                 onRefresh = {},
                 onBack = {},
                 onMe = {},
-                onAddFamily = { added += it },
-                onRemoveFamily = { removed += it }
+                onAddChip = { list, text -> calls += "add $list $text" },
+                onRemoveChip = { list, text -> calls += "remove $list $text" },
+                onRemoteOk = { calls += "remote $it" },
+                onLevel = { calls += "level $it" },
+                onMaxYears = { calls += "years $it" },
+                onLooksRight = { calls += "looks right" }
             )
         }
     }
@@ -67,64 +78,168 @@ class FiltersScreenTest {
         compose.onNodeWithText(text).assertIsDisplayed()
     }
 
+    /** Types [typed] into the field labelled [label] and presses the keyboard's Done. */
+    private fun type(label: Int, typed: String) {
+        val field = hasSetTextAction() and hasText(text(label))
+        compose.onNode(hasScrollAction()).performScrollToNode(field)
+        compose.onNode(field).performTextInput(typed)
+        compose.onNode(field).performImeAction()
+    }
+
     @Test
-    fun showsTheHiddenCountAndEveryRule() {
-        showFilters(filters)
+    fun theFiveSectionsInOrder() {
+        show()
 
         seen(plural(R.plurals.filters_hidden_now, 12))
-        seen(jobType.label)
-        seen(jobType.hides!!)
-        seen(rule.label)
-        seen(rule.effect)
-        seen(off.label)
-        seen(off.hides!!)
+        val headings =
+            listOf(
+                R.string.filters_where,
+                R.string.filters_job_types,
+                R.string.filters_level,
+                R.string.filters_languages,
+                R.string.filters_hide_titles
+            ).map { text(it) }
+        // Scrolled down to each: the one before is above it, or already scrolled away.
+        for ((earlier, later) in headings.zipWithNext()) {
+            seen(later)
+            val laterY = compose.onNodeWithText(later).fetchSemanticsNode().positionInRoot.y
+            val above = compose.onAllNodesWithText(earlier).fetchSemanticsNodes()
+            assertTrue(earlier, above.all { it.positionInRoot.y < laterY })
+        }
     }
 
     @Test
-    fun noRulesSaysSo() {
-        showFilters(Filters(0, emptyList(), emptyList(), emptyList(), emptyList()))
+    fun showsTheForm() {
+        show()
 
-        compose.onNodeWithText(text(R.string.filters_empty)).assertIsDisplayed()
-    }
-
-    @Test
-    fun aJobTypeIsRemovedWithItsCross() {
-        showFilters(filters.copy(families = listOf("Software development", "Testing")))
-
-        compose
-            .onNodeWithContentDescription(text(R.string.filters_remove, "Testing"))
-            .performClick()
-        assertEquals(listOf("Testing"), removed)
-    }
-
-    @Test
-    fun theLastJobTypeHasNoCross() {
-        showFilters(filters)
-
+        seen("Szeged")
+        seen("Pest megye")
+        compose.onNodeWithText(text(R.string.filters_remote_ok)).assertIsDisplayed()
         seen("Software development")
-        compose
-            .onNodeWithContentDescription(text(R.string.filters_remove, "Software development"))
-            .assertDoesNotExist()
-    }
-
-    @Test
-    fun addSendsTheTypedNameAndEmptiesTheField() {
-        showFilters(filters)
-
-        val add = hasText(text(R.string.filters_add)) and hasClickAction()
-        compose.onNode(hasScrollAction()).performScrollToNode(add)
-        compose.onNode(add).assertIsNotEnabled()
-        compose.onNode(hasSetTextAction()).performTextInput("Testing")
-        compose.onNode(add).assertIsEnabled().performClick()
-        assertEquals(listOf("Testing"), added)
-        compose.onNode(add).assertIsNotEnabled()
-    }
-
-    @Test
-    fun saysWhenTheChangeAppliesAndWhenASaveFailed() {
-        showFilters(filters, saveFailed = true)
-
+        seen("English") // the server's "english", as a chip says it
+        seen("diákmunka")
         seen(text(R.string.filters_next_run))
+    }
+
+    @Test
+    fun remoteAndTheLevelShowWhatIsSet() {
+        show()
+
+        compose.onNodeWithText(text(R.string.filters_remote_ok)).assertIsOn()
+        seen(text(R.string.filters_level_junior))
+        compose.onNodeWithText(text(R.string.filters_level_junior)).assertIsSelected()
+    }
+
+    @Test
+    fun theYearsLineOnlyWithEntryOrJunior() {
+        show()
+        seen(text(R.string.filters_max_years))
+    }
+
+    @Test
+    fun noYearsLineWithMedior() {
+        show(form.copy(level = Level.MEDIOR, maxYears = null))
+        seen(text(R.string.filters_level_medior))
+        compose.onNodeWithText(text(R.string.filters_max_years)).assertDoesNotExist()
+    }
+
+    @Test
+    fun noYearsLineWithoutALevel() {
+        show(FilterForm())
+        seen(text(R.string.filters_level_entry))
+        compose.onNodeWithText(text(R.string.filters_max_years)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theBannerAndLooksRightOnlyWhenFilledFromTheCv() {
+        show(state = FilterState.FILLED)
+
+        compose.onNodeWithText(text(R.string.filters_filled)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.filters_looks_right)).performClick()
+        assertEquals(listOf("looks right"), calls)
+    }
+
+    @Test
+    fun noBannerOnceChecked() {
+        show()
+        compose.onNodeWithText(text(R.string.filters_filled)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.filters_looks_right)).assertDoesNotExist()
+    }
+
+    @Test
+    fun anEmptyAccountShowsEverySectionEmpty() {
+        show(FilterForm(), state = FilterState.EMPTY)
+
+        compose.onNodeWithText(text(R.string.filters_filled)).assertDoesNotExist()
+        seen(text(R.string.filters_new_place))
+        seen(text(R.string.filters_new_job_type))
+        seen(text(R.string.filters_level_senior))
+        seen(text(R.string.filters_new_language))
+        seen(text(R.string.filters_new_title_word))
+        compose.onNodeWithText("Szeged").assertDoesNotExist()
+    }
+
+    @Test
+    fun aChipIsRemovedWithItsCross() {
+        show()
+
+        compose
+            .onNodeWithContentDescription(text(R.string.filters_remove, "Pest megye"))
+            .performClick()
+        assertEquals(listOf("remove PLACES Pest megye"), calls)
+    }
+
+    @Test
+    fun aLanguageGoesBackAsTheServersWord() {
+        show()
+
+        seen("English")
+        compose
+            .onNodeWithContentDescription(text(R.string.filters_remove, "English"))
+            .performClick()
+        assertEquals(listOf("remove LANGUAGES english"), calls)
+    }
+
+    @Test
+    fun eachFieldAddsToItsOwnList() {
+        show()
+
+        type(R.string.filters_new_place, "Makó")
+        type(R.string.filters_new_title_word, "raktár")
+        assertEquals(listOf("add PLACES Makó", "add HIDE_TITLES raktár"), calls)
+    }
+
+    @Test
+    fun remoteAndALevelAreTaps() {
+        show()
+
+        compose.onNodeWithText(text(R.string.filters_remote_ok)).performClick()
+        seen(text(R.string.filters_level_senior))
+        compose.onNodeWithText(text(R.string.filters_level_senior)).performClick()
+        assertEquals(listOf("remote false", "level SENIOR"), calls)
+    }
+
+    @Test
+    fun theYearsAreSetWithDone() {
+        show()
+
+        val field = hasSetTextAction() and hasText(text(R.string.filters_max_years_field))
+        compose.onNode(hasScrollAction()).performScrollToNode(field)
+        compose.onNode(field).performTextReplacement("5")
+        compose.onNode(field).performImeAction()
+        assertEquals(listOf("years 5"), calls)
+    }
+
+    @Test
+    fun aRefusalShowsTheServersWords() {
+        val words = "Check the filters: unknown place: 'Debrecenn'."
+        show(saveFailed = SaveFailed(FormSection.WHERE, words))
+        seen(words)
+    }
+
+    @Test
+    fun aFailedSaveSaysSo() {
+        show(saveFailed = SaveFailed(FormSection.HIDE_TITLES))
         seen(text(R.string.filters_save_failed))
     }
 }

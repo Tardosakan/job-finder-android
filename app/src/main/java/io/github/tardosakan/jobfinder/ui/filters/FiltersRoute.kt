@@ -24,7 +24,11 @@ fun FiltersRoute(
         onRefresh = viewModel::refresh,
         onBack = onBack,
         onMe = onMe,
-        onAddFamily = viewModel::addFamily,
-        onRemoveFamily = viewModel::removeFamily
+        onAddChip = viewModel::addChip,
+        onRemoveChip = viewModel::removeChip,
+        onRemoteOk = viewModel::setRemoteOk,
+        onLevel = viewModel::pickLevel,
+        onMaxYears = viewModel::setMaxYears,
+        onLooksRight = viewModel::confirm
     )
 }

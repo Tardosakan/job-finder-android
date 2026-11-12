@@ -5,6 +5,10 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.data.FeedRepository
+import io.github.tardosakan.jobfinder.data.problemText
+import io.github.tardosakan.jobfinder.model.FilterForm
+import io.github.tardosakan.jobfinder.model.Filters
+import io.github.tardosakan.jobfinder.model.Level
 import io.github.tardosakan.jobfinder.ui.feed.Problem
 import java.io.IOException
 import javax.inject.Inject
@@ -18,10 +22,11 @@ import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 
 /**
- * Loads the Filters screen's rules and holds what it shows ([uiState]); the same shape as
- * `SavedViewModel`. The job types can be changed ([addFamily], [removeFamily]): each change
- * sends the whole list, and the server's answer replaces the rules. One is made per visit,
- * so each visit loads afresh (starting with the repository's last rules, if any).
+ * Loads the Filters form and holds what the screen shows ([uiState]); the same shape as
+ * `SavedViewModel`. Each change (a chip added or removed, Remote, the level, the years)
+ * sends the whole form at once, and the server's answer replaces it; there is no Save
+ * button. One is made per visit, so each visit loads afresh (starting with the
+ * repository's last filters, if any).
  *
  * @param repository `null`: no usable server address; the state stays [Problem.NoServer].
  * @param errorLog told about each failure (the app writes it to Logcat).
@@ -31,7 +36,7 @@ class FiltersViewModel @Inject constructor(
     private val repository: FeedRepository?,
     private val errorLog: ErrorLog = ErrorLog { _, _ -> }
 ) : ViewModel() {
-    // A visit after the first starts with the last rules (no spinner) while they load afresh.
+    // A visit after the first starts with the last filters (no spinner) while they load afresh.
     private val state =
         MutableStateFlow(
             when (val last = repository?.lastFilters) {
@@ -56,8 +61,8 @@ class FiltersViewModel @Inject constructor(
     }
 
     /**
-     * Loads the rules again (pull to refresh); does nothing while a load runs or with no server.
-     * A [quiet] load (opening the screen with the last rules) shows no spinner.
+     * Loads the form again (pull to refresh); does nothing while a load runs or with no server.
+     * A [quiet] load (opening the screen with the last filters) shows no spinner.
      */
     fun refresh(quiet: Boolean = false) {
         if (repository == null || loading?.isActive == true) return
@@ -82,36 +87,73 @@ class FiltersViewModel @Inject constructor(
     }
 
     /**
-     * Adds the job type [name] (its spaces trimmed) at the end. Does nothing for a blank
-     * name, one already in the list (in any case), or while a change is being saved.
+     * Adds [text] (its spaces tidied) at the end of [list]. Does nothing for a blank text or
+     * one already in the list (in any case); the server checks the rest (an unknown place…).
      */
-    fun addFamily(name: String) {
-        val clean = name.trim().replace(Regex("\\s+"), " ")
-        val families = (state.value as? FiltersUiState.Ready)?.filters?.families ?: return
-        if (clean.isEmpty() || families.any { it.equals(clean, ignoreCase = true) }) return
-        save(families + clean)
+    fun addChip(list: ChipList, text: String) {
+        val clean = text.trim().replace(Regex("\\s+"), " ")
+        val form = form() ?: return
+        val chips = form.chips(list)
+        if (clean.isEmpty() || chips.any { it.equals(clean, ignoreCase = true) }) return
+        saveForm(form.withChips(list, chips + clean), list.section)
     }
 
-    /** Removes the job type [name]; never the last one (the server needs at least one). */
-    fun removeFamily(name: String) {
-        val families = (state.value as? FiltersUiState.Ready)?.filters?.families ?: return
-        if (name !in families || families.size < 2) return
-        save(families - name)
+    /** Removes [text] from [list]; any chip can go, the last one too. */
+    fun removeChip(list: ChipList, text: String) {
+        val form = form() ?: return
+        val chips = form.chips(list)
+        if (text !in chips) return
+        saveForm(form.withChips(list, chips - text), list.section)
     }
 
-    private fun save(families: List<String>) {
+    /** The "Remote is OK" switch. */
+    fun setRemoteOk(on: Boolean) {
+        val form = form() ?: return
+        if (form.remoteOk != on) saveForm(form.copy(remoteOk = on), FormSection.WHERE)
+    }
+
+    /**
+     * Picks [level]; the level already picked is unpicked (no level at all). Medior and
+     * Senior drop the years limit (the server would too).
+     */
+    fun pickLevel(level: Level) {
+        val form = form() ?: return
+        val picked = level.takeIf { it != form.level }
+        val years = form.maxYears.takeIf { picked?.asksYears == true }
+        saveForm(form.copy(level = picked, maxYears = years), FormSection.LEVEL)
+    }
+
+    /** "Hide jobs that ask for [years]+ years"; `null`: no limit. The server checks the range. */
+    fun setMaxYears(years: Int?) {
+        val form = form() ?: return
+        if (form.maxYears != years) saveForm(form.copy(maxYears = years), FormSection.LEVEL)
+    }
+
+    /** "Looks right": the form filled in from the CV is checked; its banner goes. */
+    fun confirm() {
+        if (form() == null) return
+        save(FormSection.CHECK) { it.confirmFilters() }
+    }
+
+    private fun form(): FilterForm? = (state.value as? FiltersUiState.Ready)?.filters?.form
+
+    private fun saveForm(form: FilterForm, section: FormSection) =
+        save(section) { it.saveForm(form) }
+
+    /** Runs [call] unless a change is being saved; its answer replaces the filters. */
+    private fun save(section: FormSection, call: suspend (FeedRepository) -> Filters) {
         if (repository == null || saving?.isActive == true) return
-        loading?.cancel() // a load that started before the save would bring back the old list
+        loading?.cancel() // a load that started before the save would bring back the old form
         state.update {
             if (it is FiltersUiState.Ready) {
-                it.copy(refreshing = false, saving = true, saveFailed = false)
+                it.copy(refreshing = false, saving = true, saveFailed = null)
             } else {
                 it
             }
         }
         saving = viewModelScope.launch {
             try {
-                val saved = repository.saveFamilies(families)
+                val saved = call(repository)
                 state.update {
                     if (it is FiltersUiState.Ready) {
                         it.copy(filters = saved, refreshing = false, saving = false)
@@ -120,19 +162,19 @@ class FiltersViewModel @Inject constructor(
                     }
                 }
             } catch (e: IOException) {
-                saveFailed(e)
+                saveFailed(e, SaveFailed(section))
             } catch (e: HttpException) {
-                saveFailed(e)
+                saveFailed(e, SaveFailed(section, problemText(e)))
             } catch (e: SerializationException) {
-                saveFailed(e)
+                saveFailed(e, SaveFailed(section))
             }
         }
     }
 
-    private fun saveFailed(e: Exception) {
-        errorLog.log("Couldn't save the job types", e)
+    private fun saveFailed(e: Exception, failed: SaveFailed) {
+        errorLog.log("Couldn't save the filters", e)
         state.update {
-            if (it is FiltersUiState.Ready) it.copy(saving = false, saveFailed = true) else it
+            if (it is FiltersUiState.Ready) it.copy(saving = false, saveFailed = failed) else it
         }
     }
 
@@ -146,4 +188,19 @@ class FiltersViewModel @Inject constructor(
             }
         }
     }
+}
+
+/** The chips of [list] in this form. */
+fun FilterForm.chips(list: ChipList): List<String> = when (list) {
+    ChipList.PLACES -> places
+    ChipList.JOB_TYPES -> jobTypes
+    ChipList.LANGUAGES -> languages
+    ChipList.HIDE_TITLES -> hideTitles
+}
+
+private fun FilterForm.withChips(list: ChipList, chips: List<String>): FilterForm = when (list) {
+    ChipList.PLACES -> copy(places = chips)
+    ChipList.JOB_TYPES -> copy(jobTypes = chips)
+    ChipList.LANGUAGES -> copy(languages = chips)
+    ChipList.HIDE_TITLES -> copy(hideTitles = chips)
 }

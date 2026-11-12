@@ -3,14 +3,15 @@ package io.github.tardosakan.jobfinder.data
 import io.github.tardosakan.jobfinder.data.network.AppliedDto
 import io.github.tardosakan.jobfinder.data.network.DecisionDto
 import io.github.tardosakan.jobfinder.data.network.DecisionInDto
-import io.github.tardosakan.jobfinder.data.network.FamiliesInDto
 import io.github.tardosakan.jobfinder.data.network.FeedApi
 import io.github.tardosakan.jobfinder.data.network.FeedDto
 import io.github.tardosakan.jobfinder.data.network.FiltersDto
+import io.github.tardosakan.jobfinder.data.network.FormDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.SavedDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.serialization.json.JsonObject
 
 /**
  * A hand-written stand-in for the server: answers [feed] and [detail] (or throws [error]),
@@ -21,8 +22,9 @@ import kotlinx.coroutines.CompletableDeferred
  * [undoError], when set, fails only Undo. Saved: [saved] (or [error]); Mark applied answers
  * [appliedText] (or throws [markError]), and waits for [markGate] when one is set. The
  * status: [status] (or throws [statusError], apart from [error]). Filters: [filters] (or
- * [error]); saving the job types answers [filters] with the new list (or throws
- * [familiesError]), and waits for [familiesGate] when one is set.
+ * [error]); saving the form answers [filters] with that form, an `empty` state turned
+ * `confirmed` as the server does (or throws [formError]), and waits for [formGate] when one
+ * is set; "Looks right" answers [filters] as `confirmed` (or throws [formError]).
  */
 internal class FakeFeedApi(
     var feed: FeedDto? = null,
@@ -40,8 +42,8 @@ internal class FakeFeedApi(
     var status: StatusDto? = null,
     var statusError: Exception? = null,
     var filters: FiltersDto? = null,
-    var familiesError: Exception? = null,
-    var familiesGate: CompletableDeferred<Unit>? = null
+    var formError: Exception? = null,
+    var formGate: CompletableDeferred<Unit>? = null
 ) : FeedApi {
     val sorts = mutableListOf<String>()
     val jobIds = mutableListOf<Long>()
@@ -49,7 +51,8 @@ internal class FakeFeedApi(
     val undone = mutableListOf<Long>()
     val marked = mutableListOf<Long>()
     val madeCv = mutableListOf<Long>()
-    val savedFamilies = mutableListOf<List<String>>()
+    val savedForms = mutableListOf<FormDto>()
+    var confirms = 0
     var savedCalls = 0
     var makeCvError: Exception? = null
 
@@ -106,10 +109,18 @@ internal class FakeFeedApi(
         return checkNotNull(filters)
     }
 
-    override suspend fun saveFamilies(body: FamiliesInDto): FiltersDto {
-        savedFamilies += body.families
-        familiesGate?.await()
-        familiesError?.let { throw it }
-        return checkNotNull(filters).copy(families = body.families).also { filters = it }
+    override suspend fun saveForm(body: FormDto): FiltersDto {
+        savedForms += body
+        formGate?.await()
+        formError?.let { throw it }
+        val now = checkNotNull(filters)
+        val state = if (now.state == "empty") "confirmed" else now.state
+        return now.copy(state = state, form = body).also { filters = it }
+    }
+
+    override suspend fun confirmFilters(body: JsonObject): FiltersDto {
+        confirms++
+        formError?.let { throw it }
+        return checkNotNull(filters).copy(state = "confirmed").also { filters = it }
     }
 }

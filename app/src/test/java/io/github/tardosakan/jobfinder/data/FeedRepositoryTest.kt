@@ -4,8 +4,8 @@ import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FactDto
 import io.github.tardosakan.jobfinder.data.network.FeedDto
 import io.github.tardosakan.jobfinder.data.network.FeedRowDto
-import io.github.tardosakan.jobfinder.data.network.FilterLineDto
 import io.github.tardosakan.jobfinder.data.network.FiltersDto
+import io.github.tardosakan.jobfinder.data.network.FormDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.NextRunDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
@@ -18,10 +18,12 @@ import io.github.tardosakan.jobfinder.data.network.StatusDto
 import io.github.tardosakan.jobfinder.model.CvStage
 import io.github.tardosakan.jobfinder.model.CvState
 import io.github.tardosakan.jobfinder.model.Fact
-import io.github.tardosakan.jobfinder.model.FilterLine
+import io.github.tardosakan.jobfinder.model.FilterForm
+import io.github.tardosakan.jobfinder.model.FilterState
 import io.github.tardosakan.jobfinder.model.Filters
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
+import io.github.tardosakan.jobfinder.model.Level
 import io.github.tardosakan.jobfinder.model.NextRun
 import io.github.tardosakan.jobfinder.model.Reason
 import io.github.tardosakan.jobfinder.model.Requirement
@@ -342,36 +344,60 @@ class FeedRepositoryTest {
         assertEquals(Status(null, NextRun(true, "07:00")), FeedRepository(api).status())
     }
 
+    private val formDto = FormDto(
+        places = listOf("Szeged", "Pest megye"),
+        remoteOk = true,
+        jobTypes = listOf("network"),
+        level = "junior",
+        maxYears = 3,
+        languages = listOf("english"),
+        hideTitles = listOf("senior")
+    )
+
+    private val form = FilterForm(
+        places = listOf("Szeged", "Pest megye"),
+        remoteOk = true,
+        jobTypes = listOf("network"),
+        level = Level.JUNIOR,
+        maxYears = 3,
+        languages = listOf("english"),
+        hideTitles = listOf("senior")
+    )
+
     @Test
     fun filtersMapsEveryField() = runTest {
-        val api =
-            FakeFeedApi(
-                filters =
-                    FiltersDto(
-                        hiddenNow = 9,
-                        families = listOf("network", "data"),
-                        jobTypes = listOf(FilterLineDto("my job type", "+3")),
-                        rules = listOf(FilterLineDto("senior title", "Hides", "Hides 9 jobs")),
-                        off = listOf(FilterLineDto("old ads", "\u22121 per 30 days"))
-                    )
-            )
-        assertEquals(
-            Filters(
-                hiddenNow = 9,
-                families = listOf("network", "data"),
-                jobTypes = listOf(FilterLine("my job type", "+3")),
-                rules = listOf(FilterLine("senior title", "Hides", "Hides 9 jobs")),
-                off = listOf(FilterLine("old ads", "\u22121 per 30 days"))
-            ),
-            FeedRepository(api).filters()
-        )
+        val api = FakeFeedApi(filters = FiltersDto(9, "filled", formDto))
+        assertEquals(Filters(9, FilterState.FILLED, form), FeedRepository(api).filters())
     }
 
     @Test
-    fun noRulesIsEmpty() = runTest {
-        val api =
-            FakeFeedApi(filters = FiltersDto(0, emptyList(), emptyList(), emptyList(), emptyList()))
-        assertEquals(true, FeedRepository(api).filters().isEmpty)
+    fun filterStatesAndLevels() {
+        assertEquals(FilterState.EMPTY, FilterState.of("empty"))
+        assertEquals(FilterState.CONFIRMED, FilterState.of("confirmed"))
+        // A newer server's state: no banner rather than a banner that can't go.
+        assertEquals(FilterState.CONFIRMED, FilterState.of("later"))
+        assertEquals(Level.SENIOR, Level.of("senior"))
+        assertEquals(null, Level.of(null))
+        assertEquals(null, Level.of("lead"))
+    }
+
+    @Test
+    fun saveFormSendsTheFormAndKeepsTheAnswer() = runTest {
+        val api = FakeFeedApi(filters = FiltersDto(0, "empty", formDto))
+        val repository = FeedRepository(api)
+        val saved = repository.saveForm(form.copy(level = null, maxYears = null))
+        assertEquals(listOf(formDto.copy(level = null, maxYears = null)), api.savedForms)
+        assertEquals(FilterState.CONFIRMED, saved.state)
+        assertEquals(saved, repository.lastFilters)
+    }
+
+    @Test
+    fun confirmKeepsTheAnswer() = runTest {
+        val api = FakeFeedApi(filters = FiltersDto(0, "filled", formDto))
+        val repository = FeedRepository(api)
+        assertEquals(FilterState.CONFIRMED, repository.confirmFilters().state)
+        assertEquals(1, api.confirms)
+        assertEquals(FilterState.CONFIRMED, repository.lastFilters?.state)
     }
 
     @Test
