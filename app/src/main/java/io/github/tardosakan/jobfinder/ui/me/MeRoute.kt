@@ -38,6 +38,8 @@ fun MeRoute(
         run = status?.run,
         theme = settings?.theme ?: phone,
         onTheme = settingsViewModel::setTheme,
+        morning = settings?.morning ?: true,
+        onMorning = settingsViewModel::setMorning,
         onFilters = onFilters,
         onMasterCv = onMasterCv,
         onPhoto = onPhoto,

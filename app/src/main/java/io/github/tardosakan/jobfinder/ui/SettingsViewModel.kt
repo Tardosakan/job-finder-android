@@ -27,4 +27,9 @@ class SettingsViewModel @Inject constructor(private val repository: SettingsRepo
     fun setTheme(theme: ThemeChoice) {
         viewModelScope.launch { repository.setTheme(theme) }
     }
+
+    /** Turns the morning notification on or off; [settings] shows it once it is written. */
+    fun setMorning(on: Boolean) {
+        viewModelScope.launch { repository.setMorning(on) }
+    }
 }

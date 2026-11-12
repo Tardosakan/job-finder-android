@@ -42,6 +42,16 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun theMorningNotificationIsOnUntilSwitchedOff() = runTest {
+        val repository = SettingsRepository(store())
+        assertEquals(true, repository.settings.first().morning)
+        repository.setMorning(false)
+        assertEquals(false, repository.settings.first().morning)
+        repository.setMorning(true)
+        assertEquals(true, repository.settings.first().morning)
+    }
+
+    @Test
     fun theChoiceIsKeptForTheNextStart() {
         // Each runTest ends its backgroundScope, and with it the first DataStore: as the
         // app closing. A new one on the same file is the next start.
