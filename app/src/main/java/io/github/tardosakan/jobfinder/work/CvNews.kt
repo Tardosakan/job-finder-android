@@ -5,6 +5,7 @@ import io.github.tardosakan.jobfinder.model.CvStage
 import io.github.tardosakan.jobfinder.model.MasterCvState
 import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.navigation.CheckCvKey
+import io.github.tardosakan.jobfinder.navigation.FeedKey
 import io.github.tardosakan.jobfinder.navigation.MasterCvKey
 import io.github.tardosakan.jobfinder.navigation.SavedKey
 
@@ -74,11 +75,13 @@ const val EXTRA_TAILORED_ID = "tailored_id"
 const val OPEN_CHECK_CV = "check_cv"
 const val OPEN_MASTER_CV = "master_cv"
 const val OPEN_SAVED = "saved"
+const val OPEN_FEED = "feed"
 
 /** The screen a notification's tap opens: from its [open] extra and [tailoredId] (-1: none). */
 fun openKey(open: String?, tailoredId: Long): NavKey? = when (open) {
     OPEN_CHECK_CV -> if (tailoredId >= 0) CheckCvKey(tailoredId) else null
     OPEN_MASTER_CV -> MasterCvKey
     OPEN_SAVED -> SavedKey
+    OPEN_FEED -> FeedKey
     else -> null
 }

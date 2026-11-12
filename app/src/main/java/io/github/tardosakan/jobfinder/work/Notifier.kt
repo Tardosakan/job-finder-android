@@ -27,17 +27,71 @@ fun createCvChannel(context: Context) {
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
 }
 
-/** Posts one notification per [news]; without the permission, nothing (the app still works). */
-fun notify(context: Context, news: List<CvNews>) {
-    val manager = NotificationManagerCompat.from(context)
-    // Android 13+ asks the user; before it, notifications are on unless switched off.
-    val allowed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+/** The channel for the morning notification: its own, so Android's settings turn it off alone. */
+const val MORNING_CHANNEL = "morning"
+
+/** The morning notification's tag: with it, its id 0 never meets a CV notification's. */
+private const val MORNING_TAG = "morning"
+
+/** Makes the morning channel; doing it again changes nothing. */
+fun createMorningChannel(context: Context) {
+    val channel = NotificationChannel(
+        MORNING_CHANNEL,
+        context.getString(R.string.notify_morning_channel),
+        NotificationManager.IMPORTANCE_DEFAULT
+    )
+    context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+}
+
+/** Android 13+ asks the user; before it, notifications are on unless switched off. */
+private fun allowed(context: Context): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
     } else {
-        manager.areNotificationsEnabled()
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
-    if (!allowed) return
+
+/**
+ * Posts "New jobs are in"; a tap opens the Feed. A newer one replaces the older (one tag and
+ * id). Without the permission, nothing (the app still works).
+ */
+fun notifyMorning(context: Context) {
+    if (!allowed(context)) return
+    createMorningChannel(context)
+    val intent = Intent(context, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .putExtra(EXTRA_OPEN, OPEN_FEED)
+    val tap = PendingIntent.getActivity(
+        context,
+        MORNING_REQUEST,
+        intent,
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
+    val notification = NotificationCompat.Builder(context, MORNING_CHANNEL)
+        .setSmallIcon(R.drawable.ic_cv_ready)
+        .setContentTitle(context.getString(R.string.notify_morning_title))
+        .setContentText(context.getString(R.string.notify_morning_text))
+        .setContentIntent(tap)
+        .setAutoCancel(true)
+        .build()
+    try {
+        NotificationManagerCompat.from(context).notify(MORNING_TAG, 0, notification)
+    } catch (_: SecurityException) {
+        // the permission was taken back meanwhile
+    }
+}
+
+/**
+ * The morning tap's PendingIntent request code. The CV ones use the notification id
+ * (tailored ids, minus decision ids, 0), so this one stays clear of them.
+ */
+private const val MORNING_REQUEST = Int.MIN_VALUE
+
+/** Posts one notification per [news]; without the permission, nothing (the app still works). */
+fun notify(context: Context, news: List<CvNews>) {
+    val manager = NotificationManagerCompat.from(context)
+    if (!allowed(context)) return
     createCvChannel(context)
     for (item in news) {
         val (id, title, text, open, tailoredId) = when (item) {

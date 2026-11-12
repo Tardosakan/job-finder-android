@@ -82,6 +82,11 @@ fun MutableList<NavKey>.openFilters() {
     if (lastOrNull() != FiltersKey) add(FiltersKey)
 }
 
+/** Back to the Feed alone (the morning notification's tap): `[Feed]`. */
+fun MutableList<NavKey>.openFeed() {
+    while (size > 1) removeAt(lastIndex)
+}
+
 private fun MutableList<NavKey>.openOnFeed(key: NavKey) {
     while (size > 1) removeAt(lastIndex)
     add(key)

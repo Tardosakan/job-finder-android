@@ -43,6 +43,14 @@ class KeysTest {
     }
 
     @Test
+    fun openFeedLeavesOnlyTheFeed() {
+        // The morning notification's tap, from wherever the app was left.
+        val backStack = mutableListOf<NavKey>(FeedKey, MeKey, MasterCvKey)
+        backStack.openFeed()
+        assertEquals(listOf(FeedKey), backStack)
+    }
+
+    @Test
     fun openSavedPutsSavedOnTheFeed() {
         val backStack = mutableListOf<NavKey>(FeedKey)
         backStack.openSaved()

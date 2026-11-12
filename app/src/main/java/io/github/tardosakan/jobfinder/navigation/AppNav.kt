@@ -68,6 +68,7 @@ fun AppNav(
             is CheckCvKey -> backStack.openCheckCv(open.tailoredId)
             MasterCvKey -> backStack.openOnMe(MasterCvKey)
             SavedKey -> backStack.openSaved()
+            FeedKey -> backStack.openFeed()
             else -> return@LaunchedEffect
         }
         onOpened()

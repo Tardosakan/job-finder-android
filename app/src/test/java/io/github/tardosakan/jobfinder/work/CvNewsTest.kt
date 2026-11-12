@@ -7,6 +7,7 @@ import io.github.tardosakan.jobfinder.model.MasterCvState
 import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.model.Stage
 import io.github.tardosakan.jobfinder.navigation.CheckCvKey
+import io.github.tardosakan.jobfinder.navigation.FeedKey
 import io.github.tardosakan.jobfinder.navigation.MasterCvKey
 import io.github.tardosakan.jobfinder.navigation.SavedKey
 import org.junit.Assert.assertEquals
@@ -123,6 +124,7 @@ class CvNewsTest {
         assertEquals(CheckCvKey(9), openKey(OPEN_CHECK_CV, 9))
         assertEquals(MasterCvKey, openKey(OPEN_MASTER_CV, -1))
         assertEquals(SavedKey, openKey(OPEN_SAVED, -1))
+        assertEquals(FeedKey, openKey(OPEN_FEED, -1))
         assertEquals(null, openKey(null, -1))
         assertEquals(null, openKey(OPEN_CHECK_CV, -1)) // no id: nothing to open
     }

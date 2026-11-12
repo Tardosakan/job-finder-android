@@ -159,6 +159,9 @@
     <string name="me_photo">Photo</string>
     <string name="me_photo_sub">Used on the CVs made from now on</string>
     <string name="notify_channel">CVs</string>
+    <string name="notify_morning_channel">Morning jobs</string>
+    <string name="notify_morning_title">New jobs are in</string>
+    <string name="notify_morning_text">Take a look</string>
     <string name="notify_ready">CV ready to check</string>
     <string name="notify_failed">CV failed: %1$s</string>
     <string name="notify_master_read">Your CV has been read: check it</string>
