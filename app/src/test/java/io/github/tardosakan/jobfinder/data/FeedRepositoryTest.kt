@@ -15,6 +15,7 @@ import io.github.tardosakan.jobfinder.data.network.SavedCvDto
 import io.github.tardosakan.jobfinder.data.network.SavedDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
+import io.github.tardosakan.jobfinder.data.network.apiJson
 import io.github.tardosakan.jobfinder.model.CvStage
 import io.github.tardosakan.jobfinder.model.CvState
 import io.github.tardosakan.jobfinder.model.Fact
@@ -289,6 +290,30 @@ class FeedRepositoryTest {
         // A newer server's stage: no Mark applied button for something the app doesn't know.
         val api = FakeFeedApi(saved = SavedDto(listOf(savedRow(1, "later"))))
         assertEquals(Stage.CLOSED, FeedRepository(api).saved().single().stage)
+    }
+
+    private fun savedJson(extra: String) = """
+        {"jobs": [{"decision_id": 1, "posting_id": 101, "title": "Job 1",
+        "meta": "Saved 21 Oct", "score": 2, "stage": "applied",
+        "applied": "Applied 22 Oct", "url": "https://example.com/1"$extra}]}
+    """
+
+    @Test
+    fun savedReadsWhoApplied() = runTest {
+        val dto = apiJson.decodeFromString<SavedDto>(
+            savedJson(""", "applied_by": "email", "company": "Minta Kft."""")
+        )
+        val job = FeedRepository(FakeFeedApi(saved = dto)).saved().single()
+        assertEquals("email", job.appliedBy)
+        assertEquals("Minta Kft.", job.company)
+    }
+
+    @Test
+    fun savedFromAnOlderServer() = runTest {
+        val dto = apiJson.decodeFromString<SavedDto>(savedJson(""))
+        val job = FeedRepository(FakeFeedApi(saved = dto)).saved().single()
+        assertNull(job.appliedBy)
+        assertNull(job.company)
     }
 
     @Test

@@ -147,7 +147,9 @@ fun SavedRowDto.toSavedJob(): SavedJob = SavedJob(
     },
     applied = applied,
     url = url,
-    cv = cv.toCvState()
+    cv = cv.toCvState(),
+    appliedBy = appliedBy,
+    company = company
 )
 
 /** A saved job's CV as the app's own [CvState]; a stage the app doesn't know is [CvStage.NONE]. */

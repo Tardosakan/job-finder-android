@@ -13,6 +13,9 @@ enum class Stage { OPEN, CLOSED, APPLIED }
  * @property applied the server's "Applied 21 Oct" text; `null` until applied.
  * @property url the ad on its own site.
  * @property cv where its tailored CV stands.
+ * @property appliedBy who marked it applied: `"email"` (a "you applied" email), `"hand"`, or
+ *   `null` (not applied, marked before the server remembered, or an older server).
+ * @property company the employer, `null` when the ad names none.
  */
 data class SavedJob(
     val decisionId: Long,
@@ -23,5 +26,7 @@ data class SavedJob(
     val stage: Stage,
     val applied: String?,
     val url: String,
-    val cv: CvState = CvState()
+    val cv: CvState = CvState(),
+    val appliedBy: String? = null,
+    val company: String? = null
 )
