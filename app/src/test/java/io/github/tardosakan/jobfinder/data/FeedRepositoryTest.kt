@@ -35,9 +35,12 @@ import io.github.tardosakan.jobfinder.model.Status
 import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
 import java.io.IOException
+import java.time.LocalDateTime
+import java.util.TimeZone
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -336,6 +339,48 @@ class FeedRepositoryTest {
     fun anUnknownLevelCountsAsFailed() = runTest {
         // A newer server's level: better a problem shown than a failed run looking quiet.
         assertEquals(RunLevel.FAILED, FeedRepository(statusWith("later")).status().run?.level)
+    }
+
+    private fun startedAt(started: String?) = FakeFeedApi(
+        status = StatusDto(
+            RunDto("ok", "Today 07:00", 1, started = started),
+            NextRunDto(true, "07:00")
+        )
+    )
+
+    /** Runs [block] with the JVM's default zone set to [zone], then puts the old one back. */
+    private fun <T> inZone(zone: String, block: () -> T): T {
+        val before = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone(zone))
+        try {
+            return block()
+        } finally {
+            TimeZone.setDefault(before)
+        }
+    }
+
+    @Test
+    fun statusReadsTheStartInThePhonesZone() = runTest {
+        val api = startedAt("2026-11-13T07:00:12+01:00")
+        assertEquals(
+            LocalDateTime.of(2026, 11, 13, 7, 0, 12),
+            inZone("Europe/Budapest") { api.status!!.toStatus() }.run?.started
+        )
+        assertEquals(
+            LocalDateTime.of(2026, 11, 13, 6, 0, 12),
+            inZone("UTC") { api.status!!.toStatus() }.run?.started
+        )
+    }
+
+    @Test
+    fun statusWithoutStartIsNull() = runTest {
+        // An older server sends no start: the run still reads, its start is unknown.
+        assertNull(FeedRepository(startedAt(null)).status().run?.started)
+    }
+
+    @Test
+    fun statusWithBadStartIsNull() = runTest {
+        assertNull(FeedRepository(startedAt("Today 07:00")).status().run?.started)
     }
 
     @Test
