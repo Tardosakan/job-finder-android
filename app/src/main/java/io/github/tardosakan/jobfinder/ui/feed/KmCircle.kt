@@ -56,7 +56,11 @@ fun KmCircle(km: Int?, band: DistanceBand?, modifier: Modifier = Modifier) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.clearAndSetSemantics { contentDescription = label }
             ) {
-                Text(text = "$km", color = content, style = JobFinderType.score(15.sp).copy(lineHeight = 16.sp))
+                Text(
+                    text = "$km",
+                    color = content,
+                    style = JobFinderType.score(15.sp).copy(lineHeight = 16.sp)
+                )
                 Text(
                     text = stringResource(R.string.feed_km_unit),
                     color = content,

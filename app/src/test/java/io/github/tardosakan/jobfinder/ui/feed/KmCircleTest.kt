@@ -38,8 +38,13 @@ class KmCircleTest {
     @Test
     fun theRowGetsTheServersKmAndBand() {
         val dto = FeedRowDto(
-            postingId = 1, title = "T", meta = "", score = 0, salary = null,
-            distanceKm = 23, distanceBand = "mid"
+            postingId = 1,
+            title = "T",
+            meta = "",
+            score = 0,
+            salary = null,
+            distanceKm = 23,
+            distanceBand = "mid"
         )
         val job = dto.toJob()
         assertEquals(23, job.distanceKm)
