@@ -55,4 +55,12 @@ class SettingsViewModelTest {
         val off = Settings(morning = false)
         assertEquals(off, viewModel.settings.filterNotNull().first { it == off })
     }
+
+    @Test
+    fun switchingTheAppliedNotificationOffReachesTheSettings() = runTest(rule.dispatcher) {
+        val viewModel = SettingsViewModel(repository())
+        viewModel.setApplied(false)
+        val off = Settings(applied = false)
+        assertEquals(off, viewModel.settings.filterNotNull().first { it == off })
+    }
 }

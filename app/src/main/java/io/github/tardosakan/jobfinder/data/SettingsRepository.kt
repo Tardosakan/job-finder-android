@@ -19,9 +19,10 @@ import kotlinx.coroutines.flow.map
 // position, so reordering the enum never changes a stored choice.
 private val THEME = stringPreferencesKey("theme")
 private val MORNING = booleanPreferencesKey("morning_notification")
+private val APPLIED = booleanPreferencesKey("applied_notification")
 
 /**
- * The choices the app keeps after it closes (Me's Dark | Light and Morning notification), in
+ * The choices the app keeps after it closes (Me's Dark | Light and the two notification switches), in
  * a DataStore file. Reads
  * are a [Flow]: a new value arrives after each change. Hilt makes one for the whole app
  * (`@Singleton`), from the store `AppModule` provides.
@@ -36,7 +37,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             .map { stored ->
                 Settings(
                     theme = ThemeChoice.entries.find { it.stored == stored[THEME] },
-                    morning = stored[MORNING] ?: true
+                    morning = stored[MORNING] ?: true,
+                    applied = stored[APPLIED] ?: true
                 )
             }
 
@@ -46,6 +48,10 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
 
     suspend fun setMorning(on: Boolean) {
         store.edit { it[MORNING] = on }
+    }
+
+    suspend fun setApplied(on: Boolean) {
+        store.edit { it[APPLIED] = on }
     }
 }
 

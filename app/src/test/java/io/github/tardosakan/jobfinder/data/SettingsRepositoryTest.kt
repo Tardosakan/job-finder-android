@@ -52,6 +52,14 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun theAppliedNotificationIsOnUntilSwitchedOff() = runTest {
+        val repository = SettingsRepository(store())
+        assertEquals(true, repository.settings.first().applied)
+        repository.setApplied(false)
+        assertEquals(false, repository.settings.first().applied)
+    }
+
+    @Test
     fun theChoiceIsKeptForTheNextStart() {
         // Each runTest ends its backgroundScope, and with it the first DataStore: as the
         // app closing. A new one on the same file is the next start.

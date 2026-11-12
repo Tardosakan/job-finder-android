@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 private val SEEN = stringPreferencesKey("cv_seen")
 private val ASKED = booleanPreferencesKey("asked_notifications")
 private val CV_LANGUAGE = stringPreferencesKey("cv_language")
+private val APPLIED_SEEN = stringPreferencesKey("applied_seen")
 
 /** Which language the Master CV showed last, so the next visit opens on it. */
 interface CvLanguageMemory {
@@ -29,7 +30,8 @@ interface CvLanguageMemory {
 }
 
 /**
- * What the CV watcher remembers between its runs (`cvNews`'s map), whether the app has
+ * What the CV watcher remembers between its runs (`cvNews`'s map and `appliedNews`'s
+ * ids), whether the app has
  * asked for the notification permission, and the Master CV's last language. In the same
  * settings file as [SettingsRepository].
  */
@@ -48,6 +50,14 @@ class CvSeenStore @Inject constructor(private val store: DataStore<Preferences>)
 
     suspend fun setSeen(seen: Map<String, String>) {
         store.edit { it[SEEN] = apiJson.encodeToString(seen) }
+    }
+
+    /** The email-marked decision ids seen last time; `null` before the first look. */
+    suspend fun appliedSeen(): Set<Long>? = store.data.first()[APPLIED_SEEN]
+        ?.let { runCatching { apiJson.decodeFromString<Set<Long>>(it) }.getOrNull() }
+
+    suspend fun setAppliedSeen(ids: Set<Long>) {
+        store.edit { it[APPLIED_SEEN] = apiJson.encodeToString(ids) }
     }
 
     suspend fun askedNotifications(): Boolean = store.data.first()[ASKED] == true

@@ -119,6 +119,7 @@
     <string name="me_light">Light</string>
     <string name="me_notifications">Notifications</string>
     <string name="me_morning">Morning notification</string>
+    <string name="me_applied">Applied notification</string>
     <string name="me_on">On</string>
     <string name="me_off">Off</string>
     <plurals name="status_warning">
