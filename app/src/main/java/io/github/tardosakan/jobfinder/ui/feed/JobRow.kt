@@ -16,10 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.data.sampleJobs
+import io.github.tardosakan.jobfinder.model.DistanceBand
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
-/** One row of the Feed list: the job's title, meta and salary. Tap: [onClick]. */
+/** One row of the Feed list: the km circle, then the job's title, meta and salary. Tap: [onClick]. */
 @Composable
 fun JobRow(job: Job, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
@@ -31,6 +32,7 @@ fun JobRow(job: Job, onClick: () -> Unit, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.Top
     ) {
+        KmCircle(job.distanceKm, job.distanceBand)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // No maxLines: titles wrap, never cut off.
             Text(text = job.title, style = MaterialTheme.typography.titleSmall)
@@ -61,7 +63,19 @@ private fun PreviewRow(job: Job) {
 @Preview(name = "Normal")
 @Composable
 private fun JobRowPreview() {
-    PreviewRow(sampleJobs.first())
+    PreviewRow(sampleJobs.first().copy(distanceKm = 7, distanceBand = DistanceBand.NEAR))
+}
+
+@Preview(name = "Far, dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun JobRowFarPreview() {
+    PreviewRow(sampleJobs.first().copy(distanceKm = 194, distanceBand = DistanceBand.FAR))
+}
+
+@Preview(name = "Remote")
+@Composable
+private fun JobRowRemotePreview() {
+    PreviewRow(sampleJobs.first().copy(distanceBand = DistanceBand.REMOTE))
 }
 
 @Preview(name = "Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)

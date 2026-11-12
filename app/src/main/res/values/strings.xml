@@ -41,6 +41,9 @@
     <string name="feed_sort_newest">Newest</string>
     <string name="feed_sort_experience">Less experience</string>
     <string name="feed_sort_distance">Distance</string>
+    <string name="feed_km">%1$d km</string>
+    <string name="feed_km_unit">km</string>
+    <string name="feed_remote">Remote</string>
     <string name="feed_title">Feed</string>
     <plurals name="feed_to_decide">
         <item quantity="one">%d to decide</item>

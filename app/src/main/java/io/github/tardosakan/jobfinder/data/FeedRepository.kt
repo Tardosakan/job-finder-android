@@ -14,6 +14,7 @@ import io.github.tardosakan.jobfinder.data.network.SavedCvDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
 import io.github.tardosakan.jobfinder.model.CvStage
+import io.github.tardosakan.jobfinder.model.DistanceBand
 import io.github.tardosakan.jobfinder.model.CvState
 import io.github.tardosakan.jobfinder.model.Fact
 import io.github.tardosakan.jobfinder.model.Feed
@@ -117,7 +118,9 @@ fun FeedRowDto.toJob(): Job = Job(
     facts = facts.map { it.toFact() },
     tasks = tasks,
     requirements = requirements.map { it.toRequirement() },
-    salaryLines = salaryLines
+    salaryLines = salaryLines,
+    distanceKm = distanceKm,
+    distanceBand = DistanceBand.fromApi(distanceBand)
 )
 
 /** A saved row as the app's own [SavedJob]; a stage the app doesn't know is [Stage.CLOSED]. */

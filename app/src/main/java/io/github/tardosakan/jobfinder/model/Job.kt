@@ -14,6 +14,8 @@ package io.github.tardosakan.jobfinder.model
  * @property tasks the first few key tasks; empty until the server's AI has read the ad.
  * @property requirements the same rows on every card: experience, languages, education.
  * @property salaryLines the card foot's salary: the figure, then what it is.
+ * @property distanceKm straight-line km from home; `null`: no home, remote, or no town found.
+ * @property distanceBand the km circle's colour; `null` leaves its spot empty.
  */
 data class Job(
     val id: Long,
@@ -26,5 +28,7 @@ data class Job(
     val facts: List<Fact> = emptyList(),
     val tasks: List<String> = emptyList(),
     val requirements: List<Requirement> = emptyList(),
-    val salaryLines: List<String> = emptyList()
+    val salaryLines: List<String> = emptyList(),
+    val distanceKm: Int? = null,
+    val distanceBand: DistanceBand? = null
 )

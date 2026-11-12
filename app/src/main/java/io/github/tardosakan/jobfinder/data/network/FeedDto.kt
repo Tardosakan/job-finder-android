@@ -40,5 +40,7 @@ data class FeedRowDto(
     val facts: List<FactDto> = emptyList(),
     val tasks: List<String> = emptyList(),
     val requirements: List<RequirementDto> = emptyList(),
-    @SerialName("salary_lines") val salaryLines: List<String> = emptyList()
+    @SerialName("salary_lines") val salaryLines: List<String> = emptyList(),
+    @SerialName("distance_km") val distanceKm: Int? = null,
+    @SerialName("distance_band") val distanceBand: String? = null
 )
