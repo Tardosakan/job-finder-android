@@ -8,5 +8,6 @@ enum class ThemeChoice { DARK, LIGHT }
  * always opens on Cards (the author's choice, 2026-10-27).
  *
  * @property theme `null`: not chosen yet, the app follows the phone's dark setting.
+ * @property morning Me's Morning notification switch: on until switched off.
  */
-data class Settings(val theme: ThemeChoice? = null)
+data class Settings(val theme: ThemeChoice? = null, val morning: Boolean = true)

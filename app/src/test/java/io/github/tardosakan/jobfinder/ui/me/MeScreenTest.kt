@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.model.RunLevel
@@ -33,6 +34,8 @@ class MeScreenTest {
                 run = run,
                 theme = ThemeChoice.DARK,
                 onTheme = { calls += "theme $it" },
+                morning = true,
+                onMorning = { calls += "morning $it" },
                 onFilters = { calls += "filters" },
                 onMasterCv = { calls += "master cv" },
                 onPhoto = { calls += "photo" },
@@ -54,6 +57,17 @@ class MeScreenTest {
         compose.onNodeWithText(text(R.string.me_light)).performClick()
 
         assertEquals(listOf("theme ${ThemeChoice.LIGHT}"), calls)
+    }
+
+    @Test
+    fun theMorningSwitchShowsOnAndOffSwitchesItOff() {
+        showMe()
+        // The last card: below the fold on a small screen.
+        compose.onNodeWithText(text(R.string.me_morning)).performScrollTo().assertIsDisplayed()
+
+        compose.onNodeWithText(text(R.string.me_off)).performScrollTo().performClick()
+
+        assertEquals(listOf("morning false"), calls)
     }
 
     @Test

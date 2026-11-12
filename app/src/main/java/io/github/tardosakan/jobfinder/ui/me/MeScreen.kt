@@ -47,8 +47,9 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 /**
  * Me, as the web's Me page: the top bar (Back for [onBack], "Me"), the [greeting], the last
  * run's problems when [run] had any, the Filters item ([onFilters]), the CV items (Master CV:
- * [onMasterCv], Photo: [onPhoto]) and Appearance with
- * Dark | Light (showing [theme], the one in effect; a tap calls [onTheme]).
+ * [onMasterCv], Photo: [onPhoto]), Appearance with
+ * Dark | Light (showing [theme], the one in effect; a tap calls [onTheme]) and Notifications
+ * with the Morning notification's On | Off ([morning]; a tap calls [onMorning]).
  */
 @Composable
 fun MeScreen(
@@ -56,6 +57,8 @@ fun MeScreen(
     run: RunStatus?,
     theme: ThemeChoice,
     onTheme: (ThemeChoice) -> Unit,
+    morning: Boolean,
+    onMorning: (Boolean) -> Unit,
     onFilters: () -> Unit,
     onMasterCv: () -> Unit,
     onPhoto: () -> Unit,
@@ -86,6 +89,7 @@ fun MeScreen(
             )
             MeItem(R.drawable.ic_person, R.string.me_photo, R.string.me_photo_sub, onPhoto)
             Appearance(theme, onTheme)
+            Notifications(morning, onMorning)
         }
     }
 }
@@ -218,6 +222,37 @@ private fun Appearance(theme: ThemeChoice, onTheme: (ThemeChoice) -> Unit) {
     }
 }
 
+/** Notifications: the Morning notification's On | Off, in the same card as Appearance. */
+@Composable
+private fun Notifications(morning: Boolean, onMorning: (Boolean) -> Unit) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(
+                    MaterialTheme.colorScheme.surfaceContainerLow,
+                    RoundedCornerShape(12.dp)
+                )
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            stringResource(R.string.me_notifications),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Text(stringResource(R.string.me_morning), style = MaterialTheme.typography.bodyMedium)
+        ChoiceSwitch(
+            choices = listOf(true, false),
+            selected = morning,
+            icon = { if (it) R.drawable.ic_check else R.drawable.ic_close },
+            label = {
+                if (it) stringResource(R.string.me_on) else stringResource(R.string.me_off)
+            },
+            onSelect = onMorning
+        )
+    }
+}
+
 @Composable
 private fun PreviewMe(run: RunStatus?, dark: Boolean = false) {
     JobFinderTheme(darkTheme = dark) {
@@ -227,6 +262,8 @@ private fun PreviewMe(run: RunStatus?, dark: Boolean = false) {
                 run = run,
                 theme = if (dark) ThemeChoice.DARK else ThemeChoice.LIGHT,
                 onTheme = {},
+                morning = true,
+                onMorning = {},
                 onFilters = {},
                 onMasterCv = {},
                 onPhoto = {},

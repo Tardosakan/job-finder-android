@@ -27,6 +27,7 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 import io.github.tardosakan.jobfinder.work.CvWatcher
 import io.github.tardosakan.jobfinder.work.EXTRA_OPEN
 import io.github.tardosakan.jobfinder.work.EXTRA_TAILORED_ID
+import io.github.tardosakan.jobfinder.work.MorningWatcher
 import io.github.tardosakan.jobfinder.work.openKey
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -57,6 +58,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             // Not again after a turn of the phone: the app didn't open anew.
             CvWatcher.schedule(this)
+            MorningWatcher.schedule(this)
             // A PDF a viewer never closed (it crashed): no CV stays on the phone.
             wipePickerCache(pickerCacheDir(this))
         }

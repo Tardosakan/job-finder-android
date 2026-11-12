@@ -47,4 +47,12 @@ class SettingsViewModelTest {
         val chosen = Settings(ThemeChoice.LIGHT)
         assertEquals(chosen, viewModel.settings.filterNotNull().first { it == chosen })
     }
+
+    @Test
+    fun switchingTheMorningNotificationOffReachesTheSettings() = runTest(rule.dispatcher) {
+        val viewModel = SettingsViewModel(repository())
+        viewModel.setMorning(false)
+        val off = Settings(morning = false)
+        assertEquals(off, viewModel.settings.filterNotNull().first { it == off })
+    }
 }

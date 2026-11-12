@@ -62,22 +62,20 @@ fun AppNav(
 ) {
     // Saved when the phone turns or Android stops the app in the background.
     val backStack = rememberNavBackStack(FeedKey)
-    // A notification's tap: its screen, with Saved or Me under it, as if opened by hand.
-    LaunchedEffect(open) {
-        when (open) {
-            is CheckCvKey -> backStack.openCheckCv(open.tailoredId)
-            MasterCvKey -> backStack.openOnMe(MasterCvKey)
-            SavedKey -> backStack.openSaved()
-            else -> return@LaunchedEffect
-        }
-        onOpened()
-    }
     // Out here, not in the Feed's entry: the detail decides jobs through it too. The
     // Activity keeps it (also across a turn of the phone); the Feed is never popped anyway,
     // so it lives as long as before.
     val feed: FeedViewModel = hiltViewModel()
     // Out here too: the Feed, Saved and Me show the same run.
     val status: StatusViewModel = hiltViewModel()
+    // A notification's tap (after the ViewModels: the Feed's tap reloads both).
+    LaunchedEffect(open) {
+        val opened = backStack.openFromNotification(open) {
+            feed.refresh()
+            status.refresh()
+        }
+        if (opened) onOpened()
+    }
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
     // An approved CV in the phone's PDF viewer, through the file picker's provider: the

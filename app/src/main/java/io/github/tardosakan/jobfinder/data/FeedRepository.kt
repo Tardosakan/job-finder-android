@@ -33,6 +33,10 @@ import io.github.tardosakan.jobfinder.model.Stage
 import io.github.tardosakan.jobfinder.model.Status
 import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeParseException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.json.JsonObject
 
@@ -209,11 +213,19 @@ fun StatusDto.toStatus(): Status = Status(
             },
             time = it.time,
             new = it.new,
-            problems = it.problems
+            problems = it.problems,
+            started = it.started?.let(::localStart)
         )
     },
     nextRun = NextRun(nextRun.today, nextRun.time)
 )
+
+/** The server's ISO start ("2026-11-13T07:00:12+01:00") in the phone's zone; unreadable: null. */
+private fun localStart(iso: String): LocalDateTime? = try {
+    OffsetDateTime.parse(iso).atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime()
+} catch (_: DateTimeParseException) {
+    null
+}
 
 /** The filters as the app's own [Filters]. */
 fun FiltersDto.toFilters(): Filters =

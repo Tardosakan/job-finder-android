@@ -117,6 +117,10 @@
     <string name="me_appearance">Appearance</string>
     <string name="me_dark">Dark</string>
     <string name="me_light">Light</string>
+    <string name="me_notifications">Notifications</string>
+    <string name="me_morning">Morning notification</string>
+    <string name="me_on">On</string>
+    <string name="me_off">Off</string>
     <plurals name="status_warning">
         <item quantity="one">%1$s, %2$d new job, with problems</item>
         <item quantity="other">%1$s, %2$d new jobs, with problems</item>
@@ -155,6 +159,9 @@
     <string name="me_photo">Photo</string>
     <string name="me_photo_sub">Used on the CVs made from now on</string>
     <string name="notify_channel">CVs</string>
+    <string name="notify_morning_channel">Morning jobs</string>
+    <string name="notify_morning_title">New jobs are in</string>
+    <string name="notify_morning_text">Take a look</string>
     <string name="notify_ready">CV ready to check</string>
     <string name="notify_failed">CV failed: %1$s</string>
     <string name="notify_master_read">Your CV has been read: check it</string>
