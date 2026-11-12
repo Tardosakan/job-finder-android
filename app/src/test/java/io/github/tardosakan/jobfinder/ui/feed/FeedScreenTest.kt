@@ -141,8 +141,9 @@ class FeedScreenTest {
         compose.onNodeWithText(text(R.string.feed_sort_salary)).assertIsSelected()
         compose.onNodeWithText(text(R.string.feed_sort_newest)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.feed_sort_experience)).performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.feed_sort_distance)).performScrollTo().performClick()
 
-        assertEquals(listOf("sort ${FeedSort.EXPERIENCE}"), calls)
+        assertEquals(listOf("sort ${FeedSort.EXPERIENCE}", "sort ${FeedSort.DISTANCE}"), calls)
     }
 
     @Test

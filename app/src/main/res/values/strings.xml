@@ -40,6 +40,7 @@
     <string name="feed_sort_salary">Salary</string>
     <string name="feed_sort_newest">Newest</string>
     <string name="feed_sort_experience">Less experience</string>
+    <string name="feed_sort_distance">Distance</string>
     <string name="feed_title">Feed</string>
     <plurals name="feed_to_decide">
         <item quantity="one">%d to decide</item>

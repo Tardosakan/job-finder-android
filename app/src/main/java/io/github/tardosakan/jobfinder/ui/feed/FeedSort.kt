@@ -11,5 +11,6 @@ enum class FeedSort(val api: String, @StringRes val label: Int) {
     SCORE("score", R.string.feed_sort_score),
     SALARY("salary", R.string.feed_sort_salary),
     NEWEST("newest", R.string.feed_sort_newest),
-    EXPERIENCE("experience", R.string.feed_sort_experience)
+    EXPERIENCE("experience", R.string.feed_sort_experience),
+    DISTANCE("distance", R.string.feed_sort_distance)
 }
