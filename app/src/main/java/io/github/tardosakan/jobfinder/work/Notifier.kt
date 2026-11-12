@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.tardosakan.jobfinder.MainActivity
 import io.github.tardosakan.jobfinder.R
+import io.github.tardosakan.jobfinder.model.SavedJob
 
 /** The notification channel for CV news (Android shows its name in the app's settings). */
 const val CV_CHANNEL = "cv"
@@ -41,6 +42,65 @@ fun createMorningChannel(context: Context) {
         NotificationManager.IMPORTANCE_DEFAULT
     )
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+}
+
+/** The channel for "Marked applied": its own, so Android's settings turn it off alone. */
+const val APPLIED_CHANNEL = "applied"
+
+/** The applied notifications' tag: with it, their decision ids never meet a CV notification's. */
+private const val APPLIED_TAG = "applied"
+
+/** Every applied tap opens Saved, so they share one request code, clear of the others. */
+private const val APPLIED_REQUEST = Int.MIN_VALUE + 1
+
+/** Makes the applied channel; doing it again changes nothing. */
+fun createAppliedChannel(context: Context) {
+    val channel = NotificationChannel(
+        APPLIED_CHANNEL,
+        context.getString(R.string.notify_applied_channel),
+        NotificationManager.IMPORTANCE_DEFAULT
+    )
+    context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+}
+
+/**
+ * Posts "Marked applied" / "<title> at <company>" for each of [jobs] (just the title when the
+ * company is unknown); a tap opens Saved. One per job (its decision id). Without the
+ * permission, nothing (the app still works).
+ */
+fun notifyApplied(context: Context, jobs: List<SavedJob>) {
+    if (jobs.isEmpty() || !allowed(context)) return
+    createAppliedChannel(context)
+    val intent = Intent(context, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .putExtra(EXTRA_OPEN, OPEN_SAVED)
+    val tap = PendingIntent.getActivity(
+        context,
+        APPLIED_REQUEST,
+        intent,
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
+    for (job in jobs) {
+        val company = job.company
+        val text = if (company == null) {
+            job.title
+        } else {
+            context.getString(R.string.notify_applied_text, job.title, company)
+        }
+        val notification = NotificationCompat.Builder(context, APPLIED_CHANNEL)
+            .setSmallIcon(R.drawable.ic_cv_ready)
+            .setContentTitle(context.getString(R.string.notify_applied_title))
+            .setContentText(text)
+            .setContentIntent(tap)
+            .setAutoCancel(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context)
+                .notify(APPLIED_TAG, (job.decisionId % Int.MAX_VALUE).toInt(), notification)
+        } catch (_: SecurityException) {
+            return // the permission was taken back meanwhile
+        }
+    }
 }
 
 /** Android 13+ asks the user; before it, notifications are on unless switched off. */

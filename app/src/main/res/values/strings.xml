@@ -119,6 +119,7 @@
     <string name="me_light">Light</string>
     <string name="me_notifications">Notifications</string>
     <string name="me_morning">Morning notification</string>
+    <string name="me_applied">Applied notification</string>
     <string name="me_on">On</string>
     <string name="me_off">Off</string>
     <plurals name="status_warning">
@@ -162,6 +163,9 @@
     <string name="notify_morning_channel">Morning jobs</string>
     <string name="notify_morning_title">New jobs are in</string>
     <string name="notify_morning_text">Take a look</string>
+    <string name="notify_applied_channel">Applied jobs</string>
+    <string name="notify_applied_title">Marked applied</string>
+    <string name="notify_applied_text">%1$s at %2$s</string>
     <string name="notify_ready">CV ready to check</string>
     <string name="notify_failed">CV failed: %1$s</string>
     <string name="notify_master_read">Your CV has been read: check it</string>

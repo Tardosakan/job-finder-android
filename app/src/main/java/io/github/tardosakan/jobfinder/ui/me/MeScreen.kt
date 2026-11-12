@@ -49,7 +49,8 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
  * run's problems when [run] had any, the Filters item ([onFilters]), the CV items (Master CV:
  * [onMasterCv], Photo: [onPhoto]), Appearance with
  * Dark | Light (showing [theme], the one in effect; a tap calls [onTheme]) and Notifications
- * with the Morning notification's On | Off ([morning]; a tap calls [onMorning]).
+ * with the Morning notification's On | Off ([morning]; a tap calls [onMorning]) and the
+ * Applied notification's ([applied], [onApplied]).
  */
 @Composable
 fun MeScreen(
@@ -59,6 +60,8 @@ fun MeScreen(
     onTheme: (ThemeChoice) -> Unit,
     morning: Boolean,
     onMorning: (Boolean) -> Unit,
+    applied: Boolean,
+    onApplied: (Boolean) -> Unit,
     onFilters: () -> Unit,
     onMasterCv: () -> Unit,
     onPhoto: () -> Unit,
@@ -89,7 +92,7 @@ fun MeScreen(
             )
             MeItem(R.drawable.ic_person, R.string.me_photo, R.string.me_photo_sub, onPhoto)
             Appearance(theme, onTheme)
-            Notifications(morning, onMorning)
+            Notifications(morning, onMorning, applied, onApplied)
         }
     }
 }
@@ -222,9 +225,14 @@ private fun Appearance(theme: ThemeChoice, onTheme: (ThemeChoice) -> Unit) {
     }
 }
 
-/** Notifications: the Morning notification's On | Off, in the same card as Appearance. */
+/** Notifications: the Morning and Applied notifications' On | Off, in a card like Appearance. */
 @Composable
-private fun Notifications(morning: Boolean, onMorning: (Boolean) -> Unit) {
+private fun Notifications(
+    morning: Boolean,
+    onMorning: (Boolean) -> Unit,
+    applied: Boolean,
+    onApplied: (Boolean) -> Unit
+) {
     Column(
         modifier =
             Modifier
@@ -240,17 +248,24 @@ private fun Notifications(morning: Boolean, onMorning: (Boolean) -> Unit) {
             stringResource(R.string.me_notifications),
             style = MaterialTheme.typography.titleSmall
         )
-        Text(stringResource(R.string.me_morning), style = MaterialTheme.typography.bodyMedium)
-        ChoiceSwitch(
-            choices = listOf(true, false),
-            selected = morning,
-            icon = { if (it) R.drawable.ic_check else R.drawable.ic_close },
-            label = {
-                if (it) stringResource(R.string.me_on) else stringResource(R.string.me_off)
-            },
-            onSelect = onMorning
-        )
+        OnOff(R.string.me_morning, morning, onMorning)
+        OnOff(R.string.me_applied, applied, onApplied)
     }
+}
+
+/** One notification's name and its On | Off. */
+@Composable
+private fun OnOff(name: Int, on: Boolean, onSelect: (Boolean) -> Unit) {
+    Text(stringResource(name), style = MaterialTheme.typography.bodyMedium)
+    ChoiceSwitch(
+        choices = listOf(true, false),
+        selected = on,
+        icon = { if (it) R.drawable.ic_check else R.drawable.ic_close },
+        label = {
+            if (it) stringResource(R.string.me_on) else stringResource(R.string.me_off)
+        },
+        onSelect = onSelect
+    )
 }
 
 @Composable
@@ -264,6 +279,8 @@ private fun PreviewMe(run: RunStatus?, dark: Boolean = false) {
                 onTheme = {},
                 morning = true,
                 onMorning = {},
+                applied = true,
+                onApplied = {},
                 onFilters = {},
                 onMasterCv = {},
                 onPhoto = {},

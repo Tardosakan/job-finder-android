@@ -32,4 +32,9 @@ class SettingsViewModel @Inject constructor(private val repository: SettingsRepo
     fun setMorning(on: Boolean) {
         viewModelScope.launch { repository.setMorning(on) }
     }
+
+    /** Turns the "marked applied" notification on or off. */
+    fun setApplied(on: Boolean) {
+        viewModelScope.launch { repository.setApplied(on) }
+    }
 }
