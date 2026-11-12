@@ -82,6 +82,29 @@ fun MutableList<NavKey>.openFilters() {
     if (lastOrNull() != FiltersKey) add(FiltersKey)
 }
 
+/**
+ * A notification's tap: [open]'s screen, with Saved or Me under it, as if opened by hand;
+ * false when there is nothing to open. The Feed also calls [reloadFeed]: the app may have
+ * stayed in memory overnight, and the tap is about today's jobs.
+ */
+fun MutableList<NavKey>.openFromNotification(open: NavKey?, reloadFeed: () -> Unit): Boolean {
+    when (open) {
+        is CheckCvKey -> openCheckCv(open.tailoredId)
+
+        MasterCvKey -> openOnMe(MasterCvKey)
+
+        SavedKey -> openSaved()
+
+        FeedKey -> {
+            openFeed()
+            reloadFeed()
+        }
+
+        else -> return false
+    }
+    return true
+}
+
 /** Back to the Feed alone (the morning notification's tap): `[Feed]`. */
 fun MutableList<NavKey>.openFeed() {
     while (size > 1) removeAt(lastIndex)

@@ -51,6 +51,26 @@ class KeysTest {
     }
 
     @Test
+    fun theMorningTapGoesToTheFeedAndReloadsIt() {
+        // The app may have stayed in memory overnight: yesterday's cards must not stay.
+        val backStack = mutableListOf<NavKey>(FeedKey, MeKey)
+        var reloads = 0
+        assertEquals(true, backStack.openFromNotification(FeedKey) { reloads++ })
+        assertEquals(listOf(FeedKey), backStack)
+        assertEquals(1, reloads)
+    }
+
+    @Test
+    fun otherTapsDontReloadTheFeed() {
+        val backStack = mutableListOf<NavKey>(FeedKey)
+        var reloads = 0
+        assertEquals(true, backStack.openFromNotification(SavedKey) { reloads++ })
+        assertEquals(listOf(FeedKey, SavedKey), backStack)
+        assertEquals(false, backStack.openFromNotification(null) { reloads++ })
+        assertEquals(0, reloads)
+    }
+
+    @Test
     fun openSavedPutsSavedOnTheFeed() {
         val backStack = mutableListOf<NavKey>(FeedKey)
         backStack.openSaved()
