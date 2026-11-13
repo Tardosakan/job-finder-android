@@ -172,4 +172,15 @@ class AddJobViewModelTest {
         assertEquals(ad, again.uiState.value.text)
         assertEquals("https://example.com/ad/1", again.uiState.value.link)
     }
+
+    @Test
+    fun aHugePasteIsNotKeptInTheSavedState() = runTest(rule.dispatcher) {
+        // Android's saved state holds about 1 MB: a whole web page pasted would crash the
+        // app when it goes to the background. Such a paste can't be saved anyway.
+        val huge = "a".repeat(MAX_SAVED_CHARS + 1)
+        viewModel().text(huge)
+
+        assertNull(savedState.get<String>("text"))
+        assertEquals("", viewModel().uiState.value.text)
+    }
 }

@@ -1,6 +1,7 @@
 package io.github.tardosakan.jobfinder.ui.add
 
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,13 +58,16 @@ fun AddJobScreen(
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // Back waits too while saving (as ✕): the form closes once the server said yes.
+    BackHandler(enabled = state.saving) {}
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.add_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
+                    // Not while saving: leaving would cancel the add half-way.
+                    IconButton(onClick = onClose, enabled = !state.saving) {
                         Icon(
                             painterResource(R.drawable.ic_close),
                             contentDescription = stringResource(R.string.add_close)

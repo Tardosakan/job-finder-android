@@ -114,4 +114,12 @@ class AddJobScreenTest {
 
         assertEquals(listOf("close"), calls)
     }
+
+    @Test
+    fun closeWaitsWhileSaving() {
+        show(AddJobUiState(text = "a".repeat(700), saving = true))
+
+        compose.onNode(androidx.compose.ui.test.hasContentDescription(text(R.string.add_close)))
+            .assertIsNotEnabled()
+    }
 }

@@ -19,6 +19,13 @@ import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 
 /**
+ * The longest paste kept in the saved state (Android holds about 1 MB there; a bigger paste
+ * would crash the app when it goes to the background). Twice what the server takes: a
+ * longer paste can't be saved anyway.
+ */
+internal const val MAX_SAVED_CHARS = MAX_PASTE_CHARS * 2
+
+/**
  * The Add form: holds the paste and the link (in [savedState], so turning the phone keeps
  * them) and sends them. Once the server said yes, [done] turns true and the screen closes;
  * Saved loads again and shows the new job on top.
@@ -47,7 +54,7 @@ class AddJobViewModel @Inject constructor(
 
     /** The paste box changed (typing clears the last error). */
     fun text(value: String) {
-        savedState[TEXT] = value
+        savedState[TEXT] = value.takeIf { it.length <= MAX_SAVED_CHARS }
         state.update { it.copy(text = value, error = null, errorRes = null) }
     }
 

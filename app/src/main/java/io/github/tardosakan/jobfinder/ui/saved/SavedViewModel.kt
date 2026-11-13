@@ -194,7 +194,7 @@ class SavedViewModel @Inject constructor(
     }
 
     /** Has the worker read added job [decisionId] again ("Try again"), then loads again. */
-    fun readAgain(decisionId: Long) = addedAction(decisionId) {
+    fun readAgain(decisionId: Long) = addedAction(decisionId, busyIsFine = true) {
         it.readAgain(decisionId)
     }
 
@@ -221,10 +221,15 @@ class SavedViewModel @Inject constructor(
 
     /**
      * Runs [action] for added job [decisionId], then loads again quietly. A 404 (gone
-     * meanwhile) takes the row out with [SavedNotice.NotSaved]; a 409 on Remove is
-     * [SavedNotice.RemoveApplied]; anything else [SavedNotice.ActionFailed].
+     * meanwhile) takes the row out with [SavedNotice.NotSaved]; a 409 is
+     * [SavedNotice.RemoveApplied] (Remove: applied meanwhile), or with [busyIsFine] (Try
+     * again: already being read) only a reload; anything else [SavedNotice.ActionFailed].
      */
-    private fun addedAction(decisionId: Long, action: suspend (FeedRepository) -> Unit) {
+    private fun addedAction(
+        decisionId: Long,
+        busyIsFine: Boolean = false,
+        action: suspend (FeedRepository) -> Unit
+    ) {
         if (repository == null) return
         viewModelScope.launch {
             try {
@@ -241,7 +246,11 @@ class SavedViewModel @Inject constructor(
                         )
                     }
 
-                    409 -> actionFailed(e, SavedNotice.RemoveApplied)
+                    409 -> if (busyIsFine) {
+                        refresh(quiet = true)
+                    } else {
+                        actionFailed(e, SavedNotice.RemoveApplied)
+                    }
 
                     else -> actionFailed(e, SavedNotice.ActionFailed)
                 }

@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import retrofit2.HttpException
@@ -355,5 +356,20 @@ class SavedViewModelTest {
         advanceUntilIdle()
 
         assertEquals(SavedNotice.ActionFailed, viewModel.ready().notice)
+    }
+
+    @Test
+    fun readAgainWhileBeingReadJustReloads() = runTest(rule.dispatcher) {
+        // A quick second Try again: the server says 409 (already being read). Not an error,
+        // and certainly not "an applied job stays".
+        val viewModel = loaded()
+        val before = api.savedCalls
+        api.addedError = httpError(409)
+
+        viewModel.readAgain(2)
+        advanceUntilIdle()
+
+        assertNull(viewModel.ready().notice)
+        assertEquals(before + 1, api.savedCalls)
     }
 }
