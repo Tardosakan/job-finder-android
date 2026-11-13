@@ -1,11 +1,13 @@
 package io.github.tardosakan.jobfinder.data
 
+import io.github.tardosakan.jobfinder.data.network.AddedInDto
 import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FactDto
 import io.github.tardosakan.jobfinder.data.network.FeedDto
 import io.github.tardosakan.jobfinder.data.network.FeedRowDto
 import io.github.tardosakan.jobfinder.data.network.FiltersDto
 import io.github.tardosakan.jobfinder.data.network.FormDto
+import io.github.tardosakan.jobfinder.data.network.HeadingInDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.NextRunDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
@@ -26,6 +28,7 @@ import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
 import io.github.tardosakan.jobfinder.model.Level
 import io.github.tardosakan.jobfinder.model.NextRun
+import io.github.tardosakan.jobfinder.model.Reading
 import io.github.tardosakan.jobfinder.model.Reason
 import io.github.tardosakan.jobfinder.model.Requirement
 import io.github.tardosakan.jobfinder.model.RunLevel
@@ -41,7 +44,9 @@ import java.util.TimeZone
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -314,6 +319,60 @@ class FeedRepositoryTest {
         val job = FeedRepository(FakeFeedApi(saved = dto)).saved().single()
         assertNull(job.appliedBy)
         assertNull(job.company)
+    }
+
+    @Test
+    fun savedReadsAddedAndReading() = runTest {
+        val reading = apiJson.decodeFromString<SavedDto>(
+            savedJson(""", "added": true, "reading": "working"""")
+        )
+        val job = FeedRepository(FakeFeedApi(saved = reading)).saved().single()
+        assertTrue(job.added)
+        assertEquals(Reading.READING, job.reading)
+        val queued = apiJson.decodeFromString<SavedDto>(savedJson(""", "reading": "queued""""))
+        assertEquals(
+            Reading.READING,
+            FeedRepository(FakeFeedApi(saved = queued)).saved().single().reading
+        )
+        val failed = apiJson.decodeFromString<SavedDto>(savedJson(""", "reading": "failed""""))
+        assertEquals(
+            Reading.FAILED,
+            FeedRepository(FakeFeedApi(saved = failed)).saved().single().reading
+        )
+    }
+
+    @Test
+    fun savedFromAnOlderServerHasNoAddedJobs() = runTest {
+        val dto = apiJson.decodeFromString<SavedDto>(savedJson(""))
+        val job = FeedRepository(FakeFeedApi(saved = dto)).saved().single()
+        assertFalse(job.added)
+        assertNull(job.reading)
+    }
+
+    @Test
+    fun addJobReturnsTheDecisionId() = runTest {
+        val api = FakeFeedApi()
+        assertEquals(9L, FeedRepository(api).addJob("Az álláshirdetés", "https://example.com/1"))
+        assertEquals(listOf(AddedInDto("Az álláshirdetés", "https://example.com/1")), api.added)
+    }
+
+    @Test
+    fun blankLinkAndCompanyAreSentAsNull() = runTest {
+        val api = FakeFeedApi()
+        val repository = FeedRepository(api)
+        repository.addJob("Az álláshirdetés", "  ")
+        repository.setHeading(9, "Backend developer", " ")
+        assertNull(api.added.single().link)
+        assertEquals(listOf(9L to HeadingInDto("Backend developer", null)), api.headings)
+    }
+
+    @Test
+    fun readAgainAndRemovePassThrough() = runTest {
+        val api = FakeFeedApi()
+        FeedRepository(api).readAgain(4)
+        FeedRepository(api).removeAdded(5)
+        assertEquals(listOf(4L), api.readAgain)
+        assertEquals(listOf(5L), api.removed)
     }
 
     @Test

@@ -1,11 +1,13 @@
 package io.github.tardosakan.jobfinder.data
 
+import io.github.tardosakan.jobfinder.data.network.AddedInDto
 import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FactDto
 import io.github.tardosakan.jobfinder.data.network.FeedApi
 import io.github.tardosakan.jobfinder.data.network.FeedRowDto
 import io.github.tardosakan.jobfinder.data.network.FiltersDto
 import io.github.tardosakan.jobfinder.data.network.FormDto
+import io.github.tardosakan.jobfinder.data.network.HeadingInDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
 import io.github.tardosakan.jobfinder.data.network.RequirementDto
@@ -24,6 +26,7 @@ import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
 import io.github.tardosakan.jobfinder.model.Level
 import io.github.tardosakan.jobfinder.model.NextRun
+import io.github.tardosakan.jobfinder.model.Reading
 import io.github.tardosakan.jobfinder.model.Reason
 import io.github.tardosakan.jobfinder.model.Requirement
 import io.github.tardosakan.jobfinder.model.RunLevel
@@ -101,6 +104,24 @@ class FeedRepository(private val api: FeedApi) {
     /** Asks for a tailored CV for saved decision [decisionId] ("Make CV", "Try again"). */
     suspend fun makeCv(decisionId: Long) = api.makeCv(decisionId)
 
+    /**
+     * Adds a job by hand from the pasted [text] and its [link] (none when blank); returns
+     * the new decision's id. A 422 `HttpException` (its `detail` in plain words) when the
+     * server refuses the paste.
+     */
+    suspend fun addJob(text: String, link: String?): Long =
+        api.add(AddedInDto(text, link?.takeIf { it.isNotBlank() })).decisionId
+
+    /** Has the worker read added job [decisionId] again ("Try again"). */
+    suspend fun readAgain(decisionId: Long) = api.readAgain(decisionId)
+
+    /** Sets added job [decisionId]'s [title] and [company] (none when blank). */
+    suspend fun setHeading(decisionId: Long, title: String, company: String?) =
+        api.heading(decisionId, HeadingInDto(title, company?.takeIf { it.isNotBlank() }))
+
+    /** Removes added job [decisionId]; a 409 `HttpException` when it was applied to. */
+    suspend fun removeAdded(decisionId: Long) = api.removeAdded(decisionId)
+
     /** The latest run (`null` before the first) and when the next one starts. */
     suspend fun status(): Status = api.status().toStatus()
 
@@ -149,7 +170,13 @@ fun SavedRowDto.toSavedJob(): SavedJob = SavedJob(
     url = url,
     cv = cv.toCvState(),
     appliedBy = appliedBy,
-    company = company
+    company = company,
+    added = added,
+    reading = when (reading) {
+        "queued", "working" -> Reading.READING
+        "failed" -> Reading.FAILED
+        else -> null
+    }
 )
 
 /** A saved job's CV as the app's own [CvState]; a stage the app doesn't know is [CvStage.NONE]. */

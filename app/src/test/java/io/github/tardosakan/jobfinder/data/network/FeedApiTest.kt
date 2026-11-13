@@ -286,6 +286,45 @@ class FeedApiTest {
     }
 
     @Test
+    fun addSendsTheTextAndLink() = runTest {
+        answer("""{"decision_id": 9, "posting_id": 40, "short": true}""")
+        val added = api.add(AddedInDto("Python fejlesztő", null))
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/added", request.target)
+        assertTrue(request.headers["Content-Type"].orEmpty().startsWith("application/json"))
+        assertEquals("""{"text":"Python fejlesztő","link":null}""", request.body!!.utf8())
+        assertEquals(AddedOutDto(decisionId = 9, postingId = 40, short = true), added)
+    }
+
+    @Test
+    fun headingPostsJson() = runTest {
+        answer("", code = 204)
+        api.heading(9, HeadingInDto("Backend developer", "Példa Kft."))
+        val request = server.takeRequest()
+        assertEquals("/api/added/9/heading", request.target)
+        assertTrue(request.headers["Content-Type"].orEmpty().startsWith("application/json"))
+        assertEquals(
+            """{"title":"Backend developer","company":"Példa Kft."}""",
+            request.body!!.utf8()
+        )
+    }
+
+    @Test
+    fun readAgainAndRemoveSendJsonHeader() = runTest {
+        answer("", code = 204)
+        answer("", code = 204)
+        api.readAgain(9)
+        api.removeAdded(9)
+        for (path in listOf("/api/added/9/read", "/api/added/9/remove")) {
+            val request = server.takeRequest()
+            assertEquals("POST", request.method)
+            assertEquals(path, request.target)
+            assertTrue(request.headers["Content-Type"].orEmpty().startsWith("application/json"))
+        }
+    }
+
+    @Test
     fun markAppliedSendsJsonWithNoBody() = runTest {
         // Like Undo: no body, so the header must be set by hand (else the server says 415).
         answer(

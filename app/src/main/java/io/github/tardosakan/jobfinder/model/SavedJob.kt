@@ -3,6 +3,9 @@ package io.github.tardosakan.jobfinder.model
 /** Where a saved job stands; only [OPEN] offers "Mark applied". */
 enum class Stage { OPEN, CLOSED, APPLIED }
 
+/** Where reading an added job stands: being read, or the read failed (Try again). */
+enum class Reading { READING, FAILED }
+
 /**
  * One job marked Interested, as the web app's Saved tab shows it.
  *
@@ -16,6 +19,9 @@ enum class Stage { OPEN, CLOSED, APPLIED }
  * @property appliedBy who marked it applied: `"email"` (a "you applied" email), `"hand"`, or
  *   `null` (not applied, marked before the server remembered, or an older server).
  * @property company the employer, `null` when the ad names none.
+ * @property added pasted by hand ("Add a job"): it has the ⋮ menu (Edit, Remove).
+ * @property reading for an added job, while the worker reads it or after that failed;
+ *   `null` once read (and for every found job).
  */
 data class SavedJob(
     val decisionId: Long,
@@ -28,5 +34,7 @@ data class SavedJob(
     val url: String,
     val cv: CvState = CvState(),
     val appliedBy: String? = null,
-    val company: String? = null
+    val company: String? = null,
+    val added: Boolean = false,
+    val reading: Reading? = null
 )

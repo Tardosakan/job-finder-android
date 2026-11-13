@@ -1,5 +1,7 @@
 package io.github.tardosakan.jobfinder.data
 
+import io.github.tardosakan.jobfinder.data.network.AddedInDto
+import io.github.tardosakan.jobfinder.data.network.AddedOutDto
 import io.github.tardosakan.jobfinder.data.network.AppliedDto
 import io.github.tardosakan.jobfinder.data.network.DecisionDto
 import io.github.tardosakan.jobfinder.data.network.DecisionInDto
@@ -7,6 +9,7 @@ import io.github.tardosakan.jobfinder.data.network.FeedApi
 import io.github.tardosakan.jobfinder.data.network.FeedDto
 import io.github.tardosakan.jobfinder.data.network.FiltersDto
 import io.github.tardosakan.jobfinder.data.network.FormDto
+import io.github.tardosakan.jobfinder.data.network.HeadingInDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.SavedDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
@@ -55,6 +58,17 @@ internal class FakeFeedApi(
     var confirms = 0
     var savedCalls = 0
     var makeCvError: Exception? = null
+
+    // Jobs added by hand: what was sent, and the answers ([addError], [addGate] for a slow
+    // server; [addedError] fails heading, read and remove).
+    val added = mutableListOf<AddedInDto>()
+    val headings = mutableListOf<Pair<Long, HeadingInDto>>()
+    val readAgain = mutableListOf<Long>()
+    val removed = mutableListOf<Long>()
+    var addedOut = AddedOutDto(decisionId = 9, postingId = 40, short = false)
+    var addError: Exception? = null
+    var addGate: CompletableDeferred<Unit>? = null
+    var addedError: Exception? = null
 
     override suspend fun feed(sort: String): FeedDto {
         sorts += sort
@@ -122,5 +136,27 @@ internal class FakeFeedApi(
         confirms++
         formError?.let { throw it }
         return checkNotNull(filters).copy(state = "confirmed").also { filters = it }
+    }
+
+    override suspend fun add(body: AddedInDto): AddedOutDto {
+        added += body
+        addGate?.await()
+        addError?.let { throw it }
+        return addedOut
+    }
+
+    override suspend fun heading(decisionId: Long, body: HeadingInDto) {
+        headings += decisionId to body
+        addedError?.let { throw it }
+    }
+
+    override suspend fun readAgain(decisionId: Long) {
+        readAgain += decisionId
+        addedError?.let { throw it }
+    }
+
+    override suspend fun removeAdded(decisionId: Long) {
+        removed += decisionId
+        addedError?.let { throw it }
     }
 }

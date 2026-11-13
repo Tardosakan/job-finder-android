@@ -131,6 +131,48 @@ interface FeedApi {
      */
     @POST("api/filters/confirm")
     suspend fun confirmFilters(@Body body: JsonObject): FiltersDto
+
+    /**
+     * Adds a job by hand: [body] is the whole pasted ad and its link. The job is saved at
+     * once (a like) and the worker reads its title, company and facts.
+     *
+     * @throws retrofit2.HttpException 422 when the paste is blank or too long, or the link
+     *   is not http(s); the body's `detail` says which.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @POST("api/added")
+    suspend fun add(@Body body: AddedInDto): AddedOutDto
+
+    /**
+     * Sets added job [decisionId]'s title and company (the ⋮ menu's Edit).
+     *
+     * @throws retrofit2.HttpException 404 when it isn't this account's added job, 422 for a
+     *   blank or too long title.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @POST("api/added/{id}/heading")
+    suspend fun heading(@Path("id") decisionId: Long, @Body body: HeadingInDto)
+
+    /**
+     * Has the worker read added job [decisionId] again ("Try again"). No body: the JSON
+     * header is set by hand, as for [undo].
+     *
+     * @throws retrofit2.HttpException 404 when it is gone, 409 while it is being read.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @Headers("Content-Type: application/json")
+    @POST("api/added/{id}/read")
+    suspend fun readAgain(@Path("id") decisionId: Long)
+
+    /**
+     * Removes added job [decisionId] with its text and CV. No body, as [readAgain].
+     *
+     * @throws retrofit2.HttpException 404 when it is gone, 409 when it was applied to.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @Headers("Content-Type: application/json")
+    @POST("api/added/{id}/remove")
+    suspend fun removeAdded(@Path("id") decisionId: Long)
 }
 
 // The server may add fields the app doesn't know yet; they must not break it.
