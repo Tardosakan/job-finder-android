@@ -78,6 +78,7 @@
     <string name="add_text_label">The ad</string>
     <string name="add_link_label">Link (optional)</string>
     <string name="add_save">Save</string>
+    <string name="add_close">Close</string>
     <string name="add_paste">Paste</string>
     <string name="add_chars">%1$s characters</string>
     <string name="add_short">Under 600 characters: too short for a CV, but it\'s saved.</string>

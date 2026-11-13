@@ -19,6 +19,7 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.files.PICKER_AUTHORITY
 import io.github.tardosakan.jobfinder.ui.SettingsViewModel
+import io.github.tardosakan.jobfinder.ui.add.AddJobRoute
 import io.github.tardosakan.jobfinder.ui.cv.CheckCvRoute
 import io.github.tardosakan.jobfinder.ui.cv.CheckCvViewModel
 import io.github.tardosakan.jobfinder.ui.cv.CvItemRoute
@@ -136,7 +137,7 @@ fun AppNav(
                         saved,
                         status,
                         onBack = { backStack.close(SavedKey) },
-                        onMe = { backStack.openMe() },
+                        onAdd = { backStack.openAddJob() },
                         onCheckCv = { backStack.openCheckCv(it) },
                         // An added job opens its detail (it may have no link); a found one
                         // its ad in the browser.
@@ -148,6 +149,11 @@ fun AppNav(
                             }
                         }
                     )
+                }
+                entry<AddJobKey> {
+                    // Its own store: the typed paste goes with the form, and turning the
+                    // phone keeps it (SavedStateHandle).
+                    AddJobRoute(hiltViewModel()) { backStack.close(AddJobKey) }
                 }
                 entry<JobKey> { key ->
                     val feedState by feed.uiState.collectAsStateWithLifecycle()

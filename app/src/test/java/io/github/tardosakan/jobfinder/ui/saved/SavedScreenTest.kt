@@ -71,7 +71,7 @@ class SavedScreenTest {
                 onNoticeShown = {},
                 onBack = { calls += "back" },
                 status = null,
-                onMe = { calls += "me" },
+                onAdd = { calls += "add" },
                 onReadAgain = { calls += "read $it" },
                 onEditHeading = { id, title, company -> calls += "edit $id $title|$company" },
                 onRemove = { calls += "remove $it" }
@@ -164,7 +164,7 @@ class SavedScreenTest {
                 onNoticeShown = {},
                 onBack = {},
                 status = null,
-                onMe = {}
+                onAdd = {}
             )
         }
         icons.values.toSet().forEach {
@@ -241,7 +241,7 @@ class SavedScreenTest {
                 onNoticeShown = {},
                 onBack = {},
                 status = null,
-                onMe = {}
+                onAdd = {}
             )
         }
 
@@ -334,5 +334,21 @@ class SavedScreenTest {
         compose.onNodeWithText(text(R.string.added_title_label)).performTextInput("   ")
 
         compose.onNodeWithText(text(R.string.add_save)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun addJobButtonCallsOnAdd() {
+        showSaved(SavedUiState.Ready(listOf(open)))
+
+        compose.onNodeWithText(text(R.string.saved_add)).performClick()
+
+        assertEquals(listOf("add"), calls)
+    }
+
+    @Test
+    fun noMeButtonOnSaved() {
+        showSaved(SavedUiState.Ready(listOf(open)))
+
+        compose.onNodeWithContentDescription(text(R.string.me_title)).assertDoesNotExist()
     }
 }

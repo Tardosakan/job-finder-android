@@ -42,6 +42,10 @@ data object PhotoKey : NavKey
 @Serializable
 data object NotificationsKey : NavKey
 
+/** The Add form ("＋ Add job"): on top of Saved, so closing it goes back to Saved. */
+@Serializable
+data object AddJobKey : NavKey
+
 /** A tailored CV's check screen: on top of Saved, so Back goes to Saved. */
 @Serializable
 data class CheckCvKey(val tailoredId: Long) : NavKey
@@ -77,6 +81,13 @@ fun MutableList<NavKey>.close(key: NavKey): Boolean {
  * in one tap.
  */
 fun MutableList<NavKey>.openSaved() = openOnFeed(SavedKey)
+
+/** Opens the Add form on Saved: `[Feed, Saved, AddJob]`; a second tap adds nothing. */
+fun MutableList<NavKey>.openAddJob() {
+    if (lastOrNull() == AddJobKey) return
+    openOnFeed(SavedKey)
+    add(AddJobKey)
+}
 
 /** Shows Me (the round button in the top bars), as [openSaved]: `[Feed, Me]`. */
 fun MutableList<NavKey>.openMe() = openOnFeed(MeKey)

@@ -20,6 +20,21 @@ class KeysTest {
     }
 
     @Test
+    fun openAddJobSitsOnSaved() {
+        val backStack = mutableListOf<NavKey>(FeedKey, SavedKey)
+        backStack.openAddJob()
+        assertEquals(listOf(FeedKey, SavedKey, AddJobKey), backStack)
+    }
+
+    @Test
+    fun openAddJobTwiceAddsOne() {
+        val backStack = mutableListOf<NavKey>(FeedKey, SavedKey)
+        backStack.openAddJob()
+        backStack.openAddJob()
+        assertEquals(listOf(FeedKey, SavedKey, AddJobKey), backStack)
+    }
+
+    @Test
     fun aSecondTapDoesNotOpenASecondJob() {
         val backStack = mutableListOf<NavKey>(FeedKey, JobKey(7))
         backStack.openJob(8)

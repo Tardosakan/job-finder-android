@@ -5,13 +5,18 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -26,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -37,7 +43,6 @@ import io.github.tardosakan.jobfinder.model.RunLevel
 import io.github.tardosakan.jobfinder.model.RunStatus
 import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.model.Status
-import io.github.tardosakan.jobfinder.ui.MeButton
 import io.github.tardosakan.jobfinder.ui.TopBar
 import io.github.tardosakan.jobfinder.ui.feed.Problem
 import io.github.tardosakan.jobfinder.ui.status.StatusBar
@@ -45,8 +50,8 @@ import io.github.tardosakan.jobfinder.ui.status.statusLine
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
- * The Saved list for one [state]: the top bar (Back for [onBack], "Saved", the count, the Me
- * button for [onMe]), the run's status line ([status]; none while `null`), a message line
+ * The Saved list for one [state]: the top bar (Back for [onBack], "Saved", the count, the
+ * "＋ Add job" button for [onAdd]), the run's status line ([status]; none while `null`), a message line
  * when there is one, then the jobs in two headed groups, Saved and Applied ([savedGroups]),
  * one [SavedRow] each (or the empty block). Pull down to call [onRefresh]; a
  * row tap gives its job to [onOpen]; its "Mark applied" gives the decision id to
@@ -67,7 +72,7 @@ fun SavedScreen(
     onNoticeShown: (SavedNotice) -> Unit,
     onBack: () -> Unit,
     status: Status?,
-    onMe: () -> Unit,
+    onAdd: () -> Unit,
     modifier: Modifier = Modifier,
     onReadAgain: (Long) -> Unit = {},
     onEditHeading: (Long, String, String) -> Unit = { _, _, _ -> },
@@ -98,7 +103,21 @@ fun SavedScreen(
                     pluralStringResource(R.plurals.saved_count, jobs.size, jobs.size)
                 },
                 onBack = onBack,
-                actions = { MeButton(run = status?.run, onClick = onMe) }
+                actions = {
+                    FilledTonalButton(
+                        onClick = onAdd,
+                        modifier = Modifier.padding(end = 8.dp),
+                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_add),
+                            contentDescription = null,
+                            modifier = Modifier.size(ButtonDefaults.IconSize)
+                        )
+                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                        Text(stringResource(R.string.saved_add))
+                    }
+                }
             )
         }
     ) { contentPadding ->
@@ -238,7 +257,7 @@ private fun PreviewSaved(state: SavedUiState) {
                 onNoticeShown = {},
                 onBack = {},
                 status = Status(RunStatus(RunLevel.OK, "Today 07:00", 3), NextRun(false, "07:00")),
-                onMe = {}
+                onAdd = {}
             )
         }
     }
