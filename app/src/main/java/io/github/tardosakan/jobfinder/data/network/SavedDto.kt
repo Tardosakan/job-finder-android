@@ -13,6 +13,8 @@ data class SavedDto(val jobs: List<SavedRowDto>)
  * @property stage `"open"`, `"closed"` or `"applied"`.
  * @property applied `null` in the JSON until the job is marked applied.
  * @property appliedBy `"email"`, `"hand"`, or `null` (not applied, or an older server).
+ * @property added pasted by hand (false from an older server).
+ * @property reading an added job being read: `"queued"`, `"working"`, `"failed"`, or `null`.
  */
 @Serializable
 data class SavedRowDto(
@@ -26,7 +28,9 @@ data class SavedRowDto(
     val url: String,
     val cv: SavedCvDto = SavedCvDto(),
     @SerialName("applied_by") val appliedBy: String? = null,
-    val company: String? = null
+    val company: String? = null,
+    val added: Boolean = false,
+    val reading: String? = null
 )
 
 /**

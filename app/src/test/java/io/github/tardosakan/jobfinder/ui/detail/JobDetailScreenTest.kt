@@ -14,6 +14,7 @@ import io.github.tardosakan.jobfinder.data.sampleJobDetail
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,13 +30,17 @@ class JobDetailScreenTest {
     /** What the screen reported, in order: "back", "decide LIKE", … */
     private val calls = mutableListOf<String>()
 
-    private fun showDetail(state: JobDetailUiState = JobDetailUiState.Ready(job)) {
+    private fun showDetail(
+        state: JobDetailUiState = JobDetailUiState.Ready(job),
+        canDecide: Boolean = true
+    ) {
         compose.setScreen {
             JobDetailScreen(
                 state = state,
                 onBack = { calls += "back" },
                 onRetry = { calls += "retry" },
-                onDecide = { calls += "decide $it" }
+                onDecide = { calls += "decide $it" },
+                canDecide = canDecide
             )
         }
     }
@@ -98,5 +103,39 @@ class JobDetailScreenTest {
         val reason = job.reasons.first()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(reason.text))
         compose.onNodeWithText(reason.weight).assertDoesNotExist()
+    }
+
+    // ---- A job added by hand, opened from Saved ---------------------------------------
+
+    @Test
+    fun openAdWithALink() {
+        showDetail()
+
+        compose.onNode(hasScrollAction())
+            .performScrollToNode(hasText(text(R.string.detail_open_ad, job.site)))
+    }
+
+    @Test
+    fun noOpenAdWithoutALink() {
+        showDetail(JobDetailUiState.Ready(job.copy(url = "")))
+
+        assertThrows(AssertionError::class.java) {
+            compose.onNode(hasScrollAction())
+                .performScrollToNode(hasText(text(R.string.detail_open_ad, job.site)))
+        }
+    }
+
+    @Test
+    fun noDecisionBarFromSaved() {
+        showDetail(canDecide = false)
+
+        compose.onNodeWithText(text(R.string.detail_like)).assertDoesNotExist()
+    }
+
+    @Test
+    fun anUnreadAddedJobShowsAddedJob() {
+        showDetail(JobDetailUiState.Ready(job.copy(title = "")))
+
+        compose.onNodeWithText(text(R.string.saved_added_job)).assertIsDisplayed()
     }
 }

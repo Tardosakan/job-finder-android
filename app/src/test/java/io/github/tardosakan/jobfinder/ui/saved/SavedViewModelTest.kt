@@ -4,6 +4,7 @@ import io.github.tardosakan.jobfinder.MainDispatcherRule
 import io.github.tardosakan.jobfinder.data.FakeFeedApi
 import io.github.tardosakan.jobfinder.data.FeedRepository
 import io.github.tardosakan.jobfinder.data.network.AppliedDto
+import io.github.tardosakan.jobfinder.data.network.HeadingInDto
 import io.github.tardosakan.jobfinder.data.network.SavedCvDto
 import io.github.tardosakan.jobfinder.data.network.SavedDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
@@ -19,6 +20,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import retrofit2.HttpException
@@ -248,5 +250,126 @@ class SavedViewModelTest {
             SavedUiState.Ready(listOf(a, b, c), refreshFailed = true),
             again.uiState.value
         )
+    }
+
+    // ---- Jobs added by hand ----------------------------------------------------------
+
+    @Test
+    fun readAgainThenLoads() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        val before = api.savedCalls
+
+        viewModel.readAgain(2)
+        advanceTimeBy(1)
+
+        assertEquals(listOf(2L), api.readAgain)
+        assertEquals(before + 1, api.savedCalls)
+    }
+
+    @Test
+    fun pollsWhileReading() = runTest(rule.dispatcher) {
+        val reading = row(1).copy(added = true, reading = "working")
+        api.saved = SavedDto(listOf(reading))
+        SavedViewModel(FeedRepository(api))
+        advanceTimeBy(1)
+        assertEquals(1, api.savedCalls)
+
+        advanceTimeBy(SAVED_POLL_MS)
+        assertEquals(2, api.savedCalls)
+
+        api.saved = SavedDto(listOf(reading.copy(reading = null)))
+        advanceTimeBy(SAVED_POLL_MS)
+        assertEquals(3, api.savedCalls)
+        advanceTimeBy(SAVED_POLL_MS * 3)
+        assertEquals(3, api.savedCalls) // read: no more polling
+    }
+
+    @Test
+    fun editSendsTitleAndCompany() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        val before = api.savedCalls
+
+        viewModel.editHeading(2, "Backend developer", "Példa Kft.")
+        advanceTimeBy(1)
+
+        assertEquals(listOf(2L to HeadingInDto("Backend developer", "Példa Kft.")), api.headings)
+        assertEquals(before + 1, api.savedCalls)
+    }
+
+    @Test
+    fun removeTakesTheRowOut() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+
+        viewModel.remove(2)
+        advanceUntilIdle()
+
+        assertEquals(listOf(2L), api.removed)
+        assertEquals(listOf(a, c), viewModel.ready().jobs)
+    }
+
+    @Test
+    fun removedRowStaysGoneAfterAnOlderLoad() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        val gate = CompletableDeferred<Unit>()
+        api.savedGate = gate
+        viewModel.refresh() // started before the remove: it will answer a, b, c
+
+        viewModel.remove(2)
+        advanceTimeBy(1)
+        api.savedGate = null
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(a, c), viewModel.ready().jobs)
+    }
+
+    @Test
+    fun removeAppliedSaysSo() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        api.addedError = httpError(409)
+
+        viewModel.remove(2)
+        advanceUntilIdle()
+
+        assertEquals(SavedNotice.RemoveApplied, viewModel.ready().notice)
+        assertEquals(listOf(a, b, c), viewModel.ready().jobs)
+    }
+
+    @Test
+    fun goneJobGoesWithNotSaved() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        api.addedError = httpError(404)
+
+        viewModel.editHeading(2, "Backend developer", "")
+        advanceUntilIdle()
+
+        assertEquals(SavedNotice.NotSaved, viewModel.ready().notice)
+        assertEquals(listOf(a, c), viewModel.ready().jobs)
+    }
+
+    @Test
+    fun aFailedReadAgainSaysSo() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        api.addedError = IOException("no route to host")
+
+        viewModel.readAgain(2)
+        advanceUntilIdle()
+
+        assertEquals(SavedNotice.ActionFailed, viewModel.ready().notice)
+    }
+
+    @Test
+    fun readAgainWhileBeingReadJustReloads() = runTest(rule.dispatcher) {
+        // A quick second Try again: the server says 409 (already being read). Not an error,
+        // and certainly not "an applied job stays".
+        val viewModel = loaded()
+        val before = api.savedCalls
+        api.addedError = httpError(409)
+
+        viewModel.readAgain(2)
+        advanceUntilIdle()
+
+        assertNull(viewModel.ready().notice)
+        assertEquals(before + 1, api.savedCalls)
     }
 }

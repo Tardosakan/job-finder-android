@@ -179,10 +179,13 @@ private fun JobDetailBody(job: JobDetail, contentPadding: PaddingValues, onOpenA
             // The words only: the weights are the ranking's own business.
             items(job.reasons) { reason -> ReasonLine(reason.text, scoreColor(reason.sign)) }
         }
-        item {
-            Padded {
-                OutlinedButton(onClick = onOpenAd, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.detail_open_ad, job.site))
+        // A job added by hand without a link has no ad to open.
+        if (job.url.isNotBlank()) {
+            item {
+                Padded {
+                    OutlinedButton(onClick = onOpenAd, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.detail_open_ad, job.site))
+                    }
                 }
             }
         }
@@ -194,7 +197,11 @@ private fun JobDetailBody(job: JobDetail, contentPadding: PaddingValues, onOpenA
 private fun Head(job: JobDetail) {
     Padded {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text = job.title, style = MaterialTheme.typography.titleLarge)
+            Text(
+                // An added job not read yet has no title: the Saved row's words.
+                text = job.title.ifBlank { stringResource(R.string.saved_added_job) },
+                style = MaterialTheme.typography.titleLarge
+            )
             if (job.company != null) {
                 Text(text = job.company, style = MaterialTheme.typography.titleSmall)
             }

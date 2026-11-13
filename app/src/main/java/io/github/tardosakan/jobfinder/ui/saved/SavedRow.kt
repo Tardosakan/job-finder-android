@@ -5,6 +5,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,12 +13,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.model.CvStage
 import io.github.tardosakan.jobfinder.model.CvState
+import io.github.tardosakan.jobfinder.model.Reading
 import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.model.Stage
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
@@ -39,6 +49,12 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
  * must not open the ad. An open job offers "Mark applied" ([onMarkApplied]; while [marking],
  * it waits, disabled) and its CV's button: "Make CV" or "Try again" ([onMakeCv]), "Check CV"
  * or "View CV" ([onCheckCv] with the CV's id).
+ *
+ * A job added by hand has an "Added" tag, "Added job" until its title is known, and a ⋮
+ * menu: Edit ([onEditHeading] with the typed title and company, from [HeadingDialog]) and
+ * Remove ([onRemove], after a confirm; not for an applied job). While it is read it says
+ * "Reading the ad…" in place of the CV button; after a failed read, "Couldn't read the ad"
+ * and Try again ([onReadAgain]).
  */
 @Composable
 fun SavedRow(
@@ -48,7 +64,10 @@ fun SavedRow(
     onMarkApplied: () -> Unit,
     onMakeCv: () -> Unit,
     onCheckCv: (Long) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onReadAgain: () -> Unit = {},
+    onEditHeading: (String, String) -> Unit = { _, _ -> },
+    onRemove: () -> Unit = {}
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         Row(
@@ -60,16 +79,26 @@ fun SavedRow(
             verticalAlignment = Alignment.Top
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(text = job.title, style = MaterialTheme.typography.titleSmall)
-                if (job.meta.isNotEmpty()) {
-                    Text(
-                        text = job.meta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                Text(
+                    text = job.title.ifBlank { stringResource(R.string.saved_added_job) },
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (job.added) AddedTag()
+                    if (job.meta.isNotEmpty()) {
+                        Text(
+                            text = job.meta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 }
             }
             CvIcon(job.cv)
+            if (job.added) AddedMenu(job, onEditHeading, onRemove)
         }
         Row(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp),
@@ -77,8 +106,137 @@ fun SavedRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             StageLine(job, marking, onMarkApplied)
-            if (job.stage == Stage.OPEN) CvButton(job.cv, onMakeCv, onCheckCv)
+            when {
+                job.reading == Reading.READING -> ReadingLine()
+                job.stage == Stage.OPEN -> CvButton(job.cv, onMakeCv, onCheckCv)
+            }
         }
+        if (job.reading == Reading.FAILED) {
+            Row(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.saved_unread),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                TextButton(onClick = onReadAgain) {
+                    Text(stringResource(R.string.saved_read_again))
+                }
+            }
+        }
+    }
+}
+
+/** The small "Added" tag before an added job's meta line. */
+@Composable
+private fun AddedTag() {
+    Text(
+        text = stringResource(R.string.saved_added),
+        modifier =
+            Modifier
+                .background(
+                    MaterialTheme.colorScheme.secondaryContainer,
+                    RoundedCornerShape(6.dp)
+                )
+                .padding(horizontal = 6.dp),
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        style = MaterialTheme.typography.labelSmall
+    )
+}
+
+/** "Reading the ad…" with a clock, while the worker reads an added job. */
+@Composable
+private fun ReadingLine() {
+    Row(
+        modifier = Modifier.padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_schedule),
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = stringResource(R.string.saved_reading),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
+}
+
+/**
+ * An added job's ⋮ button and its menu: Edit (opens [HeadingDialog]) and Remove (asks
+ * first; not offered once the job was applied to: the server would refuse).
+ */
+@Composable
+private fun AddedMenu(
+    job: SavedJob,
+    onEditHeading: (String, String) -> Unit,
+    onRemove: () -> Unit
+) {
+    var open by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var confirming by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(24.dp)) {
+            Icon(
+                painterResource(R.drawable.ic_more_vert),
+                contentDescription = stringResource(R.string.saved_more)
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.saved_edit)) },
+                onClick = {
+                    open = false
+                    editing = true
+                }
+            )
+            if (job.stage != Stage.APPLIED) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.saved_remove)) },
+                    onClick = {
+                        open = false
+                        confirming = true
+                    }
+                )
+            }
+        }
+    }
+    if (editing) {
+        HeadingDialog(
+            title = job.title,
+            company = job.company,
+            onSave = { title, company ->
+                editing = false
+                onEditHeading(title, company)
+            },
+            onDismiss = { editing = false }
+        )
+    }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            text = { Text(stringResource(R.string.saved_remove_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirming = false
+                        onRemove()
+                    }
+                ) { Text(stringResource(R.string.saved_remove)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = false }) {
+                    Text(stringResource(R.string.saved_cancel))
+                }
+            }
+        )
     }
 }
 
@@ -195,8 +353,32 @@ private fun StageChip(
     }
 }
 
-/** Made-up saved jobs for the previews: one per stage. */
+/** Made-up saved jobs for the previews: one per stage, and two added by hand. */
 internal val sampleSaved = listOf(
+    SavedJob(
+        5,
+        15,
+        "",
+        "Saved 13 Nov",
+        0,
+        Stage.OPEN,
+        null,
+        "",
+        added = true,
+        reading = Reading.READING
+    ),
+    SavedJob(
+        4,
+        14,
+        "Junior Python fejlesztő",
+        "Példa Kft. · Saved 13 Nov",
+        0,
+        Stage.OPEN,
+        null,
+        "",
+        added = true,
+        reading = Reading.FAILED
+    ),
     SavedJob(
         3,
         13,
