@@ -69,6 +69,7 @@ internal class FakeFeedApi(
     var addError: Exception? = null
     var addGate: CompletableDeferred<Unit>? = null
     var addedError: Exception? = null
+    var savedGate: CompletableDeferred<Unit>? = null // a slow Saved load
 
     override suspend fun feed(sort: String): FeedDto {
         sorts += sort
@@ -97,8 +98,10 @@ internal class FakeFeedApi(
 
     override suspend fun saved(): SavedDto {
         savedCalls++
+        val answer = saved // as it was when asked: a slow load answers the older list
+        savedGate?.await()
         error?.let { throw it }
-        return checkNotNull(saved)
+        return checkNotNull(answer)
     }
 
     override suspend fun applied(decisionId: Long): AppliedDto {

@@ -29,7 +29,7 @@ sealed interface SavedUiState {
     data class Error(val problem: Problem) : SavedUiState
 }
 
-/** What happened to a Mark applied, for the snackbar. */
+/** What happened to a Mark applied, a "Make CV" or an added job's action, for the snackbar. */
 enum class SavedNotice {
     /** The job is no longer saved (404/409: undone in the Feed meanwhile); its row went. */
     NotSaved,
@@ -38,7 +38,13 @@ enum class SavedNotice {
     MarkFailed,
 
     /** "Make CV" was refused or failed (no network, a CV already being made). */
-    MakeCvFailed
+    MakeCvFailed,
+
+    /** An added job's Try again, Edit or Remove failed (no network, a server error). */
+    ActionFailed,
+
+    /** Remove was refused (409): an applied job stays. */
+    RemoveApplied
 }
 
 /**

@@ -39,6 +39,9 @@ fun SavedRoute(
         onNoticeShown = viewModel::noticeShown,
         onBack = onBack,
         status = status,
-        onMe = onMe
+        onMe = onMe,
+        onReadAgain = viewModel::readAgain,
+        onEditHeading = viewModel::editHeading,
+        onRemove = viewModel::remove
     )
 }

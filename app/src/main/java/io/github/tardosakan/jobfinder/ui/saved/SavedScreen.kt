@@ -50,7 +50,9 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
  * one [SavedRow] each (or the empty block). Pull down to call [onRefresh]; a
  * row tap gives its ad's address to [onOpen]; its "Mark applied" gives the decision id to
  * [onMarkApplied]; its CV button gives the decision id to [onMakeCv] or the CV's id to
- * [onCheckCv]. The state's notice shows as a snackbar; [onNoticeShown] hears when it went.
+ * [onCheckCv]; an added job's Try again, Edit and Remove give its decision id to
+ * [onReadAgain], [onEditHeading] (with the typed title and company) and [onRemove]. The
+ * state's notice shows as a snackbar; [onNoticeShown] hears when it went.
  */
 @OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox
 @Composable
@@ -65,7 +67,10 @@ fun SavedScreen(
     onBack: () -> Unit,
     status: Status?,
     onMe: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onReadAgain: (Long) -> Unit = {},
+    onEditHeading: (Long, String, String) -> Unit = { _, _, _ -> },
+    onRemove: (Long) -> Unit = {}
 ) {
     val ready = state as? SavedUiState.Ready
     val jobs = ready?.jobs.orEmpty()
@@ -136,7 +141,12 @@ fun SavedScreen(
                             onOpen = { onOpen(job.url) },
                             onMarkApplied = { onMarkApplied(job.decisionId) },
                             onMakeCv = { onMakeCv(job.decisionId) },
-                            onCheckCv = onCheckCv
+                            onCheckCv = onCheckCv,
+                            onReadAgain = { onReadAgain(job.decisionId) },
+                            onEditHeading = { title, company ->
+                                onEditHeading(job.decisionId, title, company)
+                            },
+                            onRemove = { onRemove(job.decisionId) }
                         )
                         HorizontalDivider()
                     }
@@ -209,6 +219,8 @@ fun savedNoticeRes(notice: SavedNotice): Int = when (notice) {
     SavedNotice.NotSaved -> R.string.notice_not_saved
     SavedNotice.MarkFailed -> R.string.notice_save_failed
     SavedNotice.MakeCvFailed -> R.string.saved_make_cv_failed
+    SavedNotice.ActionFailed -> R.string.saved_action_failed
+    SavedNotice.RemoveApplied -> R.string.saved_remove_applied
 }
 
 @Composable

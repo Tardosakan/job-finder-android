@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.data.FeedRepository
 import io.github.tardosakan.jobfinder.model.CvStage
+import io.github.tardosakan.jobfinder.model.Reading
 import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.ui.feed.Problem
 import java.io.IOException
@@ -56,6 +57,10 @@ class SavedViewModel @Inject constructor(
     private var loading: Job? = null
     private var polling: Job? = null
 
+    // Added jobs removed during this visit: a load that started before the removal still
+    // has them, and a removed job never comes back (the server deleted it).
+    private val removed = mutableSetOf<Long>()
+
     init {
         refresh(quiet = true)
     }
@@ -75,7 +80,7 @@ class SavedViewModel @Inject constructor(
         }
         loading = viewModelScope.launch {
             try {
-                val jobs = repository.saved()
+                val jobs = repository.saved().filterNot { it.decisionId in removed }
                 // A mark still running and a notice not shown yet both stay.
                 state.update {
                     val ready = it as? SavedUiState.Ready
@@ -96,10 +101,17 @@ class SavedViewModel @Inject constructor(
         }
     }
 
-    /** While a CV is being made or drawn, loads again after [SAVED_POLL_MS] (the icon changes). */
+    /**
+     * While a CV is being made or drawn, or an added job is being read, loads again after
+     * [SAVED_POLL_MS] (the icon or the reading line changes).
+     */
     private fun pollWhileMaking(jobs: List<SavedJob>) {
         polling?.cancel()
-        val busy = jobs.any { it.cv.stage == CvStage.MAKING || it.cv.stage == CvStage.RENDERING }
+        val busy = jobs.any {
+            it.cv.stage == CvStage.MAKING ||
+                it.cv.stage == CvStage.RENDERING ||
+                it.reading == Reading.READING
+        }
         if (!busy) return
         polling = viewModelScope.launch {
             delay(SAVED_POLL_MS)
@@ -179,6 +191,67 @@ class SavedViewModel @Inject constructor(
     private fun markFailed(e: Exception) {
         errorLog.log("Couldn't load or mark Saved", e)
         editReady { it.copy(notice = SavedNotice.MarkFailed) }
+    }
+
+    /** Has the worker read added job [decisionId] again ("Try again"), then loads again. */
+    fun readAgain(decisionId: Long) = addedAction(decisionId) {
+        it.readAgain(decisionId)
+    }
+
+    /** Sets added job [decisionId]'s [title] and [company] (the ⋮ menu's Edit). */
+    fun editHeading(decisionId: Long, title: String, company: String) =
+        addedAction(decisionId) { it.setHeading(decisionId, title.trim(), company.trim()) }
+
+    /**
+     * Removes added job [decisionId] (the ⋮ menu's Remove, after its confirm). Its row goes
+     * once the server said yes; a 409 (applied meanwhile) says so and keeps it.
+     */
+    fun remove(decisionId: Long) = addedAction(decisionId) {
+        it.removeAdded(decisionId)
+        removed += decisionId
+        editReady { ready ->
+            ready.copy(
+                jobs = ready.jobs.filterNot { job ->
+                    job.decisionId ==
+                        decisionId
+                }
+            )
+        }
+    }
+
+    /**
+     * Runs [action] for added job [decisionId], then loads again quietly. A 404 (gone
+     * meanwhile) takes the row out with [SavedNotice.NotSaved]; a 409 on Remove is
+     * [SavedNotice.RemoveApplied]; anything else [SavedNotice.ActionFailed].
+     */
+    private fun addedAction(decisionId: Long, action: suspend (FeedRepository) -> Unit) {
+        if (repository == null) return
+        viewModelScope.launch {
+            try {
+                action(repository)
+                refresh(quiet = true)
+            } catch (e: IOException) {
+                actionFailed(e, SavedNotice.ActionFailed)
+            } catch (e: HttpException) {
+                when (e.code()) {
+                    404 -> editReady {
+                        it.copy(
+                            jobs = it.jobs.filterNot { job -> job.decisionId == decisionId },
+                            notice = SavedNotice.NotSaved
+                        )
+                    }
+
+                    409 -> actionFailed(e, SavedNotice.RemoveApplied)
+
+                    else -> actionFailed(e, SavedNotice.ActionFailed)
+                }
+            }
+        }
+    }
+
+    private fun actionFailed(e: Exception, notice: SavedNotice) {
+        errorLog.log("Couldn't change an added job", e)
+        editReady { it.copy(notice = notice) }
     }
 
     /** The screen showed [notice]; it goes, unless a newer one came meanwhile. */

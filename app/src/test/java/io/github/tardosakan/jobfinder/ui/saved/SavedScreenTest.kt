@@ -3,15 +3,20 @@ package io.github.tardosakan.jobfinder.ui.saved
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.model.CvStage
 import io.github.tardosakan.jobfinder.model.CvState
+import io.github.tardosakan.jobfinder.model.Reading
 import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.model.Stage
 import io.github.tardosakan.jobfinder.ui.setScreen
@@ -66,7 +71,10 @@ class SavedScreenTest {
                 onNoticeShown = {},
                 onBack = { calls += "back" },
                 status = null,
-                onMe = { calls += "me" }
+                onMe = { calls += "me" },
+                onReadAgain = { calls += "read $it" },
+                onEditHeading = { id, title, company -> calls += "edit $id $title|$company" },
+                onRemove = { calls += "remove $it" }
             )
         }
     }
@@ -213,5 +221,95 @@ class SavedScreenTest {
 
         compose.onNodeWithText(text(R.string.saved_make_cv)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.saved_mark_applied)).assertDoesNotExist()
+    }
+
+    // ---- Jobs added by hand ----------------------------------------------------------
+
+    private val added = open.copy(decisionId = 21, title = "", meta = "Saved 13 Nov", added = true)
+
+    @Test
+    fun addedRowShowsTagAndFallbackTitle() {
+        showSaved(SavedUiState.Ready(listOf(added)))
+
+        compose.onNodeWithText(text(R.string.saved_added_job)).assertExists()
+        compose.onNodeWithText(text(R.string.saved_added)).assertExists()
+    }
+
+    @Test
+    fun readingRowHasNoCvButton() {
+        showSaved(SavedUiState.Ready(listOf(added.copy(reading = Reading.READING))))
+
+        compose.onNodeWithText(text(R.string.saved_reading)).assertExists()
+        compose.onNodeWithText(text(R.string.saved_make_cv)).assertDoesNotExist()
+    }
+
+    @Test
+    fun failedReadOffersTryAgain() {
+        showSaved(SavedUiState.Ready(listOf(added.copy(reading = Reading.FAILED))))
+
+        compose.onNodeWithText(text(R.string.saved_unread)).assertExists()
+        compose.onNodeWithText(text(R.string.saved_read_again)).performClick()
+
+        assertEquals(listOf("read 21"), calls)
+    }
+
+    @Test
+    fun menuOnlyOnAddedRows() {
+        showSaved(SavedUiState.Ready(listOf(added, closed)))
+
+        compose.onAllNodesWithContentDescription(text(R.string.saved_more)).assertCountEquals(1)
+    }
+
+    @Test
+    fun noRemoveForAnAppliedJob() {
+        val applied = added.copy(stage = Stage.APPLIED, applied = "Applied 13 Nov")
+        showSaved(SavedUiState.Ready(listOf(applied)))
+
+        compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
+
+        compose.onNodeWithText(text(R.string.saved_edit)).assertExists()
+        compose.onNodeWithText(text(R.string.saved_remove)).assertDoesNotExist()
+    }
+
+    @Test
+    fun removeAsksFirst() {
+        showSaved(SavedUiState.Ready(listOf(added)))
+
+        compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
+        compose.onNodeWithText(text(R.string.saved_remove)).performClick()
+        compose.onNodeWithText(text(R.string.saved_remove_confirm)).assertExists()
+        compose.onNodeWithText(text(R.string.saved_cancel)).performClick()
+        assertEquals(emptyList<String>(), calls)
+
+        compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
+        compose.onNodeWithText(text(R.string.saved_remove)).performClick()
+        compose.onNodeWithText(text(R.string.saved_remove)).performClick() // the dialog's button
+        assertEquals(listOf("remove 21"), calls)
+    }
+
+    @Test
+    fun editSendsTheTypedHeading() {
+        showSaved(SavedUiState.Ready(listOf(added)))
+
+        compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
+        compose.onNodeWithText(text(R.string.saved_edit)).performClick()
+        compose.onNodeWithText(
+            text(R.string.added_title_label)
+        ).performTextInput("Backend developer")
+        compose.onNodeWithText(text(R.string.added_company_label)).performTextInput("Példa Kft.")
+        compose.onNodeWithText(text(R.string.add_save)).performClick()
+
+        assertEquals(listOf("edit 21 Backend developer|Példa Kft."), calls)
+    }
+
+    @Test
+    fun editSaveDisabledForBlankTitle() {
+        showSaved(SavedUiState.Ready(listOf(added)))
+
+        compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
+        compose.onNodeWithText(text(R.string.saved_edit)).performClick()
+        compose.onNodeWithText(text(R.string.added_title_label)).performTextInput("   ")
+
+        compose.onNodeWithText(text(R.string.add_save)).assertIsNotEnabled()
     }
 }
