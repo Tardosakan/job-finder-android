@@ -58,15 +58,13 @@ import io.github.tardosakan.jobfinder.model.FilterForm
 import io.github.tardosakan.jobfinder.model.FilterState
 import io.github.tardosakan.jobfinder.model.Filters
 import io.github.tardosakan.jobfinder.model.Level
-import io.github.tardosakan.jobfinder.model.RunStatus
-import io.github.tardosakan.jobfinder.ui.MeButton
 import io.github.tardosakan.jobfinder.ui.TopBar
 import io.github.tardosakan.jobfinder.ui.feed.Problem
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
- * The Filters screen for one [state]: the top bar (Back for [onBack], "Filters", the Me
- * button for [onMe] with [run]'s dot), the "Filled in from your CV" banner with "Looks
+ * The Filters screen for one [state]: the top bar (Back for [onBack], "Filters"; no Me
+ * button, Me is on the Feed), the "Filled in from your CV" banner with "Looks
  * right" ([onLooksRight]) while the form waits for its check, how many jobs are hidden now,
  * then the form's five sections: Where, Job types, My level, Languages I speak, Hide titles
  * with. A chip's ✕ calls [onRemoveChip], a field's Add [onAddChip]; Remote [onRemoteOk], a
@@ -77,10 +75,8 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 @Composable
 fun FiltersScreen(
     state: FiltersUiState,
-    run: RunStatus?,
     onRefresh: () -> Unit,
     onBack: () -> Unit,
-    onMe: () -> Unit,
     modifier: Modifier = Modifier,
     onAddChip: (ChipList, String) -> Unit = { _, _ -> },
     onRemoveChip: (ChipList, String) -> Unit = { _, _ -> },
@@ -100,8 +96,7 @@ fun FiltersScreen(
         topBar = {
             TopBar(
                 title = stringResource(R.string.filters_title),
-                onBack = onBack,
-                actions = { MeButton(run = run, onClick = onMe) }
+                onBack = onBack
             )
         }
     ) { contentPadding ->
@@ -491,7 +486,7 @@ private val sampleFilters =
 private fun PreviewFilters(state: FiltersUiState) {
     JobFinderTheme {
         Surface {
-            FiltersScreen(state, run = null, onRefresh = {}, onBack = {}, onMe = {})
+            FiltersScreen(state, onRefresh = {}, onBack = {})
         }
     }
 }

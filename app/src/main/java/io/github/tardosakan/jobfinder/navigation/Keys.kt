@@ -46,13 +46,16 @@ data object NotificationsKey : NavKey
 @Serializable
 data class CheckCvKey(val tailoredId: Long) : NavKey
 
-/** One job's detail. Only the [id] travels: the detail loads its own job. */
+/**
+ * One job's detail. Only the [id] travels: the detail loads its own job. [fromSaved]: opened
+ * from Saved (a job added by hand), so it has no "Not for me" / "Interested" bar.
+ */
 @Serializable
-data class JobKey(val id: Long) : NavKey
+data class JobKey(val id: Long, val fromSaved: Boolean = false) : NavKey
 
 /** Opens job [id] on top, unless a job is already open (a fast second tap opens no second). */
-fun MutableList<NavKey>.openJob(id: Long) {
-    if (lastOrNull() !is JobKey) add(JobKey(id))
+fun MutableList<NavKey>.openJob(id: Long, fromSaved: Boolean = false) {
+    if (lastOrNull() !is JobKey) add(JobKey(id, fromSaved))
 }
 
 /**

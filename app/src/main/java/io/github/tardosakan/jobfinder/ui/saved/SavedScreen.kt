@@ -35,6 +35,7 @@ import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.model.NextRun
 import io.github.tardosakan.jobfinder.model.RunLevel
 import io.github.tardosakan.jobfinder.model.RunStatus
+import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.model.Status
 import io.github.tardosakan.jobfinder.ui.MeButton
 import io.github.tardosakan.jobfinder.ui.TopBar
@@ -48,7 +49,7 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
  * button for [onMe]), the run's status line ([status]; none while `null`), a message line
  * when there is one, then the jobs in two headed groups, Saved and Applied ([savedGroups]),
  * one [SavedRow] each (or the empty block). Pull down to call [onRefresh]; a
- * row tap gives its ad's address to [onOpen]; its "Mark applied" gives the decision id to
+ * row tap gives its job to [onOpen]; its "Mark applied" gives the decision id to
  * [onMarkApplied]; its CV button gives the decision id to [onMakeCv] or the CV's id to
  * [onCheckCv]; an added job's Try again, Edit and Remove give its decision id to
  * [onReadAgain], [onEditHeading] (with the typed title and company) and [onRemove]. The
@@ -59,7 +60,7 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 fun SavedScreen(
     state: SavedUiState,
     onRefresh: () -> Unit,
-    onOpen: (String) -> Unit,
+    onOpen: (SavedJob) -> Unit,
     onMarkApplied: (Long) -> Unit,
     onMakeCv: (Long) -> Unit,
     onCheckCv: (Long) -> Unit,
@@ -138,7 +139,7 @@ fun SavedScreen(
                         SavedRow(
                             job,
                             marking = job.decisionId in ready?.marking.orEmpty(),
-                            onOpen = { onOpen(job.url) },
+                            onOpen = { onOpen(job) },
                             onMarkApplied = { onMarkApplied(job.decisionId) },
                             onMakeCv = { onMakeCv(job.decisionId) },
                             onCheckCv = onCheckCv,

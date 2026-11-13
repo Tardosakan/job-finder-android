@@ -64,7 +64,7 @@ class SavedScreenTest {
             SavedScreen(
                 state = state,
                 onRefresh = {},
-                onOpen = { calls += "open $it" },
+                onOpen = { calls += "open ${it.url}" },
                 onMarkApplied = { calls += "applied $it" },
                 onMakeCv = { calls += "make cv $it" },
                 onCheckCv = { calls += "check cv $it" },
@@ -226,6 +226,29 @@ class SavedScreenTest {
     // ---- Jobs added by hand ----------------------------------------------------------
 
     private val added = open.copy(decisionId = 21, title = "", meta = "Saved 13 Nov", added = true)
+
+    @Test
+    fun tapOnAddedRowGivesTheJob() {
+        var opened: SavedJob? = null
+        compose.setScreen {
+            SavedScreen(
+                state = SavedUiState.Ready(listOf(added)),
+                onRefresh = {},
+                onOpen = { opened = it },
+                onMarkApplied = {},
+                onMakeCv = {},
+                onCheckCv = {},
+                onNoticeShown = {},
+                onBack = {},
+                status = null,
+                onMe = {}
+            )
+        }
+
+        compose.onNodeWithText(text(R.string.saved_added_job)).performClick()
+
+        assertEquals(added, opened)
+    }
 
     @Test
     fun addedRowShowsTagAndFallbackTitle() {

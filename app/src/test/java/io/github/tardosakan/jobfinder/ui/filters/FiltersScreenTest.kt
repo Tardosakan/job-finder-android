@@ -58,10 +58,8 @@ class FiltersScreenTest {
         compose.setScreen {
             FiltersScreen(
                 state = FiltersUiState.Ready(Filters(12, state, form), saveFailed = saveFailed),
-                run = null,
                 onRefresh = {},
                 onBack = {},
-                onMe = {},
                 onAddChip = { list, text -> calls += "add $list $text" },
                 onRemoveChip = { list, text -> calls += "remove $list $text" },
                 onRemoteOk = { calls += "remote $it" },
@@ -241,5 +239,12 @@ class FiltersScreenTest {
     fun aFailedSaveSaysSo() {
         show(saveFailed = SaveFailed(FormSection.HIDE_TITLES))
         seen(text(R.string.filters_save_failed))
+    }
+
+    @Test
+    fun noMeButtonOnFilters() {
+        show()
+
+        compose.onNodeWithContentDescription(text(R.string.me_title)).assertDoesNotExist()
     }
 }

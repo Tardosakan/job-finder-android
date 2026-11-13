@@ -138,7 +138,15 @@ fun AppNav(
                         onBack = { backStack.close(SavedKey) },
                         onMe = { backStack.openMe() },
                         onCheckCv = { backStack.openCheckCv(it) },
-                        onOpen = openUrl
+                        // An added job opens its detail (it may have no link); a found one
+                        // its ad in the browser.
+                        onOpen = { job ->
+                            if (job.added) {
+                                backStack.openJob(job.postingId, fromSaved = true)
+                            } else {
+                                openUrl(job.url)
+                            }
+                        }
                     )
                 }
                 entry<JobKey> { key ->
@@ -150,7 +158,7 @@ fun AppNav(
                         )
                     JobDetailRoute(
                         detail,
-                        canDecide = feedState.canDecide(),
+                        canDecide = !key.fromSaved && feedState.canDecide(),
                         onBack = { backStack.close(key) },
                         // Only the tap that closes the detail decides: a fast second tap
                         // would get "already decided" and hide the Undo.
@@ -162,12 +170,7 @@ fun AppNav(
                 entry<FiltersKey> {
                     // Made in this entry's store, as Saved's: each visit loads afresh.
                     val filters: FiltersViewModel = hiltViewModel()
-                    FiltersRoute(
-                        filters,
-                        status,
-                        onBack = { backStack.close(FiltersKey) },
-                        onMe = { backStack.openMe() }
-                    )
+                    FiltersRoute(filters, onBack = { backStack.close(FiltersKey) })
                 }
                 entry<MeKey> {
                     MeRoute(
