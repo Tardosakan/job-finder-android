@@ -35,6 +35,7 @@ import io.github.tardosakan.jobfinder.ui.feed.canDecide
 import io.github.tardosakan.jobfinder.ui.filters.FiltersRoute
 import io.github.tardosakan.jobfinder.ui.filters.FiltersViewModel
 import io.github.tardosakan.jobfinder.ui.me.MeRoute
+import io.github.tardosakan.jobfinder.ui.me.NotificationsRoute
 import io.github.tardosakan.jobfinder.ui.saved.SavedRoute
 import io.github.tardosakan.jobfinder.ui.saved.SavedViewModel
 import io.github.tardosakan.jobfinder.ui.status.StatusViewModel
@@ -175,7 +176,8 @@ fun AppNav(
                         onBack = { backStack.close(MeKey) },
                         onFilters = { backStack.openFilters() },
                         onMasterCv = { backStack.openOnMe(MasterCvKey) },
-                        onPhoto = { backStack.openOnMe(PhotoKey) }
+                        onPhoto = { backStack.openOnMe(PhotoKey) },
+                        onNotifications = { backStack.openOnMe(NotificationsKey) }
                     )
                 }
                 entry<MasterCvKey> {
@@ -214,6 +216,9 @@ fun AppNav(
                 entry<PhotoKey> {
                     val photo: PhotoViewModel = hiltViewModel()
                     PhotoRoute(photo, onBack = { backStack.close(PhotoKey) })
+                }
+                entry<NotificationsKey> {
+                    NotificationsRoute(settings, onBack = { backStack.close(NotificationsKey) })
                 }
             }
     )

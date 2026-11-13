@@ -158,6 +158,16 @@ class KeysTest {
     }
 
     @Test
+    fun notificationsOpensOnMeAndBackIsMe() {
+        val backStack = mutableListOf<NavKey>(FeedKey)
+        backStack.openOnMe(NotificationsKey)
+        assertEquals(listOf(FeedKey, MeKey, NotificationsKey), backStack)
+
+        backStack.close(NotificationsKey)
+        assertEquals(listOf(FeedKey, MeKey), backStack)
+    }
+
+    @Test
     fun openCheckCvStacksOverSaved() {
         val backStack = mutableListOf<NavKey>(FeedKey, MeKey)
         backStack.openCheckCv(4)
