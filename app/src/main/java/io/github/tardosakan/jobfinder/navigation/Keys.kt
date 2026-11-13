@@ -38,6 +38,10 @@ data class CvItemKey(val cvId: Long, val section: String, val path: String) : Na
 @Serializable
 data object PhotoKey : NavKey
 
+/** The notification switches: on top of Me, as [MasterCvKey]. */
+@Serializable
+data object NotificationsKey : NavKey
+
 /** A tailored CV's check screen: on top of Saved, so Back goes to Saved. */
 @Serializable
 data class CheckCvKey(val tailoredId: Long) : NavKey

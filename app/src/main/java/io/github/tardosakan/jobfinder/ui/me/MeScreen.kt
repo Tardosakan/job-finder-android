@@ -47,10 +47,9 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 /**
  * Me, as the web's Me page: the top bar (Back for [onBack], "Me"), the [greeting], the last
  * run's problems when [run] had any, the Filters item ([onFilters]), the CV items (Master CV:
- * [onMasterCv], Photo: [onPhoto]), Appearance with
- * Dark | Light (showing [theme], the one in effect; a tap calls [onTheme]) and Notifications
- * with the Morning notification's On | Off ([morning]; a tap calls [onMorning]) and the
- * Applied notification's ([applied], [onApplied]).
+ * [onMasterCv], Photo: [onPhoto]), the Notifications item ([onNotifications]: its switches
+ * have their own screen) and Appearance with Dark | Light (showing [theme], the one in
+ * effect; a tap calls [onTheme]).
  */
 @Composable
 fun MeScreen(
@@ -58,13 +57,10 @@ fun MeScreen(
     run: RunStatus?,
     theme: ThemeChoice,
     onTheme: (ThemeChoice) -> Unit,
-    morning: Boolean,
-    onMorning: (Boolean) -> Unit,
-    applied: Boolean,
-    onApplied: (Boolean) -> Unit,
     onFilters: () -> Unit,
     onMasterCv: () -> Unit,
     onPhoto: () -> Unit,
+    onNotifications: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -91,8 +87,13 @@ fun MeScreen(
                 onMasterCv
             )
             MeItem(R.drawable.ic_person, R.string.me_photo, R.string.me_photo_sub, onPhoto)
+            MeItem(
+                R.drawable.ic_notifications,
+                R.string.me_notifications,
+                R.string.me_notifications_sub,
+                onNotifications
+            )
             Appearance(theme, onTheme)
-            Notifications(morning, onMorning, applied, onApplied)
         }
     }
 }
@@ -225,49 +226,6 @@ private fun Appearance(theme: ThemeChoice, onTheme: (ThemeChoice) -> Unit) {
     }
 }
 
-/** Notifications: the Morning and Applied notifications' On | Off, in a card like Appearance. */
-@Composable
-private fun Notifications(
-    morning: Boolean,
-    onMorning: (Boolean) -> Unit,
-    applied: Boolean,
-    onApplied: (Boolean) -> Unit
-) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(
-                    MaterialTheme.colorScheme.surfaceContainerLow,
-                    RoundedCornerShape(12.dp)
-                )
-                .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            stringResource(R.string.me_notifications),
-            style = MaterialTheme.typography.titleSmall
-        )
-        OnOff(R.string.me_morning, morning, onMorning)
-        OnOff(R.string.me_applied, applied, onApplied)
-    }
-}
-
-/** One notification's name and its On | Off. */
-@Composable
-private fun OnOff(name: Int, on: Boolean, onSelect: (Boolean) -> Unit) {
-    Text(stringResource(name), style = MaterialTheme.typography.bodyMedium)
-    ChoiceSwitch(
-        choices = listOf(true, false),
-        selected = on,
-        icon = { if (it) R.drawable.ic_check else R.drawable.ic_close },
-        label = {
-            if (it) stringResource(R.string.me_on) else stringResource(R.string.me_off)
-        },
-        onSelect = onSelect
-    )
-}
-
 @Composable
 private fun PreviewMe(run: RunStatus?, dark: Boolean = false) {
     JobFinderTheme(darkTheme = dark) {
@@ -277,13 +235,10 @@ private fun PreviewMe(run: RunStatus?, dark: Boolean = false) {
                 run = run,
                 theme = if (dark) ThemeChoice.DARK else ThemeChoice.LIGHT,
                 onTheme = {},
-                morning = true,
-                onMorning = {},
-                applied = true,
-                onApplied = {},
                 onFilters = {},
                 onMasterCv = {},
                 onPhoto = {},
+                onNotifications = {},
                 onBack = {}
             )
         }

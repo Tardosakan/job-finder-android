@@ -118,6 +118,7 @@
     <string name="me_dark">Dark</string>
     <string name="me_light">Light</string>
     <string name="me_notifications">Notifications</string>
+    <string name="me_notifications_sub">Morning and Applied</string>
     <string name="me_morning">Morning notification</string>
     <string name="me_applied">Applied notification</string>
     <string name="me_on">On</string>
