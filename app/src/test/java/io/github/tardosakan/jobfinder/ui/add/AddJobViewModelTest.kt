@@ -1,6 +1,7 @@
 package io.github.tardosakan.jobfinder.ui.add
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import io.github.tardosakan.jobfinder.MainDispatcherRule
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.FakeFeedApi
@@ -9,6 +10,7 @@ import io.github.tardosakan.jobfinder.data.network.AddedInDto
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
@@ -41,6 +43,21 @@ class AddJobViewModelTest {
                 .toResponseBody("application/json".toMediaType())
         )
     )
+
+    @Test
+    fun clearedMidSaveLogsNothing() = runTest(rule.dispatcher) {
+        api.addGate = CompletableDeferred() // never answers
+        val log = mutableListOf<String>()
+        val viewModel = AddJobViewModel(FeedRepository(api), savedState) { m, _ -> log += m }
+        viewModel.text(ad)
+        viewModel.save()
+        advanceUntilIdle()
+
+        viewModel.viewModelScope.cancel() // what clearing the ViewModel does
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), log)
+    }
 
     @Test
     fun saveSendsTrimmedTextAndLink() = runTest(rule.dispatcher) {
