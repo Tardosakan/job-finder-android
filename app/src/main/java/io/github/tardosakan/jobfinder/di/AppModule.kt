@@ -19,6 +19,8 @@ import io.github.tardosakan.jobfinder.data.CvSeenStore
 import io.github.tardosakan.jobfinder.data.FeedRepository
 import io.github.tardosakan.jobfinder.data.cvRepositoryFor
 import io.github.tardosakan.jobfinder.data.repositoryFor
+import io.github.tardosakan.jobfinder.work.AndroidNotices
+import io.github.tardosakan.jobfinder.work.Notices
 import javax.inject.Singleton
 
 private const val TAG = "JobFinder"
@@ -52,6 +54,10 @@ object AppModule {
     @Singleton
     fun settingsStore(@ApplicationContext context: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
+
+    /** The looks' posts and checks: the real Android ones. */
+    @Provides
+    fun notices(real: AndroidNotices): Notices = real
 
     /** Failures go to Logcat (filter "JobFinder"). */
     @Provides

@@ -88,7 +88,7 @@ fun notifyApplied(context: Context, jobs: List<SavedJob>) {
             context.getString(R.string.notify_applied_text, job.title, company)
         }
         val notification = NotificationCompat.Builder(context, APPLIED_CHANNEL)
-            .setSmallIcon(R.drawable.ic_cv_ready)
+            .setSmallIcon(R.drawable.ic_check_circle)
             .setContentTitle(context.getString(R.string.notify_applied_title))
             .setContentText(text)
             .setContentIntent(tap)
@@ -104,7 +104,7 @@ fun notifyApplied(context: Context, jobs: List<SavedJob>) {
 }
 
 /** Android 13+ asks the user; before it, notifications are on unless switched off. */
-private fun allowed(context: Context): Boolean =
+internal fun allowed(context: Context): Boolean =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
@@ -129,7 +129,7 @@ fun notifyMorning(context: Context) {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
     val notification = NotificationCompat.Builder(context, MORNING_CHANNEL)
-        .setSmallIcon(R.drawable.ic_cv_ready)
+        .setSmallIcon(R.drawable.ic_cards)
         .setContentTitle(context.getString(R.string.notify_morning_title))
         .setContentText(context.getString(R.string.notify_morning_text))
         .setContentIntent(tap)

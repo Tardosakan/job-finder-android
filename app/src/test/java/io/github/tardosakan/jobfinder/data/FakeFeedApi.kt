@@ -24,7 +24,8 @@ import kotlinx.serialization.json.JsonObject
  * until the test completes it (a slow server); [undoGate] does the same for an Undo, and
  * [undoError], when set, fails only Undo. Saved: [saved] (or [error]); Mark applied answers
  * [appliedText] (or throws [markError]), and waits for [markGate] when one is set. The
- * status: [status] (or throws [statusError], apart from [error]). Filters: [filters] (or
+ * status: [status] (or throws [statusError], apart from [error]; waits for [statusGate]
+ * when one is set). Filters: [filters] (or
  * [error]); saving the form answers [filters] with that form, an `empty` state turned
  * `confirmed` as the server does (or throws [formError]), and waits for [formGate] when one
  * is set; "Looks right" answers [filters] as `confirmed` (or throws [formError]).
@@ -44,6 +45,7 @@ internal class FakeFeedApi(
     var markGate: CompletableDeferred<Unit>? = null,
     var status: StatusDto? = null,
     var statusError: Exception? = null,
+    var statusGate: CompletableDeferred<Unit>? = null,
     var filters: FiltersDto? = null,
     var formError: Exception? = null,
     var formGate: CompletableDeferred<Unit>? = null
@@ -57,6 +59,7 @@ internal class FakeFeedApi(
     val savedForms = mutableListOf<FormDto>()
     var confirms = 0
     var savedCalls = 0
+    var statusCalls = 0
     var makeCvError: Exception? = null
 
     // Jobs added by hand: what was sent, and the answers ([addError], [addGate] for a slow
@@ -117,6 +120,8 @@ internal class FakeFeedApi(
     }
 
     override suspend fun status(): StatusDto {
+        statusCalls++
+        statusGate?.await()
         statusError?.let { throw it }
         return checkNotNull(status)
     }
