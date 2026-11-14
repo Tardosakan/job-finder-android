@@ -1,11 +1,13 @@
 package io.github.tardosakan.jobfinder.ui.saved
 
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,6 +23,7 @@ import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.model.Stage
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
+import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -308,6 +311,52 @@ class SavedScreenTest {
         compose.onNodeWithText(text(R.string.saved_remove)).performClick()
         compose.onNodeWithText(text(R.string.saved_remove)).performClick() // the dialog's button
         assertEquals(listOf("remove 21"), calls)
+    }
+
+    /** Saved under a [StateRestorationTester]: it can act out turning the phone. */
+    private fun restorable(state: SavedUiState): StateRestorationTester {
+        val tester = StateRestorationTester(compose)
+        tester.setContent {
+            JobFinderTheme(darkTheme = false) {
+                Surface {
+                    SavedScreen(
+                        state = state,
+                        onRefresh = {},
+                        onOpen = {},
+                        onMarkApplied = {},
+                        onMakeCv = {},
+                        onCheckCv = {},
+                        onNoticeShown = {},
+                        onBack = {},
+                        status = null,
+                        onAdd = {}
+                    )
+                }
+            }
+        }
+        return tester
+    }
+
+    @Test
+    fun editDialogSurvivesTurning() {
+        val tester = restorable(SavedUiState.Ready(listOf(added)))
+        compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
+        compose.onNodeWithText(text(R.string.saved_edit)).performClick()
+
+        tester.emulateSavedInstanceStateRestore()
+
+        compose.onNodeWithText(text(R.string.added_title_label)).assertExists()
+    }
+
+    @Test
+    fun removeConfirmSurvivesTurning() {
+        val tester = restorable(SavedUiState.Ready(listOf(added)))
+        compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
+        compose.onNodeWithText(text(R.string.saved_remove)).performClick()
+
+        tester.emulateSavedInstanceStateRestore()
+
+        compose.onNodeWithText(text(R.string.saved_remove_confirm)).assertExists()
     }
 
     @Test

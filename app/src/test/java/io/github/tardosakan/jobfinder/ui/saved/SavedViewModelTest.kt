@@ -324,6 +324,40 @@ class SavedViewModelTest {
     }
 
     @Test
+    fun aRefreshDuringALoadLoadsAgainAfter() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        val gate = CompletableDeferred<Unit>()
+        api.savedGate = gate
+        viewModel.refresh(quiet = true) // a poll: it will answer a, b, c
+        advanceTimeBy(1)
+
+        api.saved = SavedDto(rows + row(4)) // a job added meanwhile
+        viewModel.refresh(quiet = true) // after the add: skipped, a load runs
+        api.savedGate = null
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(3, api.savedCalls)
+        assertEquals(listOf(a, b, c, row(4).toSavedJob()), viewModel.ready().jobs)
+    }
+
+    @Test
+    fun oneLoadAfterManyAsks() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        val gate = CompletableDeferred<Unit>()
+        api.savedGate = gate
+        viewModel.refresh(quiet = true)
+        advanceTimeBy(1)
+
+        repeat(3) { viewModel.refresh(quiet = true) }
+        api.savedGate = null
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(3, api.savedCalls) // the first load, the gated one, one more
+    }
+
+    @Test
     fun removeAppliedSaysSo() = runTest(rule.dispatcher) {
         val viewModel = loaded()
         api.addedError = httpError(409)

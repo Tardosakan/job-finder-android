@@ -10,6 +10,7 @@ import io.github.tardosakan.jobfinder.data.FeedRepository
 import io.github.tardosakan.jobfinder.data.problemText
 import java.io.IOException
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -86,6 +87,8 @@ class AddJobViewModel @Inject constructor(
                 failed(e, null)
             } catch (e: SerializationException) {
                 failed(e, null)
+            } catch (e: CancellationException) {
+                throw e // the form went away: not a fault (it is an IllegalStateException)
             } catch (e: IllegalStateException) {
                 failed(e, null)
             }

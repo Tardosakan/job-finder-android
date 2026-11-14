@@ -3,6 +3,8 @@ package io.github.tardosakan.jobfinder.ui.add
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -102,6 +104,33 @@ class AddJobScreenTest {
         compose.waitForIdle()
 
         assertEquals(listOf("paste Backend developer, Példa Kft."), calls)
+    }
+
+    @Test
+    fun pasteOfANonTextClipAddsNothing() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        clipboard.setPrimaryClip(ClipData.newRawUri("", Uri.parse("content://x/1")))
+        show(AddJobUiState())
+
+        compose.onNodeWithText(text(R.string.add_paste)).performClick()
+        compose.waitForIdle()
+
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test
+    fun pasteOfAnIntentClipAddsNothing() {
+        // coerceToText would turn it into "intent:#Intent;…" text.
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        clipboard.setPrimaryClip(ClipData.newIntent("", Intent(Intent.ACTION_VIEW)))
+        show(AddJobUiState())
+
+        compose.onNodeWithText(text(R.string.add_paste)).performClick()
+        compose.waitForIdle()
+
+        assertEquals(emptyList<String>(), calls)
     }
 
     @Test

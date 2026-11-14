@@ -27,7 +27,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -56,7 +55,6 @@ fun AddJobScreen(
     modifier: Modifier = Modifier
 ) {
     val clipboard = LocalClipboard.current
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // Back waits too while saving (as ✕): the form closes once the server said yes.
     BackHandler(enabled = state.saving) {}
@@ -111,9 +109,11 @@ fun AddJobScreen(
                 TextButton(
                     onClick = {
                         scope.launch {
+                            // Text only: a link to a file or an app (an image, say) is not an
+                            // ad, and reading it would block the screen.
                             val clip = clipboard.getClipEntry()?.clipData
                             val text = clip?.takeIf { it.itemCount > 0 }
-                                ?.getItemAt(0)?.coerceToText(context)?.toString()
+                                ?.getItemAt(0)?.text?.toString()
                             if (!text.isNullOrBlank()) onPaste(text)
                         }
                     }
