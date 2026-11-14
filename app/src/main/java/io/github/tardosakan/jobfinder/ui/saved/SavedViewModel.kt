@@ -55,6 +55,10 @@ class SavedViewModel @Inject constructor(
     val uiState: StateFlow<SavedUiState> = state.asStateFlow()
 
     private var loading: Job? = null
+
+    // A load was asked for while one ran (the add, an edit, a poll): it comes after that one,
+    // which may have started before the change.
+    private var loadAgain = false
     private var polling: Job? = null
 
     // Added jobs removed during this visit: a load that started before the removal still
@@ -66,11 +70,16 @@ class SavedViewModel @Inject constructor(
     }
 
     /**
-     * Loads the list again (pull to refresh); does nothing while a load runs or with no server.
-     * A [quiet] load (the poll, after "Make CV") shows no spinner.
+     * Loads the list again (pull to refresh); does nothing with no server. Asked while a load
+     * runs, one quiet load follows it (however many times it was asked). A [quiet] load (the
+     * poll, after "Make CV") shows no spinner.
      */
     fun refresh(quiet: Boolean = false) {
-        if (repository == null || loading?.isActive == true) return
+        if (repository == null) return
+        if (loading?.isActive == true) {
+            loadAgain = true
+            return
+        }
         state.update {
             if (it is SavedUiState.Ready) {
                 if (quiet) it else it.copy(refreshing = true, refreshFailed = false)
@@ -97,6 +106,12 @@ class SavedViewModel @Inject constructor(
                 loadFailed(e)
             } catch (e: SerializationException) {
                 loadFailed(e)
+            } finally {
+                loading = null
+                if (loadAgain) {
+                    loadAgain = false
+                    refresh(quiet = true)
+                }
             }
         }
     }

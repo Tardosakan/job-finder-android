@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -180,8 +181,9 @@ private fun AddedMenu(
     onRemove: () -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf(false) }
-    var confirming by remember { mutableStateOf(false) }
+    // Saveable: turning the phone keeps a dialog open (each row keyed by its decision id).
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var confirming by rememberSaveable { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.size(24.dp)) {
             Icon(
