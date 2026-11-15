@@ -68,7 +68,7 @@ private val DOCUMENT_COLUMNS = arrayOf(
     Document.COLUMN_LAST_MODIFIED
 )
 
-/** [files] as the picker's rows (no size known before the download: null). */
+/** [files] as the picker's rows (size null only from a server that doesn't send it). */
 fun fileRows(files: List<PickerFile>, projection: Array<out String>?): Cursor {
     val cursor = MatrixCursor(projection ?: DOCUMENT_COLUMNS)
     files.forEach { file ->
@@ -78,6 +78,7 @@ fun fileRows(files: List<PickerFile>, projection: Array<out String>?): Cursor {
             .add(Document.COLUMN_DISPLAY_NAME, file.name)
             .add(Document.COLUMN_SUMMARY, file.summary)
             .add(Document.COLUMN_FLAGS, 0)
+            .add(Document.COLUMN_SIZE, file.size)
     }
     return cursor
 }

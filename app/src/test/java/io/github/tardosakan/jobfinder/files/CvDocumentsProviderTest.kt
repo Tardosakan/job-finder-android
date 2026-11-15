@@ -18,7 +18,7 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(AndroidJUnit4::class)
 class CvDocumentsProviderTest {
     private val files =
-        listOf(PickerFile(11, "Teszt Elek - CV - Minta Kft.pdf", "Junior SOC Analyst"))
+        listOf(PickerFile(11, "Junior SOC Analyst - Minta Kft.pdf", "Junior SOC Analyst", 2345))
 
     private fun tempDir(): File = Files.createTempDirectory("picker").toFile()
 
@@ -44,6 +44,15 @@ class CvDocumentsProviderTest {
             "Junior SOC Analyst",
             cursor.getString(cursor.getColumnIndexOrThrow(Document.COLUMN_SUMMARY))
         )
+        assertEquals(2345L, cursor.getLong(cursor.getColumnIndexOrThrow(Document.COLUMN_SIZE)))
+    }
+
+    @Test
+    fun unknownSizeStaysNull() {
+        val cursor = fileRows(listOf(files[0].copy(size = null)), null)
+
+        cursor.moveToFirst()
+        assertTrue(cursor.isNull(cursor.getColumnIndexOrThrow(Document.COLUMN_SIZE)))
     }
 
     @Test
