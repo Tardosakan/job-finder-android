@@ -472,7 +472,7 @@ private val sampleFilters =
         state = FilterState.CONFIRMED,
         form =
             FilterForm(
-                places = listOf("Szeged", "Csongrád-Csanád megye"),
+                places = listOf("Budapest", "Pest megye"),
                 remoteOk = true,
                 jobTypes = listOf("IT support / helpdesk", "network"),
                 level = Level.JUNIOR,
