@@ -17,10 +17,13 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import retrofit2.HttpException
@@ -355,6 +358,71 @@ class SavedViewModelTest {
         advanceUntilIdle()
 
         assertEquals(3, api.savedCalls) // the first load, the gated one, one more
+    }
+
+    @Test
+    fun aPullDuringAQuietLoadShowsTheSpinner() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        val gate1 = CompletableDeferred<Unit>()
+        val gate2 = CompletableDeferred<Unit>()
+        api.savedGate = gate1
+        viewModel.refresh(quiet = true) // a poll
+        advanceTimeBy(1)
+
+        viewModel.refresh() // the pull
+        assertTrue(viewModel.ready().refreshing)
+        api.savedGate = gate2
+        gate1.complete(Unit)
+        runCurrent()
+        assertTrue(viewModel.ready().refreshing) // the pull's own load runs
+        gate2.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.ready().refreshing)
+        assertFalse(viewModel.ready().refreshFailed)
+        assertEquals(3, api.savedCalls)
+    }
+
+    @Test
+    fun aPullAfterAFailedQuietLoadShowsItsOwnAnswer() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        val gate1 = CompletableDeferred<Unit>()
+        val gate2 = CompletableDeferred<Unit>()
+        api.savedGate = gate1
+        viewModel.refresh(quiet = true)
+        advanceTimeBy(1)
+
+        viewModel.refresh()
+        api.savedGate = gate2
+        api.error = IOException("no route to host")
+        gate1.complete(Unit)
+        runCurrent()
+        assertTrue(viewModel.ready().refreshing)
+        assertFalse(viewModel.ready().refreshFailed)
+        api.error = null
+        gate2.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(SavedUiState.Ready(listOf(a, b, c)), viewModel.uiState.value)
+        assertEquals(1, errors.size)
+    }
+
+    @Test
+    fun quietAsksStayQuiet() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        val gate = CompletableDeferred<Unit>()
+        api.savedGate = gate
+        viewModel.refresh(quiet = true)
+        advanceTimeBy(1)
+
+        repeat(2) { viewModel.refresh(quiet = true) }
+        assertFalse(viewModel.ready().refreshing)
+        api.savedGate = null
+        gate.complete(Unit)
+        runCurrent()
+        assertFalse(viewModel.ready().refreshing)
+        advanceUntilIdle()
+        assertFalse(viewModel.ready().refreshing)
     }
 
     @Test
