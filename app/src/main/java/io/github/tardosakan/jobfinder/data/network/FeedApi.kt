@@ -28,6 +28,23 @@ interface FeedApi {
     ): FeedDto
 
     /**
+     * The profile's settings; the app uses the pay choice.
+     *
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @GET("api/settings")
+    suspend fun settings(): SettingsDto
+
+    /**
+     * Saves the pay choice (only that field: the server leaves the others alone).
+     *
+     * @throws retrofit2.HttpException 422 for a period the server doesn't know.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @POST("api/settings")
+    suspend fun savePay(@Body body: PayInDto): SettingsDto
+
+    /**
      * One job's detail, ranked as the feed ranks it now.
      *
      * @throws retrofit2.HttpException 404 when the job is no longer in the feed.

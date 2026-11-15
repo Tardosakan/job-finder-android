@@ -93,6 +93,28 @@ class FeedViewModelTest {
     }
 
     @Test
+    fun aQuietRefreshShowsNoSpinner() = runTest(rule.dispatcher) {
+        // A new pay choice: only the salary text changes, so nothing spins.
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        api.feed = feedOf(newJobs)
+        viewModel.refresh(quiet = true)
+        assertEquals(FeedUiState.Ready(oldJobs), viewModel.uiState.value)
+        advanceUntilIdle()
+        assertEquals(FeedUiState.Ready(newJobs), viewModel.uiState.value)
+    }
+
+    @Test
+    fun aFailedQuietRefreshKeepsTheJobsAsTheyWere() = runTest(rule.dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        api.error = IOException("Tailscale off")
+        viewModel.refresh(quiet = true)
+        advanceUntilIdle()
+        assertEquals(FeedUiState.Ready(oldJobs), viewModel.uiState.value)
+    }
+
+    @Test
     fun aFailedRefreshKeepsTheJobs() = runTest(rule.dispatcher) {
         val viewModel = viewModel()
         advanceUntilIdle()

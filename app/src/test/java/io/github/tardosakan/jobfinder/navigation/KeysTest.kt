@@ -180,12 +180,12 @@ class KeysTest {
     }
 
     @Test
-    fun notificationsOpensOnMeAndBackIsMe() {
+    fun settingsOpensOnMeAndBackIsMe() {
         val backStack = mutableListOf<NavKey>(FeedKey)
-        backStack.openOnMe(NotificationsKey)
-        assertEquals(listOf(FeedKey, MeKey, NotificationsKey), backStack)
+        backStack.openOnMe(SettingsKey)
+        assertEquals(listOf(FeedKey, MeKey, SettingsKey), backStack)
 
-        backStack.close(NotificationsKey)
+        backStack.close(SettingsKey)
         assertEquals(listOf(FeedKey, MeKey), backStack)
     }
 

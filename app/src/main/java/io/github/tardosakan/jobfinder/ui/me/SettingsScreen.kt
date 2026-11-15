@@ -1,0 +1,200 @@
+package io.github.tardosakan.jobfinder.ui.me
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tardosakan.jobfinder.R
+import io.github.tardosakan.jobfinder.model.PayPeriod
+import io.github.tardosakan.jobfinder.ui.ChoiceSwitch
+import io.github.tardosakan.jobfinder.ui.SettingsViewModel
+import io.github.tardosakan.jobfinder.ui.TopBar
+import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
+
+/**
+ * Settings with the app's shared [settingsViewModel] (the notification switches, kept on the
+ * phone) and [payViewModel] (the pay choice, kept on the server). [onPayChanged] runs once a
+ * new pay choice is saved. Back calls [onBack].
+ */
+@Composable
+fun SettingsRoute(
+    settingsViewModel: SettingsViewModel,
+    payViewModel: PayViewModel,
+    onPayChanged: () -> Unit,
+    onBack: () -> Unit
+) {
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+    val pay by payViewModel.uiState.collectAsStateWithLifecycle()
+    SettingsScreen(
+        morning = settings?.morning ?: true,
+        onMorning = settingsViewModel::setMorning,
+        applied = settings?.applied ?: true,
+        onApplied = settingsViewModel::setApplied,
+        pay = pay,
+        onPay = { payViewModel.choose(it, onPayChanged) },
+        onBack = onBack
+    )
+}
+
+/**
+ * Settings, opened from Me: the top bar (Back for [onBack], "Settings"); Notifications with
+ * the Morning notification's On | Off ([morning]; a tap calls [onMorning]) and the Applied
+ * notification's ([applied], [onApplied]); then Pay: "Show pay as" with
+ * Hour | Week | Month | Year ([pay]; a tap calls [onPay]), the note under it, and "Not saved"
+ * after a failed save. With no answer from the server, a line says so instead of the choices.
+ */
+@Composable
+fun SettingsScreen(
+    morning: Boolean,
+    onMorning: (Boolean) -> Unit,
+    applied: Boolean,
+    onApplied: (Boolean) -> Unit,
+    pay: PayUiState,
+    onPay: (PayPeriod) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = { TopBar(title = stringResource(R.string.me_settings), onBack = onBack) }
+    ) { contentPadding ->
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(contentPadding)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SectionLabel(R.string.me_notifications)
+            SettingsCard {
+                OnOff(R.string.me_morning, morning, onMorning)
+                OnOff(R.string.me_applied, applied, onApplied)
+            }
+            SectionLabel(R.string.pay_title)
+            SettingsCard {
+                Text(
+                    stringResource(R.string.pay_label),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                val chosen = pay.pay
+                if (chosen == null) {
+                    if (pay.unreachable) Muted(R.string.pay_unreachable)
+                } else {
+                    ChoiceSwitch(
+                        choices = PayPeriod.entries,
+                        selected = chosen,
+                        icon = { null },
+                        label = { stringResource(it.label()) },
+                        onSelect = onPay,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Muted(R.string.pay_sub)
+                if (pay.notSaved) {
+                    Text(
+                        stringResource(R.string.pay_not_saved),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+    }
+}
+
+@StringRes
+private fun PayPeriod.label(): Int = when (this) {
+    PayPeriod.HOUR -> R.string.pay_hour
+    PayPeriod.WEEK -> R.string.pay_week
+    PayPeriod.MONTH -> R.string.pay_month
+    PayPeriod.YEAR -> R.string.pay_year
+}
+
+/** A section's small heading over its card ("Notifications", "Pay"). */
+@Composable
+private fun SectionLabel(@StringRes text: Int) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, top = 16.dp)
+    )
+}
+
+@Composable
+private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(
+                    MaterialTheme.colorScheme.surfaceContainerLow,
+                    RoundedCornerShape(12.dp)
+                )
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content
+    )
+}
+
+@Composable
+private fun Muted(@StringRes text: Int) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+/** One notification's name and its On | Off. */
+@Composable
+private fun OnOff(@StringRes name: Int, on: Boolean, onSelect: (Boolean) -> Unit) {
+    Text(stringResource(name), style = MaterialTheme.typography.bodyMedium)
+    ChoiceSwitch(
+        choices = listOf(true, false),
+        selected = on,
+        icon = { if (it) R.drawable.ic_check else R.drawable.ic_close },
+        label = {
+            if (it) stringResource(R.string.me_on) else stringResource(R.string.me_off)
+        },
+        onSelect = onSelect
+    )
+}
+
+@Preview(name = "Settings", showSystemUi = true)
+@Composable
+private fun SettingsScreenPreview() {
+    JobFinderTheme {
+        Surface {
+            SettingsScreen(
+                morning = true,
+                onMorning = {},
+                applied = false,
+                onApplied = {},
+                pay = PayUiState(PayPeriod.MONTH),
+                onPay = {},
+                onBack = {}
+            )
+        }
+    }
+}

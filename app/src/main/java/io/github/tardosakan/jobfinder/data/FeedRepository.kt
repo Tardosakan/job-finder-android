@@ -9,6 +9,7 @@ import io.github.tardosakan.jobfinder.data.network.FiltersDto
 import io.github.tardosakan.jobfinder.data.network.FormDto
 import io.github.tardosakan.jobfinder.data.network.HeadingInDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
+import io.github.tardosakan.jobfinder.data.network.PayInDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
 import io.github.tardosakan.jobfinder.data.network.RequirementDto
 import io.github.tardosakan.jobfinder.data.network.SavedCvDto
@@ -26,6 +27,7 @@ import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
 import io.github.tardosakan.jobfinder.model.Level
 import io.github.tardosakan.jobfinder.model.NextRun
+import io.github.tardosakan.jobfinder.model.PayPeriod
 import io.github.tardosakan.jobfinder.model.Reading
 import io.github.tardosakan.jobfinder.model.Reason
 import io.github.tardosakan.jobfinder.model.Requirement
@@ -74,6 +76,13 @@ class FeedRepository(private val api: FeedApi) {
             runInProgress = answer.runInProgress
         )
     }
+
+    /** How the profile wants pay shown. */
+    suspend fun payPeriod(): PayPeriod = PayPeriod.of(api.settings().payPeriod)
+
+    /** Saves [pay]; the answer is what the server now has. */
+    suspend fun setPayPeriod(pay: PayPeriod): PayPeriod =
+        PayPeriod.of(api.savePay(PayInDto(pay.wire)).payPeriod)
 
     /** One job in full; a 404 `HttpException` when it is no longer in the feed. */
     suspend fun job(id: Long): JobDetail = api.job(id).toJobDetail().also { jobsSeen[id] = it }

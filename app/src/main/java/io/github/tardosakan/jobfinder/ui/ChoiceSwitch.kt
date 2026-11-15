@@ -13,7 +13,7 @@ import androidx.compose.ui.res.painterResource
 /**
  * A pill of two or more halves, the chosen one filled, each with its icon and label, as the
  * web's `.jf-switch` (the Feed's Cards | List, Me's Dark | Light). A tap on one calls
- * [onSelect] with it. [icon] gives each choice's drawable, [label] its text.
+ * [onSelect] with it. [icon] gives each choice's drawable (`null`: none), [label] its text.
  *
  * `<T>` makes it work for any kind of choice: the Feed passes `FeedView`s, Me `ThemeChoice`s.
  */
@@ -21,7 +21,7 @@ import androidx.compose.ui.res.painterResource
 fun <T> ChoiceSwitch(
     choices: List<T>,
     selected: T,
-    icon: (T) -> Int,
+    icon: (T) -> Int?,
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier
@@ -34,11 +34,13 @@ fun <T> ChoiceSwitch(
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = choices.size),
                 // Our icon in every half, instead of the default check mark on the chosen one.
                 icon = {
-                    Icon(
-                        painterResource(icon(choice)),
-                        contentDescription = null,
-                        modifier = Modifier.size(SegmentedButtonDefaults.IconSize)
-                    )
+                    icon(choice)?.let {
+                        Icon(
+                            painterResource(it),
+                            contentDescription = null,
+                            modifier = Modifier.size(SegmentedButtonDefaults.IconSize)
+                        )
+                    }
                 }
             ) {
                 Text(label(choice))

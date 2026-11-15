@@ -11,7 +11,9 @@ import io.github.tardosakan.jobfinder.data.network.FiltersDto
 import io.github.tardosakan.jobfinder.data.network.FormDto
 import io.github.tardosakan.jobfinder.data.network.HeadingInDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
+import io.github.tardosakan.jobfinder.data.network.PayInDto
 import io.github.tardosakan.jobfinder.data.network.SavedDto
+import io.github.tardosakan.jobfinder.data.network.SettingsDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.JsonObject
@@ -48,7 +50,10 @@ internal class FakeFeedApi(
     var statusGate: CompletableDeferred<Unit>? = null,
     var filters: FiltersDto? = null,
     var formError: Exception? = null,
-    var formGate: CompletableDeferred<Unit>? = null
+    var formGate: CompletableDeferred<Unit>? = null,
+    var settings: SettingsDto? = null,
+    var settingsError: Exception? = null,
+    var settingsGate: CompletableDeferred<Unit>? = null
 ) : FeedApi {
     val sorts = mutableListOf<String>()
     val jobIds = mutableListOf<Long>()
@@ -57,6 +62,7 @@ internal class FakeFeedApi(
     val marked = mutableListOf<Long>()
     val madeCv = mutableListOf<Long>()
     val savedForms = mutableListOf<FormDto>()
+    val savedPays = mutableListOf<String>()
     var confirms = 0
     var savedCalls = 0
     var statusCalls = 0
@@ -166,5 +172,17 @@ internal class FakeFeedApi(
     override suspend fun removeAdded(decisionId: Long) {
         removed += decisionId
         addedError?.let { throw it }
+    }
+
+    override suspend fun settings(): SettingsDto {
+        settingsError?.let { throw it }
+        return checkNotNull(settings)
+    }
+
+    override suspend fun savePay(body: PayInDto): SettingsDto {
+        settingsGate?.await()
+        settingsError?.let { throw it }
+        savedPays += body.payPeriod
+        return checkNotNull(settings).copy(payPeriod = body.payPeriod).also { settings = it }
     }
 }
