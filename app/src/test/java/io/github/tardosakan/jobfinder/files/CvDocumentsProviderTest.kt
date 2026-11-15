@@ -1,12 +1,14 @@
 package io.github.tardosakan.jobfinder.files
 
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract.Document
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -73,13 +75,43 @@ class CvDocumentsProviderTest {
         val dir = tempDir()
 
         val descriptor = openCopy(dir, 11, "%PDF-1.4 made up".toByteArray())
-        val copy = File(dir, "11.pdf")
-        assertTrue(copy.exists())
+        val copy = dir.listFiles()!!.single()
+        assertTrue(copy.name.startsWith("11-") && copy.name.endsWith(".pdf"))
 
         descriptor.close()
         shadowOf(Looper.getMainLooper()).idle()
 
         assertFalse(copy.exists())
+    }
+
+    @Test
+    fun copyKeepsTheApprovalTime() {
+        val dir = tempDir()
+        val pdf = "%PDF-1.4 made up".toByteArray()
+
+        openCopy(dir, 11, pdf, modified = 1_761_642_000_000)
+        openCopy(dir, 11, pdf, modified = 1_761_642_000_000)
+
+        // Every open looks the same to the reading app, so Chrome sees no "changed" file.
+        val times = dir.listFiles()!!.map { it.lastModified() }
+        assertEquals(listOf(1_761_642_000_000L, 1_761_642_000_000L), times)
+    }
+
+    @Test
+    fun twoOpensAtOnceGetTheirOwnCopies() {
+        val dir = tempDir()
+        val pdf = "%PDF-1.4 made up".toByteArray()
+
+        val first = openCopy(dir, 11, pdf)
+        val second = openCopy(dir, 11, pdf)
+        assertEquals(2, dir.listFiles()!!.size)
+
+        second.close()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // The first reader still gets the whole PDF, untouched by the second open.
+        val read = ParcelFileDescriptor.AutoCloseInputStream(first).use { it.readBytes() }
+        assertArrayEquals(pdf, read)
     }
 
     @Test
