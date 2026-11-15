@@ -6,8 +6,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tardosakan.jobfinder.R
+import io.github.tardosakan.jobfinder.model.PayPeriod
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
 import org.junit.Assert.assertEquals
@@ -18,19 +20,21 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class NotificationsScreenTest {
+class SettingsScreenTest {
     @get:Rule val compose = createComposeRule()
 
     /** What the screen reported, in order: "morning false", "back", … */
     private val calls = mutableListOf<String>()
 
-    private fun showNotifications() {
+    private fun showSettings(pay: PayUiState = PayUiState(PayPeriod.MONTH)) {
         compose.setScreen {
-            NotificationsScreen(
+            SettingsScreen(
                 morning = true,
                 onMorning = { calls += "morning $it" },
                 applied = true,
                 onApplied = { calls += "applied $it" },
+                pay = pay,
+                onPay = { calls += "pay $it" },
                 onBack = { calls += "back" }
             )
         }
@@ -38,8 +42,9 @@ class NotificationsScreenTest {
 
     @Test
     fun showsItsTitleAndBothSwitches() {
-        showNotifications()
+        showSettings()
 
+        compose.onNodeWithText(text(R.string.me_settings)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.me_notifications)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.me_morning)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.me_applied)).assertIsDisplayed()
@@ -47,7 +52,7 @@ class NotificationsScreenTest {
 
     @Test
     fun theMorningSwitchSwitchesItOff() {
-        showNotifications()
+        showSettings()
 
         // Two switches show On | Off: the morning one is the first.
         compose.onAllNodesWithText(text(R.string.me_off))[0].performClick()
@@ -57,7 +62,7 @@ class NotificationsScreenTest {
 
     @Test
     fun theAppliedSwitchSwitchesItOff() {
-        showNotifications()
+        showSettings()
 
         compose.onAllNodesWithText(text(R.string.me_off))[1].performClick()
 
@@ -66,10 +71,45 @@ class NotificationsScreenTest {
 
     @Test
     fun backGoesBack() {
-        showNotifications()
+        showSettings()
 
         compose.onNodeWithContentDescription(text(R.string.detail_back)).performClick()
 
         assertEquals(listOf("back"), calls)
+    }
+
+    @Test
+    fun payShowsTheFourChoices() {
+        showSettings()
+
+        compose.onNodeWithText(text(R.string.pay_label)).performScrollTo().assertIsDisplayed()
+        for (choice in listOf(R.string.pay_hour, R.string.pay_week, R.string.pay_month)) {
+            compose.onNodeWithText(text(choice)).performScrollTo().assertIsDisplayed()
+        }
+        compose.onNodeWithText(text(R.string.pay_year)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun yearAsksForYear() {
+        showSettings()
+
+        compose.onNodeWithText(text(R.string.pay_year)).performScrollTo().performClick()
+
+        assertEquals(listOf("pay ${PayPeriod.YEAR}"), calls)
+    }
+
+    @Test
+    fun aFailedSaveSaysSo() {
+        showSettings(PayUiState(PayPeriod.MONTH, notSaved = true))
+
+        compose.onNodeWithText(text(R.string.pay_not_saved)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun noAnswerShowsNoChoices() {
+        showSettings(PayUiState(unreachable = true))
+
+        compose.onNodeWithText(text(R.string.pay_unreachable)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.pay_year)).assertDoesNotExist()
     }
 }

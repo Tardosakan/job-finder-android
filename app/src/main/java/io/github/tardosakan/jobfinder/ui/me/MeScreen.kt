@@ -47,8 +47,8 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 /**
  * Me, as the web's Me page: the top bar (Back for [onBack], "Me"), the [greeting], the last
  * run's problems when [run] had any, the Filters item ([onFilters]), the CV items (Master CV:
- * [onMasterCv], Photo: [onPhoto]), the Notifications item ([onNotifications]: its switches
- * have their own screen) and Appearance with Dark | Light (showing [theme], the one in
+ * [onMasterCv], Photo: [onPhoto]), the Settings item ([onSettings]: the notification switches
+ * and Pay) and Appearance with Dark | Light (showing [theme], the one in
  * effect; a tap calls [onTheme]).
  */
 @Composable
@@ -60,7 +60,7 @@ fun MeScreen(
     onFilters: () -> Unit,
     onMasterCv: () -> Unit,
     onPhoto: () -> Unit,
-    onNotifications: () -> Unit,
+    onSettings: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -89,9 +89,9 @@ fun MeScreen(
             MeItem(R.drawable.ic_person, R.string.me_photo, R.string.me_photo_sub, onPhoto)
             MeItem(
                 R.drawable.ic_notifications,
-                R.string.me_notifications,
-                R.string.me_notifications_sub,
-                onNotifications
+                R.string.me_settings,
+                R.string.me_settings_sub,
+                onSettings
             )
             Appearance(theme, onTheme)
         }
@@ -238,7 +238,7 @@ private fun PreviewMe(run: RunStatus?, dark: Boolean = false) {
                 onFilters = {},
                 onMasterCv = {},
                 onPhoto = {},
-                onNotifications = {},
+                onSettings = {},
                 onBack = {}
             )
         }

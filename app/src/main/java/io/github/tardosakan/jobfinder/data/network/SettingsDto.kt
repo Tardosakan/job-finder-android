@@ -1,0 +1,15 @@
+package io.github.tardosakan.jobfinder.data.network
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** `GET` and `POST /api/settings`'s answer (job-finder: `web/app.py`, `SettingsOut`). */
+@Serializable
+data class SettingsDto(
+    @SerialName("cv_after_like") val cvAfterLike: Boolean,
+    @SerialName("pay_period") val payPeriod: String
+)
+
+/** The pay choice to save: `"hour"`, `"week"`, `"month"` or `"year"` (only this field). */
+@Serializable
+data class PayInDto(@SerialName("pay_period") val payPeriod: String)

@@ -60,10 +60,19 @@ class FeedViewModel @Inject constructor(
         refresh()
     }
 
-    /** Loads the feed again (pull to refresh); does nothing while a load runs or with no server. */
-    fun refresh() {
-        if (repository == null || loading?.isActive == true) return
-        state.update { startedState(it) }
+    /**
+     * Loads the feed again (pull to refresh); does nothing while a load runs or with no server.
+     * [quiet] (a new pay choice: only the salary text changes): no spinner, a failure
+     * leaves the jobs as they were without a word, and a load already running starts again
+     * (it may have read the old choice).
+     */
+    fun refresh(quiet: Boolean = false) {
+        if (repository == null) return
+        if (loading?.isActive == true) {
+            if (!quiet) return
+            loading?.cancel()
+        }
+        if (!quiet) state.update { startedState(it) }
         loading = viewModelScope.launch {
             // Only these three: a CancellationException (the ViewModel is gone) must go on.
             try {
@@ -79,11 +88,11 @@ class FeedViewModel @Inject constructor(
                     )
                 }
             } catch (e: IOException) {
-                failed(e) // no network, Tailscale off, the Asus down
+                failed(e, quiet) // no network, Tailscale off, the Asus down
             } catch (e: HttpException) {
-                failed(e) // the server answered with an error (403, 500…)
+                failed(e, quiet) // the server answered with an error (403, 500…)
             } catch (e: SerializationException) {
-                failed(e) // the JSON isn't what the app expects
+                failed(e, quiet) // the JSON isn't what the app expects
             }
         }
     }
@@ -99,9 +108,9 @@ class FeedViewModel @Inject constructor(
         refresh()
     }
 
-    private fun failed(e: Exception) {
+    private fun failed(e: Exception, quiet: Boolean = false) {
         errorLog.log("Couldn't load or save the feed", e)
-        state.update { failedState(it) }
+        if (!quiet) state.update { failedState(it) }
     }
 
     /**

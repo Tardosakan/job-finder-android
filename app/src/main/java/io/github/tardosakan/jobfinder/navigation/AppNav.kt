@@ -36,7 +36,8 @@ import io.github.tardosakan.jobfinder.ui.feed.canDecide
 import io.github.tardosakan.jobfinder.ui.filters.FiltersRoute
 import io.github.tardosakan.jobfinder.ui.filters.FiltersViewModel
 import io.github.tardosakan.jobfinder.ui.me.MeRoute
-import io.github.tardosakan.jobfinder.ui.me.NotificationsRoute
+import io.github.tardosakan.jobfinder.ui.me.PayViewModel
+import io.github.tardosakan.jobfinder.ui.me.SettingsRoute
 import io.github.tardosakan.jobfinder.ui.saved.SavedRoute
 import io.github.tardosakan.jobfinder.ui.saved.SavedViewModel
 import io.github.tardosakan.jobfinder.ui.status.StatusViewModel
@@ -70,6 +71,9 @@ fun AppNav(
     val feed: FeedViewModel = hiltViewModel()
     // Out here too: the Feed, Saved and Me show the same run.
     val status: StatusViewModel = hiltViewModel()
+    // Out here as well: a pay save must outlive Settings (Back right after a tap would
+    // cancel it in the entry's store, and the Feed would never reload).
+    val pay: PayViewModel = hiltViewModel()
     // A notification's tap (after the ViewModels: the Feed's tap reloads both).
     LaunchedEffect(open) {
         val opened = backStack.openFromNotification(open) {
@@ -186,7 +190,7 @@ fun AppNav(
                         onFilters = { backStack.openFilters() },
                         onMasterCv = { backStack.openOnMe(MasterCvKey) },
                         onPhoto = { backStack.openOnMe(PhotoKey) },
-                        onNotifications = { backStack.openOnMe(NotificationsKey) }
+                        onSettings = { backStack.openOnMe(SettingsKey) }
                     )
                 }
                 entry<MasterCvKey> {
@@ -226,8 +230,16 @@ fun AppNav(
                     val photo: PhotoViewModel = hiltViewModel()
                     PhotoRoute(photo, onBack = { backStack.close(PhotoKey) })
                 }
-                entry<NotificationsKey> {
-                    NotificationsRoute(settings, onBack = { backStack.close(NotificationsKey) })
+                entry<SettingsKey> {
+                    // Each visit reads the choice afresh: it may have changed on the web.
+                    LaunchedEffect(Unit) { pay.load() }
+                    SettingsRoute(
+                        settings,
+                        pay,
+                        // A new pay choice: the kept Feed reloads its salaries quietly.
+                        onPayChanged = { feed.refresh(quiet = true) },
+                        onBack = { backStack.close(SettingsKey) }
+                    )
                 }
             }
     )

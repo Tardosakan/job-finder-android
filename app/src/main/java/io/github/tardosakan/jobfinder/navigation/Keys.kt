@@ -38,9 +38,9 @@ data class CvItemKey(val cvId: Long, val section: String, val path: String) : Na
 @Serializable
 data object PhotoKey : NavKey
 
-/** The notification switches: on top of Me, as [MasterCvKey]. */
+/** Settings (the notification switches, Pay): on top of Me, as [MasterCvKey]. */
 @Serializable
-data object NotificationsKey : NavKey
+data object SettingsKey : NavKey
 
 /** The Add form ("＋ Add job"): on top of Saved, so closing it goes back to Saved. */
 @Serializable
