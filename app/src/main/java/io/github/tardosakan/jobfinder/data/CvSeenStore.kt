@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.tardosakan.jobfinder.data.network.apiJson
+import java.time.LocalDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
@@ -14,6 +15,7 @@ private val SEEN = stringPreferencesKey("cv_seen")
 private val ASKED = booleanPreferencesKey("asked_notifications")
 private val CV_LANGUAGE = stringPreferencesKey("cv_language")
 private val APPLIED_SEEN = stringPreferencesKey("applied_seen")
+private val BLOCKED_SINCE = stringPreferencesKey("notices_blocked_since")
 
 /** Which language the Master CV showed last, so the next visit opens on it. */
 interface CvLanguageMemory {
@@ -30,8 +32,8 @@ interface CvLanguageMemory {
 }
 
 /**
- * What the CV watcher remembers between its runs (`cvNews`'s map and `appliedNews`'s
- * ids), whether the app has
+ * What the CV watcher remembers between its runs (`cvNews`'s map, `appliedNews`'s ids and
+ * since when the permission is off), whether the app has
  * asked for the notification permission, and the Master CV's last language. In the same
  * settings file as [SettingsRepository].
  */
@@ -58,6 +60,23 @@ class CvSeenStore @Inject constructor(private val store: DataStore<Preferences>)
 
     suspend fun setAppliedSeen(ids: Set<Long>) {
         store.edit { it[APPLIED_SEEN] = apiJson.encodeToString(ids) }
+    }
+
+    /** When a look first found the notification permission off; `null`: it wasn't off. */
+    suspend fun blockedSince(): LocalDateTime? = store.data.first()[BLOCKED_SINCE]
+        ?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
+
+    /** Sets [blockedSince]; `null` forgets it. */
+    suspend fun setBlockedSince(at: LocalDateTime?) {
+        store.edit {
+            if (at ==
+                null
+            ) {
+                it.remove(BLOCKED_SINCE)
+            } else {
+                it[BLOCKED_SINCE] = at.toString()
+            }
+        }
     }
 
     suspend fun askedNotifications(): Boolean = store.data.first()[ASKED] == true

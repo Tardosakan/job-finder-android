@@ -59,6 +59,9 @@ class SavedViewModel @Inject constructor(
     // A load was asked for while one ran (the add, an edit, a poll): it comes after that one,
     // which may have started before the change.
     private var loadAgain = false
+
+    // ... and one of those asks was a pull: its spinner shows until the load after this one.
+    private var loadAgainLoud = false
     private var polling: Job? = null
 
     // Added jobs removed during this visit: a load that started before the removal still
@@ -71,13 +74,19 @@ class SavedViewModel @Inject constructor(
 
     /**
      * Loads the list again (pull to refresh); does nothing with no server. Asked while a load
-     * runs, one quiet load follows it (however many times it was asked). A [quiet] load (the
-     * poll, after "Make CV") shows no spinner.
+     * runs, one load follows it (however many times it was asked): quiet unless a pull asked,
+     * whose spinner then shows at once and stays until that load's own answer (a failure of
+     * the running one says nothing). A [quiet] load (the poll, after "Make CV") shows no
+     * spinner.
      */
     fun refresh(quiet: Boolean = false) {
         if (repository == null) return
         if (loading?.isActive == true) {
             loadAgain = true
+            if (!quiet) {
+                loadAgainLoud = true
+                editReady { it.copy(refreshing = true, refreshFailed = false) }
+            }
             return
         }
         state.update {
@@ -95,6 +104,7 @@ class SavedViewModel @Inject constructor(
                     val ready = it as? SavedUiState.Ready
                     SavedUiState.Ready(
                         jobs,
+                        refreshing = loadAgainLoud,
                         marking = ready?.marking.orEmpty(),
                         notice = ready?.notice
                     )
@@ -109,8 +119,10 @@ class SavedViewModel @Inject constructor(
             } finally {
                 loading = null
                 if (loadAgain) {
+                    val quiet = !loadAgainLoud
                     loadAgain = false
-                    refresh(quiet = true)
+                    loadAgainLoud = false
+                    refresh(quiet = quiet)
                 }
             }
         }
@@ -162,7 +174,8 @@ class SavedViewModel @Inject constructor(
         errorLog.log("Couldn't load or mark Saved", e)
         state.update {
             if (it is SavedUiState.Ready) {
-                it.copy(refreshing = false, refreshFailed = true)
+                // A pull waiting for the next load keeps its spinner: its answer comes next.
+                if (loadAgainLoud) it else it.copy(refreshing = false, refreshFailed = true)
             } else {
                 SavedUiState.Error(Problem.LoadFailed)
             }

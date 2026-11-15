@@ -9,16 +9,22 @@ import io.github.tardosakan.jobfinder.data.FakeCvApi
 import io.github.tardosakan.jobfinder.data.FakeFeedApi
 import io.github.tardosakan.jobfinder.data.FeedRepository
 import io.github.tardosakan.jobfinder.data.SettingsRepository
+import io.github.tardosakan.jobfinder.data.network.SavedCvDto
 import io.github.tardosakan.jobfinder.data.network.SavedDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
+import io.github.tardosakan.jobfinder.data.sampleView
 import java.io.File
+import java.io.IOException
+import java.time.LocalDateTime
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -54,6 +60,9 @@ class CvLookTest {
         produceFile = { File(folder.root, "settings.preferences_pb") }
     )
 
+    private val t0 = LocalDateTime.of(2026, 11, 1, 9, 0)
+    private var now = t0
+
     /** A look whose applied list was seen before (empty), so this is not the first look. */
     private suspend fun look(store: DataStore<Preferences>): CvLook {
         CvSeenStore(store).setAppliedSeen(emptySet())
@@ -62,8 +71,10 @@ class CvLookTest {
             CvRepository(cvApi),
             CvSeenStore(store),
             SettingsRepository(store),
-            notices
-        ) { message, _ -> log += message }
+            notices,
+            { message, _ -> log += message },
+            { now }
+        )
     }
 
     @Test
@@ -71,11 +82,10 @@ class CvLookTest {
         val look = look(store())
         val gate = CompletableDeferred<Unit>()
         feedApi.savedGate = gate
-        launch { look.look() }
-        launch { look.look() }
+        val looks = listOf(launch { look.look() }, launch { look.look() })
         advanceUntilIdle()
         gate.complete(Unit)
-        advanceUntilIdle()
+        looks.joinAll() // the store writes on its own thread, outside the test clock
         assertEquals(1, notices.applied.size)
     }
 
@@ -98,6 +108,128 @@ class CvLookTest {
         notices.allowed = true
         look.look()
         assertEquals(1, notices.applied.size)
+    }
+
+    @Test
+    fun aFailedRememberPostsNothing() = runTest {
+        val store = WriteFailingStore(store())
+        CvSeenStore(store.also { it.failing = false }).setAppliedSeen(emptySet())
+        store.failing = true
+        val look = CvLook(
+            FeedRepository(feedApi),
+            CvRepository(cvApi),
+            CvSeenStore(store),
+            SettingsRepository(store),
+            notices
+        ) { message, _ -> log += message }
+        look.look()
+        assertEquals(0, notices.applied.size)
+        assertEquals(listOf("CV watcher couldn't use its settings"), log)
+
+        store.failing = false
+        look.look()
+        assertEquals(1, notices.applied.size)
+    }
+
+    @Test
+    fun aLongBlockCatchesUpQuietly() = runTest {
+        val store = store()
+        val look = look(store)
+        notices.allowed = false
+        look.look()
+        notices.allowed = true
+        now = t0.plusHours(25)
+        look.look()
+        assertEquals(0, notices.applied.size)
+        assertEquals(setOf(7L), CvSeenStore(store).appliedSeen())
+        assertNull(CvSeenStore(store).blockedSince())
+
+        look.look()
+        assertEquals(0, notices.applied.size)
+    }
+
+    @Test
+    fun aLongBlockLeavesNoOldCvNews() = runTest {
+        val store = store()
+        val look = look(store)
+        CvSeenStore(store).setSeen(mapOf("looked" to "1", "t:8" to "MAKING"))
+        feedApi.saved = SavedDto(
+            listOf(
+                markedByEmail.copy(
+                    decisionId = 8,
+                    stage = "open",
+                    applied = null,
+                    appliedBy = null,
+                    cv = SavedCvDto(stage = "draft", tailoredId = 80)
+                )
+            )
+        )
+        cvApi.error = null
+        cvApi.view = sampleView()
+        notices.allowed = false
+        look.look()
+        notices.allowed = true
+        now = t0.plusHours(25)
+        look.look()
+        assertEquals(0, notices.cv.size)
+    }
+
+    @Test
+    fun aShortBlockStillAnnounces() = runTest {
+        val look = look(store())
+        notices.allowed = false
+        look.look()
+        notices.allowed = true
+        now = t0.plusHours(2)
+        look.look()
+        assertEquals(1, notices.applied.size)
+    }
+
+    @Test
+    fun aShortBlockThenAnOutageStillAnnounces() = runTest {
+        val look = look(store())
+        notices.allowed = false
+        look.look()
+        notices.allowed = true
+        now = t0.plusMinutes(10)
+        feedApi.error = IOException("no route to host")
+        look.look()
+        feedApi.error = null
+        now = t0.plusHours(25)
+        look.look()
+        assertEquals(1, notices.applied.size)
+    }
+
+    @Test
+    fun theBlockCountsFromItsFirstLook() = runTest {
+        val look = look(store())
+        notices.allowed = false
+        look.look()
+        now = t0.plusHours(20)
+        look.look()
+        notices.allowed = true
+        now = t0.plusHours(25)
+        look.look()
+        assertEquals(0, notices.applied.size)
+    }
+
+    @Test
+    fun aFailedCatchUpStaysQuiet() = runTest {
+        val store = store()
+        val look = look(store)
+        notices.allowed = false
+        look.look()
+        notices.allowed = true
+        now = t0.plusHours(25)
+        feedApi.error = IOException("no route to host")
+        look.look()
+        assertEquals(0, notices.applied.size)
+        assertEquals(t0, CvSeenStore(store).blockedSince())
+
+        feedApi.error = null
+        now = t0.plusHours(26)
+        look.look()
+        assertEquals(0, notices.applied.size)
     }
 
     @Test

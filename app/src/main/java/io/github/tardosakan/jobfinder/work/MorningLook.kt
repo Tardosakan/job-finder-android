@@ -17,8 +17,9 @@ import retrofit2.HttpException
 /**
  * One look for "New jobs are in" ([MorningWatcher] runs it). Two looks at once (the app-open
  * one and a 15-minute one) take turns, so the second finds the day already remembered.
- * [shouldAnnounce] decides whether there is news, [morningStep] what to do with it. A failed
- * look waits for the next one.
+ * [shouldAnnounce] decides whether there is news, [morningStep] what to do with it. The day
+ * is remembered before the post, so a failed write posts nothing (the next look tries
+ * again) rather than the same notification twice. A failed look waits for the next one.
  */
 @Singleton
 class MorningLook internal constructor(
@@ -53,8 +54,9 @@ class MorningLook internal constructor(
                 inFront = notices.inFront(),
                 allowed = notices.allowed()
             )
-            if (step == MorningStep.POST) notices.morning()
+            // Remembered first: a failed write posts nothing, so it can't post twice.
             if (step != MorningStep.NOTHING) stored { morning.setLastAnnounced(now.toLocalDate()) }
+            if (step == MorningStep.POST) notices.morning()
         } catch (e: StoreFailed) {
             errorLog.log("Morning watcher couldn't use its settings", e)
         } catch (e: IOException) {
