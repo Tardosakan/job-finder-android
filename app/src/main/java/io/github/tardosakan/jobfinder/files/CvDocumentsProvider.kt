@@ -85,13 +85,26 @@ fun fileRows(files: List<PickerFile>, projection: Array<out String>?): Cursor {
 }
 
 /**
- * Writes [pdf] to [dir] as `<id>.pdf` and opens it read-only; the file is deleted the
- * moment the reading app closes it, so no CV stays on the phone.
+ * Writes [pdf] to a new file in [dir] (`<id>-<random>.pdf`) and opens it read-only; the
+ * file is deleted the moment the reading app closes it, so no CV stays on the phone.
+ * Each open gets its own file: Chrome opens a picked file twice at once, and one shared
+ * `<id>.pdf` was rewritten (emptied first) by the second open while the first was read.
+ *
+ * The copy's modification time is set to [modified] (the CV's approval time, the row's
+ * `COLUMN_LAST_MODIFIED`): Chrome notes a file's time when it is picked and checks it
+ * again when the upload starts. A fresh copy is "changed now" on every open, so Chrome
+ * stopped the upload with `ERR_UPLOAD_FILE_CHANGED` (profession.hu, 2026-11-15).
  */
-fun openCopy(dir: File, tailoredId: Long, pdf: ByteArray): ParcelFileDescriptor {
+fun openCopy(
+    dir: File,
+    tailoredId: Long,
+    pdf: ByteArray,
+    modified: Long? = null
+): ParcelFileDescriptor {
     dir.mkdirs()
-    val file = File(dir, "$tailoredId.pdf")
+    val file = File.createTempFile("$tailoredId-", ".pdf", dir)
     file.writeBytes(pdf)
+    modified?.let { file.setLastModified(it) }
     return ParcelFileDescriptor.open(
         file,
         ParcelFileDescriptor.MODE_READ_ONLY,
@@ -202,7 +215,8 @@ class CvDocumentsProvider : DocumentsProvider() {
         } catch (e: HttpException) {
             throw FileNotFoundException("the server has no such CV (${e.code()})")
         }
-        return openCopy(pickerCacheDir(requireNotNull(context)), id, pdf)
+        val modified = list().firstOrNull { it.tailoredId == id }?.modified
+        return openCopy(pickerCacheDir(requireNotNull(context)), id, pdf, modified)
     }
 
     // The provider's calls come on binder threads, never the main one: blocking is fine.
