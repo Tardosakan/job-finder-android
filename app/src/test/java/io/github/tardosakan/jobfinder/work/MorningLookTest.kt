@@ -17,6 +17,7 @@ import java.time.LocalDateTime
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -76,11 +77,10 @@ class MorningLookTest {
         val look = look(store())
         val gate = CompletableDeferred<Unit>()
         api.statusGate = gate
-        launch { look.look() }
-        launch { look.look() }
+        val looks = listOf(launch { look.look() }, launch { look.look() })
         advanceUntilIdle()
         gate.complete(Unit)
-        advanceUntilIdle()
+        looks.joinAll() // the store writes on its own thread, outside the test clock
         assertEquals(1, notices.mornings)
     }
 
@@ -111,6 +111,19 @@ class MorningLookTest {
         look(BrokenStore).look()
         assertEquals(listOf("Morning watcher couldn't use its settings"), log)
         assertEquals(0, notices.mornings)
+    }
+
+    @Test
+    fun aFailedRememberPostsNothing() = runTest {
+        val store = WriteFailingStore(store())
+        val look = look(store)
+        look.look()
+        assertEquals(0, notices.mornings)
+        assertEquals(listOf("Morning watcher couldn't use its settings"), log)
+
+        store.failing = false
+        look.look()
+        assertEquals(1, notices.mornings)
     }
 
     @Test

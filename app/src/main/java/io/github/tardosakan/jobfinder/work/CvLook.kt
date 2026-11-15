@@ -22,7 +22,9 @@ import retrofit2.HttpException
  * second finds the news already remembered. The applied part needs only Saved, so a
  * failing `/api/cv` doesn't hold it up.
  * Without the permission it reads and remembers nothing, so the news comes once allowed.
- * A failed look waits for the next one: the news is not lost, it only comes later.
+ * The news is remembered before it is posted, so a failed write posts nothing rather than
+ * the same notification twice. A failed look waits for the next one: the news is not lost,
+ * it only comes later.
  */
 @Singleton
 class CvLook @Inject constructor(
@@ -48,8 +50,8 @@ class CvLook @Inject constructor(
             announceApplied(appliedSeen, saved)
             val master = network { cvs.master() } ?: return
             val (news, now) = cvNews(cvSeen, saved, master)
-            notices.cv(news)
             stored { seen.setSeen(now) }
+            notices.cv(news)
         } catch (e: StoreFailed) {
             errorLog.log("CV watcher couldn't use its settings", e)
         }
@@ -58,8 +60,8 @@ class CvLook @Inject constructor(
     private suspend fun announceApplied(appliedSeen: Set<Long>?, saved: List<SavedJob>) {
         val on = settings.settings.first().applied
         val (applied, ids) = appliedNews(on, appliedSeen, saved)
-        notices.applied(applied)
         stored { seen.setAppliedSeen(ids) }
+        notices.applied(applied)
     }
 
     /** Runs a server call; a failure is logged and gives `null`. */

@@ -13,6 +13,7 @@ import io.github.tardosakan.jobfinder.data.network.SavedDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -71,11 +72,10 @@ class CvLookTest {
         val look = look(store())
         val gate = CompletableDeferred<Unit>()
         feedApi.savedGate = gate
-        launch { look.look() }
-        launch { look.look() }
+        val looks = listOf(launch { look.look() }, launch { look.look() })
         advanceUntilIdle()
         gate.complete(Unit)
-        advanceUntilIdle()
+        looks.joinAll() // the store writes on its own thread, outside the test clock
         assertEquals(1, notices.applied.size)
     }
 
@@ -96,6 +96,27 @@ class CvLookTest {
         assertEquals(emptySet<Long>(), CvSeenStore(store).appliedSeen())
 
         notices.allowed = true
+        look.look()
+        assertEquals(1, notices.applied.size)
+    }
+
+    @Test
+    fun aFailedRememberPostsNothing() = runTest {
+        val store = WriteFailingStore(store())
+        CvSeenStore(store.also { it.failing = false }).setAppliedSeen(emptySet())
+        store.failing = true
+        val look = CvLook(
+            FeedRepository(feedApi),
+            CvRepository(cvApi),
+            CvSeenStore(store),
+            SettingsRepository(store),
+            notices
+        ) { message, _ -> log += message }
+        look.look()
+        assertEquals(0, notices.applied.size)
+        assertEquals(listOf("CV watcher couldn't use its settings"), log)
+
+        store.failing = false
         look.look()
         assertEquals(1, notices.applied.size)
     }
