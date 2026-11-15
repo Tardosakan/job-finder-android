@@ -192,7 +192,8 @@ fun SavedCvDto.toCvState(): CvState = CvState(
     },
     text = text,
     tailoredId = tailoredId,
-    pdfName = pdfName
+    pdfName = pdfName,
+    pdfSize = pdfSize
 )
 
 /** The network detail as the app's own [JobDetail]. */

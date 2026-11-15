@@ -13,7 +13,7 @@ class PickerFilesTest {
         id: Long,
         stage: Stage,
         cv: CvStage,
-        name: String? = "Teszt Elek - CV - Minta Kft.pdf"
+        name: String? = "Junior SOC Analyst - Minta Kft.pdf"
     ) = SavedJob(
         decisionId = id,
         postingId = id + 100,
@@ -32,7 +32,8 @@ class PickerFilesTest {
                 name
             } else {
                 null
-            }
+            },
+            pdfSize = if (cv == CvStage.APPROVED) 2345L else null
         )
     )
 
@@ -52,12 +53,18 @@ class PickerFilesTest {
     @Test
     fun nameAsTheServerSendsIt() {
         val file = pickerFiles(listOf(job(1, Stage.OPEN, CvStage.APPROVED))).single()
-        assertEquals("Teszt Elek - CV - Minta Kft.pdf", file.name)
+        assertEquals("Junior SOC Analyst - Minta Kft.pdf", file.name)
     }
 
     @Test
     fun jobTitleAsSummary() {
         val file = pickerFiles(listOf(job(1, Stage.OPEN, CvStage.APPROVED))).single()
         assertEquals("Junior SOC Analyst", file.summary)
+    }
+
+    @Test
+    fun sizeAsTheServerSendsIt() {
+        val file = pickerFiles(listOf(job(1, Stage.OPEN, CvStage.APPROVED))).single()
+        assertEquals(2345L, file.size)
     }
 }
