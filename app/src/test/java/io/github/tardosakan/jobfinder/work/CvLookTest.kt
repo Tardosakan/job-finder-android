@@ -186,6 +186,21 @@ class CvLookTest {
     }
 
     @Test
+    fun aShortBlockThenAnOutageStillAnnounces() = runTest {
+        val look = look(store())
+        notices.allowed = false
+        look.look()
+        notices.allowed = true
+        now = t0.plusMinutes(10)
+        feedApi.error = IOException("no route to host")
+        look.look()
+        feedApi.error = null
+        now = t0.plusHours(25)
+        look.look()
+        assertEquals(1, notices.applied.size)
+    }
+
+    @Test
     fun theBlockCountsFromItsFirstLook() = runTest {
         val look = look(store())
         notices.allowed = false
