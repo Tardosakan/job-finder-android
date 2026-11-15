@@ -62,11 +62,16 @@ class FeedViewModel @Inject constructor(
 
     /**
      * Loads the feed again (pull to refresh); does nothing while a load runs or with no server.
-     * [quiet] (a new pay choice: only the salary text changes): no spinner, and a failure
-     * leaves the jobs as they were without a word.
+     * [quiet] (a new pay choice: only the salary text changes): no spinner, a failure
+     * leaves the jobs as they were without a word, and a load already running starts again
+     * (it may have read the old choice).
      */
     fun refresh(quiet: Boolean = false) {
-        if (repository == null || loading?.isActive == true) return
+        if (repository == null) return
+        if (loading?.isActive == true) {
+            if (!quiet) return
+            loading?.cancel()
+        }
         if (!quiet) state.update { startedState(it) }
         loading = viewModelScope.launch {
             // Only these three: a CancellationException (the ViewModel is gone) must go on.

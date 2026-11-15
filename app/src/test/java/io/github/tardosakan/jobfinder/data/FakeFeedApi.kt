@@ -53,7 +53,8 @@ internal class FakeFeedApi(
     var formGate: CompletableDeferred<Unit>? = null,
     var settings: SettingsDto? = null,
     var settingsError: Exception? = null,
-    var settingsGate: CompletableDeferred<Unit>? = null
+    var settingsGate: CompletableDeferred<Unit>? = null,
+    var feedGate: CompletableDeferred<Unit>? = null
 ) : FeedApi {
     val sorts = mutableListOf<String>()
     val jobIds = mutableListOf<Long>()
@@ -63,6 +64,7 @@ internal class FakeFeedApi(
     val madeCv = mutableListOf<Long>()
     val savedForms = mutableListOf<FormDto>()
     val savedPays = mutableListOf<String>()
+    val failPays = mutableSetOf<String>()
     var confirms = 0
     var savedCalls = 0
     var statusCalls = 0
@@ -82,6 +84,7 @@ internal class FakeFeedApi(
 
     override suspend fun feed(sort: String): FeedDto {
         sorts += sort
+        feedGate?.await()
         error?.let { throw it }
         return checkNotNull(feed)
     }
@@ -182,6 +185,7 @@ internal class FakeFeedApi(
     override suspend fun savePay(body: PayInDto): SettingsDto {
         settingsGate?.await()
         settingsError?.let { throw it }
+        if (body.payPeriod in failPays) throw java.io.IOException("lost")
         savedPays += body.payPeriod
         return checkNotNull(settings).copy(payPeriod = body.payPeriod).also { settings = it }
     }

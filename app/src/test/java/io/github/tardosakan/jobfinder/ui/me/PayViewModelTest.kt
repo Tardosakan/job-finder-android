@@ -10,6 +10,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -86,5 +87,49 @@ class PayViewModelTest {
         advanceUntilIdle()
         assertEquals(emptyList<String>(), api.savedPays)
         assertEquals(0, saved)
+    }
+
+    @Test
+    fun twoQuickTapsEndOnTheLastOneInOrder() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        api.settingsGate = CompletableDeferred()
+        var saved = 0
+        viewModel.choose(PayPeriod.WEEK) { saved++ }
+        viewModel.choose(PayPeriod.YEAR) { saved++ }
+        runCurrent()
+        api.settingsGate?.complete(Unit) // the Week answer arrives first
+        advanceUntilIdle()
+        assertEquals(PayUiState(PayPeriod.YEAR), viewModel.uiState.value)
+        assertEquals(listOf("week", "year"), api.savedPays) // the server ends on Year
+        assertEquals(1, saved) // one Feed reload, for the last choice
+    }
+
+    @Test
+    fun anEarlierFailedSaveDoesNotUndoALaterOne() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        api.failPays += "week"
+        viewModel.choose(PayPeriod.WEEK) {}
+        viewModel.choose(PayPeriod.YEAR) {}
+        advanceUntilIdle()
+        assertEquals(PayUiState(PayPeriod.YEAR), viewModel.uiState.value)
+    }
+
+    @Test
+    fun aLaterFailedSaveGoesBackToWhatTheServerHas() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        api.failPays += "year"
+        viewModel.choose(PayPeriod.WEEK) {}
+        viewModel.choose(PayPeriod.YEAR) {}
+        advanceUntilIdle()
+        assertEquals(PayUiState(PayPeriod.WEEK, notSaved = true), viewModel.uiState.value)
+    }
+
+    @Test
+    fun loadReadsTheServerAgain() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        api.settings = api.settings?.copy(payPeriod = "hour") // changed on the web
+        viewModel.load()
+        advanceUntilIdle()
+        assertEquals(PayUiState(PayPeriod.HOUR), viewModel.uiState.value)
     }
 }

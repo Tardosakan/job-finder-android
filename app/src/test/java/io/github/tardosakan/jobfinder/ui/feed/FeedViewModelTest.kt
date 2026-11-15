@@ -7,8 +7,10 @@ import io.github.tardosakan.jobfinder.data.network.FeedDto
 import io.github.tardosakan.jobfinder.data.network.FeedRowDto
 import io.github.tardosakan.jobfinder.model.Job
 import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerializationException
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -101,6 +103,21 @@ class FeedViewModelTest {
         viewModel.refresh(quiet = true)
         assertEquals(FeedUiState.Ready(oldJobs), viewModel.uiState.value)
         advanceUntilIdle()
+        assertEquals(FeedUiState.Ready(newJobs), viewModel.uiState.value)
+    }
+
+    @Test
+    fun aQuietRefreshRestartsALoadThatIsRunning() = runTest(rule.dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        api.feedGate = CompletableDeferred()
+        viewModel.refresh() // waits at the gate: it may have read the old pay choice
+        runCurrent()
+        api.feed = feedOf(newJobs)
+        viewModel.refresh(quiet = true) // a new pay choice: must not be dropped
+        api.feedGate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(3, api.sorts.size) // the first load, the pull, the quiet one
         assertEquals(FeedUiState.Ready(newJobs), viewModel.uiState.value)
     }
 

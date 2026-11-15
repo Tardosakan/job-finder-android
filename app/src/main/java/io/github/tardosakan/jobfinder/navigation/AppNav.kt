@@ -71,6 +71,9 @@ fun AppNav(
     val feed: FeedViewModel = hiltViewModel()
     // Out here too: the Feed, Saved and Me show the same run.
     val status: StatusViewModel = hiltViewModel()
+    // Out here as well: a pay save must outlive Settings (Back right after a tap would
+    // cancel it in the entry's store, and the Feed would never reload).
+    val pay: PayViewModel = hiltViewModel()
     // A notification's tap (after the ViewModels: the Feed's tap reloads both).
     LaunchedEffect(open) {
         val opened = backStack.openFromNotification(open) {
@@ -228,8 +231,8 @@ fun AppNav(
                     PhotoRoute(photo, onBack = { backStack.close(PhotoKey) })
                 }
                 entry<SettingsKey> {
-                    // Made in this entry's store: each visit loads the choice afresh.
-                    val pay: PayViewModel = hiltViewModel()
+                    // Each visit reads the choice afresh: it may have changed on the web.
+                    LaunchedEffect(Unit) { pay.load() }
                     SettingsRoute(
                         settings,
                         pay,
