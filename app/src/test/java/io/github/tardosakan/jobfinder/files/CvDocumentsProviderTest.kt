@@ -3,6 +3,7 @@ package io.github.tardosakan.jobfinder.files
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract.Document
+import android.provider.DocumentsContract.Root
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.io.IOException
@@ -112,6 +113,13 @@ class CvDocumentsProviderTest {
         // The first reader still gets the whole PDF, untouched by the second open.
         val read = ParcelFileDescriptor.AutoCloseInputStream(first).use { it.readBytes() }
         assertArrayEquals(pdf, read)
+    }
+
+    @Test
+    fun rootOffersRecentFiles() {
+        // The picker's "Recent" view asks only roots with both flags.
+        assertTrue(ROOT_FLAGS and Root.FLAG_SUPPORTS_RECENTS != 0)
+        assertTrue(ROOT_FLAGS and Root.FLAG_LOCAL_ONLY != 0)
     }
 
     @Test

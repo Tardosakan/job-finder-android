@@ -44,3 +44,14 @@ fun pickerFiles(saved: List<SavedJob>): List<PickerFile> = saved.mapNotNull { jo
         PickerFile(id, name, job.title, job.cv.pdfSize, epochMillis(job.cv.approvedAt))
     }
 }
+
+/** At most this many CVs go into the picker's "Recent" view. */
+const val RECENT_LIMIT = 10
+
+/**
+ * The CVs for the file picker's "Recent" view: the newest approval first, at most
+ * [limit] of them. A CV with no date ([PickerFile.modified] null) is left out: Android
+ * keeps only recent files there, judged by that date.
+ */
+fun recentFiles(files: List<PickerFile>, limit: Int = RECENT_LIMIT): List<PickerFile> =
+    files.filter { it.modified != null }.sortedByDescending { it.modified }.take(limit)
