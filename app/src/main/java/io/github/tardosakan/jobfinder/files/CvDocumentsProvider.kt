@@ -32,6 +32,13 @@ private const val ROOT = "cvs"
 private const val FOLDER = "approved"
 private const val PDF = "application/pdf"
 
+/**
+ * The root's flags. SUPPORTS_RECENTS puts our CVs in the picker's "Recent" view; the
+ * picker asks only LOCAL_ONLY roots for recent files, so we set that too (the PDF still
+ * comes from the Asus when it is opened, as before).
+ */
+const val ROOT_FLAGS = Root.FLAG_SUPPORTS_RECENTS or Root.FLAG_LOCAL_ONLY
+
 /** Where the picker's file waits while the reading app has it open. */
 fun pickerCacheDir(context: Context): File = File(context.cacheDir, "picker")
 
@@ -166,10 +173,14 @@ class CvDocumentsProvider : DocumentsProvider() {
             .add(Root.COLUMN_DOCUMENT_ID, FOLDER)
             .add(Root.COLUMN_TITLE, requireNotNull(context).getString(R.string.app_name))
             .add(Root.COLUMN_ICON, R.mipmap.ic_launcher)
-            .add(Root.COLUMN_FLAGS, 0)
+            .add(Root.COLUMN_FLAGS, ROOT_FLAGS)
             .add(Root.COLUMN_MIME_TYPES, PDF)
         return cursor
     }
+
+    /** The picker's "Recent" view: the newest approved CVs ([recentFiles]). */
+    override fun queryRecentDocuments(rootId: String, projection: Array<out String>?): Cursor =
+        fileRows(if (rootId == ROOT) recentFiles(list()) else emptyList(), projection)
 
     override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor {
         if (documentId == FOLDER) {
