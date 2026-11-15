@@ -31,11 +31,13 @@ enum class CvStage {
  * @property tailoredId the CV's id, once there is one (the check screen's key).
  * @property pdfName the PDF's file name, only when [CvStage.APPROVED].
  * @property pdfSize the PDF's bytes, likewise (the file picker reports it).
+ * @property approvedAt when it was approved (the server's ISO time), likewise.
  */
 data class CvState(
     val stage: CvStage = CvStage.NONE,
     val text: String? = null,
     val tailoredId: Long? = null,
     val pdfName: String? = null,
-    val pdfSize: Long? = null
+    val pdfSize: Long? = null,
+    val approvedAt: String? = null
 )

@@ -33,7 +33,8 @@ class PickerFilesTest {
             } else {
                 null
             },
-            pdfSize = if (cv == CvStage.APPROVED) 2345L else null
+            pdfSize = if (cv == CvStage.APPROVED) 2345L else null,
+            approvedAt = if (cv == CvStage.APPROVED) "2025-10-28T09:00:00+00:00" else null
         )
     )
 
@@ -66,5 +67,18 @@ class PickerFilesTest {
     fun sizeAsTheServerSendsIt() {
         val file = pickerFiles(listOf(job(1, Stage.OPEN, CvStage.APPROVED))).single()
         assertEquals(2345L, file.size)
+    }
+
+    @Test
+    fun approvalTimeAsModified() {
+        val file = pickerFiles(listOf(job(1, Stage.OPEN, CvStage.APPROVED))).single()
+        assertEquals(1_761_642_000_000L, file.modified)
+    }
+
+    @Test
+    fun epochMillisToleratesBadInput() {
+        assertEquals(null, epochMillis(null))
+        assertEquals(null, epochMillis("yesterday"))
+        assertEquals(0L, epochMillis("1970-01-01T01:00:00+01:00"))
     }
 }

@@ -41,6 +41,7 @@ data class SavedRowDto(
  * @property text why it failed, for `"failed"` and `"refused"`.
  * @property pdfName the PDF's file name, only for `"approved"`.
  * @property pdfSize the PDF's bytes, likewise (null from a server older than this field).
+ * @property approvedAt when it was approved (ISO time), likewise.
  */
 @Serializable
 data class SavedCvDto(
@@ -48,7 +49,8 @@ data class SavedCvDto(
     val text: String? = null,
     @SerialName("tailored_id") val tailoredId: Long? = null,
     @SerialName("pdf_name") val pdfName: String? = null,
-    @SerialName("pdf_size") val pdfSize: Long? = null
+    @SerialName("pdf_size") val pdfSize: Long? = null,
+    @SerialName("approved_at") val approvedAt: String? = null
 )
 
 /**
