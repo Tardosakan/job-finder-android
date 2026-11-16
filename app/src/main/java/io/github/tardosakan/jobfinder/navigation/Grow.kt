@@ -40,11 +40,13 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 const val GROW_MS = 600
 
 /**
- * Starts gently and speeds up to the end (Material's accelerate curve), opening and
+ * Starts gently and speeds up to the end (a strong accelerate curve), opening and
  * closing alike. The author's pick after trying it on the phone (2026-11-16): first the
- * emphasized curve rushed the start, then the standard one felt better but should ramp up.
+ * emphasized curve rushed the start, then the standard one felt better but should ramp up,
+ * then the ramp should be stronger: the same gentle start, and the last quarter of the time
+ * covers about 60 % of the way.
  */
-val GrowEasing: Easing = CubicBezierEasing(0.4f, 0f, 1f, 1f)
+val GrowEasing: Easing = CubicBezierEasing(0.3f, 0.1f, 0.9f, 0.2f)
 
 /** Up to this share of the grow the corners stay card-round; after it they square off. */
 private const val ROUND_UNTIL = 0.8f
