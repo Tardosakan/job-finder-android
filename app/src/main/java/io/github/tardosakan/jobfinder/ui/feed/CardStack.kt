@@ -30,9 +30,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -81,6 +83,8 @@ fun CardStack(
         var width by remember { mutableFloatStateOf(0f) }
         val scope = rememberCoroutineScope()
         val density = LocalDensity.current
+        // Ticks follow the phone's own touch-feedback setting (no VIBRATE permission).
+        val haptics = LocalHapticFeedback.current
         // Read through derivedStateOf: the card redraws its label only when the intent
         // changes, not on every pixel of the drag.
         val intent by remember { derivedStateOf { intentFor(offset.value / density.density) } }
@@ -88,6 +92,7 @@ fun CardStack(
         fun fly(swipe: Swipe) {
             if (leaving) return
             leaving = true
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             val side = if (swipe == Swipe.LIKE) 1f else -1f
             scope.launch {
                 offset.animateTo(side * 1.5f * width, tween(durationMillis = 200))
@@ -158,7 +163,15 @@ fun CardStack(
                                     onHorizontalDrag = { change, amount ->
                                         if (!leaving) {
                                             change.consume()
-                                            scope.launch { offset.snapTo(offset.value + amount) }
+                                            val before = offset.value
+                                            val after = before + amount
+                                            // One tick each time the drag goes past the line.
+                                            if (crossedThreshold(before, after, width)) {
+                                                haptics.performHapticFeedback(
+                                                    HapticFeedbackType.GestureThresholdActivate
+                                                )
+                                            }
+                                            scope.launch { offset.snapTo(after) }
                                         }
                                     }
                                 )

@@ -1,5 +1,9 @@
 package io.github.tardosakan.jobfinder.ui.feed
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -120,5 +124,60 @@ class CardStackTest {
         compose.waitForIdle()
 
         assertEquals(top.id to Swipe.LIKE, decided)
+    }
+
+    /** Writes down each tick the cards ask for, instead of buzzing. */
+    private class RecordingHaptics : HapticFeedback {
+        val types = mutableListOf<HapticFeedbackType>()
+
+        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+            types += hapticFeedbackType
+        }
+    }
+
+    private fun showCardsFelt(haptics: HapticFeedback) {
+        compose.setScreen {
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                CardStack(sampleJobs, { _ -> }, { _, _ -> })
+            }
+        }
+    }
+
+    @Test
+    fun swipeRightTicksOnceThenConfirms() {
+        val haptics = RecordingHaptics()
+        showCardsFelt(haptics)
+
+        compose.onNodeWithText(top.title).performTouchInput { swipeRight() }
+        compose.waitForIdle()
+
+        assertEquals(
+            listOf(HapticFeedbackType.GestureThresholdActivate, HapticFeedbackType.Confirm),
+            haptics.types
+        )
+    }
+
+    @Test
+    fun buttonFlyOutOnlyConfirms() {
+        val haptics = RecordingHaptics()
+        showCardsFelt(haptics)
+
+        compose.onNodeWithText(text(R.string.detail_like)).performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.types)
+    }
+
+    @Test
+    fun aShortDragDoesNotTick() {
+        val haptics = RecordingHaptics()
+        showCardsFelt(haptics)
+
+        compose.onNodeWithText(top.title).performTouchInput {
+            swipeRight(startX = centerX, endX = centerX + width / 5f)
+        }
+        compose.waitForIdle()
+
+        assertEquals(emptyList<HapticFeedbackType>(), haptics.types)
     }
 }

@@ -48,3 +48,13 @@ fun nextCardProgress(offsetX: Float, width: Float): Float {
     if (width <= 0f) return 0f
     return (abs(offsetX) / (width * SWIPE_THRESHOLD)).coerceIn(0f, 1f)
 }
+
+/**
+ * True when a drag from [before] to [after] (pixels, + = right) on a card [width] pixels
+ * wide has just gone past the line: [after] is past it on one side and [before] was not
+ * past it on that same side. Exactly at the line is not past it.
+ */
+fun crossedThreshold(before: Float, after: Float, width: Float): Boolean {
+    val now = swipeOnRelease(after, width)
+    return now != null && now != swipeOnRelease(before, width)
+}
