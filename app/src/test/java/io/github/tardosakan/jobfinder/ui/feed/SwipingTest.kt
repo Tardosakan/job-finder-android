@@ -2,7 +2,9 @@ package io.github.tardosakan.jobfinder.ui.feed
 
 import io.github.tardosakan.jobfinder.model.Swipe
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SwipingTest {
@@ -59,5 +61,63 @@ class SwipingTest {
         assertNull(intentFor(39f))
         assertEquals(Swipe.LIKE, intentFor(40f))
         assertEquals(Swipe.PASS, intentFor(-40f))
+    }
+
+    @Test
+    fun inPlaceIsNoProgress() {
+        assertEquals(0f, nextCardProgress(0f, width), 0.001f)
+    }
+
+    @Test
+    fun halfwayToTheLine() {
+        assertEquals(0.5f, nextCardProgress(150f, width), 0.001f)
+        assertEquals(0.5f, nextCardProgress(-150f, width), 0.001f)
+    }
+
+    @Test
+    fun pastTheLineIsFullSize() {
+        assertEquals(1f, nextCardProgress(600f, width), 0.001f)
+    }
+
+    @Test
+    fun noWidthYetIsNoProgress() {
+        assertEquals(0f, nextCardProgress(100f, 0f), 0.001f)
+    }
+
+    @Test
+    fun crossingRightTicks() {
+        assertTrue(crossedThreshold(290f, 310f, width))
+    }
+
+    @Test
+    fun crossingLeftTicks() {
+        assertTrue(crossedThreshold(-290f, -310f, width))
+    }
+
+    @Test
+    fun stayingPastDoesNotTick() {
+        assertFalse(crossedThreshold(310f, 400f, width))
+    }
+
+    @Test
+    fun comingBackDoesNotTick() {
+        assertFalse(crossedThreshold(310f, 290f, width))
+    }
+
+    @Test
+    fun reachingTheLineIsNotPast() {
+        assertFalse(crossedThreshold(290f, 300f, width))
+    }
+
+    @Test
+    fun jumpingSidesTicks() {
+        assertTrue(crossedThreshold(-400f, 400f, width))
+    }
+
+    @Test
+    fun crossingAgainTicksAgain() {
+        assertTrue(crossedThreshold(290f, 310f, width)) // out
+        assertFalse(crossedThreshold(310f, 290f, width)) // back
+        assertTrue(crossedThreshold(290f, 310f, width)) // out again
     }
 }

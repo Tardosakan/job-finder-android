@@ -1,12 +1,16 @@
 package io.github.tardosakan.jobfinder.ui.feed
 
 import io.github.tardosakan.jobfinder.model.Swipe
+import kotlin.math.abs
 
 /** Share of the card's width a drag must pass for a release to decide (as on the web). */
 const val SWIPE_THRESHOLD = 0.3f
 
 /** From this far (dp) the dragged card says what a release would do (the web's 40 px). */
 const val INTENT_DP = 40f
+
+/** How big the card behind the top one is while the top card stands still. */
+const val NEXT_CARD_SCALE = 0.95f
 
 /** The most the card tilts while dragged, in degrees either way. */
 const val MAX_TILT = 3f
@@ -33,4 +37,24 @@ fun intentFor(offsetX: Float): Swipe? = when {
     offsetX >= INTENT_DP -> Swipe.LIKE
     offsetX <= -INTENT_DP -> Swipe.PASS
     else -> null
+}
+
+/**
+ * How far the card behind has grown while the top card is dragged [offsetX] pixels on a card
+ * [width] pixels wide: 0 in place, 1 (full size) from the deciding line on, either way. A
+ * card not measured yet (width 0) gives 0.
+ */
+fun nextCardProgress(offsetX: Float, width: Float): Float {
+    if (width <= 0f) return 0f
+    return (abs(offsetX) / (width * SWIPE_THRESHOLD)).coerceIn(0f, 1f)
+}
+
+/**
+ * True when a drag from [before] to [after] (pixels, + = right) on a card [width] pixels
+ * wide has just gone past the line: [after] is past it on one side and [before] was not
+ * past it on that same side. Exactly at the line is not past it.
+ */
+fun crossedThreshold(before: Float, after: Float, width: Float): Boolean {
+    val now = swipeOnRelease(after, width)
+    return now != null && now != swipeOnRelease(before, width)
 }

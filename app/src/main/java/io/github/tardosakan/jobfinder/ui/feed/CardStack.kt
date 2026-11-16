@@ -30,9 +30,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -41,6 +43,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.sampleJobs
 import io.github.tardosakan.jobfinder.model.Job
@@ -80,6 +83,8 @@ fun CardStack(
         var width by remember { mutableFloatStateOf(0f) }
         val scope = rememberCoroutineScope()
         val density = LocalDensity.current
+        // Ticks follow the phone's own touch-feedback setting (no VIBRATE permission).
+        val haptics = LocalHapticFeedback.current
         // Read through derivedStateOf: the card redraws its label only when the intent
         // changes, not on every pixel of the drag.
         val intent by remember { derivedStateOf { intentFor(offset.value / density.density) } }
@@ -87,6 +92,7 @@ fun CardStack(
         fun fly(swipe: Swipe) {
             if (leaving) return
             leaving = true
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             val side = if (swipe == Swipe.LIKE) 1f else -1f
             scope.launch {
                 offset.animateTo(side * 1.5f * width, tween(durationMillis = 200))
@@ -119,11 +125,16 @@ fun CardStack(
                                 // Only a picture behind the top card: TalkBack skips it.
                                 .clearAndSetSemantics {}
                                 .graphicsLayer {
-                                    // A little smaller, and moved down so its bottom edge
-                                    // shows 8 dp below the top card's.
-                                    scaleX = 0.95f
-                                    scaleY = 0.95f
-                                    translationY = size.height * 0.025f + 8.dp.toPx()
+                                    // At rest a little smaller, and moved down so its bottom
+                                    // edge shows 8 dp below the top card's. It grows into
+                                    // place as the top card is dragged: full size from the
+                                    // deciding line on, so the next top card doesn't jump.
+                                    val grown = nextCardProgress(offset.value, width)
+                                    val scale = lerp(NEXT_CARD_SCALE, 1f, grown)
+                                    scaleX = scale
+                                    scaleY = scale
+                                    translationY =
+                                        lerp(size.height * 0.025f + 8.dp.toPx(), 0f, grown)
                                 }
                     )
                 }
@@ -152,7 +163,20 @@ fun CardStack(
                                     onHorizontalDrag = { change, amount ->
                                         if (!leaving) {
                                             change.consume()
-                                            scope.launch { offset.snapTo(offset.value + amount) }
+                                            // All inside the launch: queued steps run in
+                                            // order, each from where the last one left the
+                                            // card (none lost, one tick per crossing).
+                                            scope.launch {
+                                                val before = offset.value
+                                                val after = before + amount
+                                                // One tick each time the drag goes past the line.
+                                                if (crossedThreshold(before, after, width)) {
+                                                    haptics.performHapticFeedback(
+                                                        HapticFeedbackType.GestureThresholdActivate
+                                                    )
+                                                }
+                                                offset.snapTo(after)
+                                            }
                                         }
                                     }
                                 )

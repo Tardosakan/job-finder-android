@@ -67,9 +67,9 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The Feed for one [state]: the top bar ("Feed", how many to decide; buttons for [onSaved],
- * [onFilters] and the round Me button for [onMe], with a dot when [status]'s run had
- * problems) and the Cards | List switch (showing [view]; a tap calls [onView]), the run's
+ * The Feed for one [state]: the top bar ("Feed", how many to decide; a button for [onSaved]
+ * and the round Me button for [onMe], with a dot when [status]'s run had problems; Filters
+ * lives on Me) and the Cards | List switch (showing [view]; a tap calls [onView]), the run's
  * status line (none while [status] is `null`), a message line when there is one, then the
  * jobs as a [CardStack] or one [JobRow] each; with none left and the run done, "That's all
  * for today" (how many the filters hide, the next run, Check filters → [onFilters]). Pull down to call [onRefresh]; tap a card or row for [onJobClick]
@@ -148,12 +148,6 @@ fun FeedScreen(
                         Icon(
                             painterResource(R.drawable.ic_saved),
                             contentDescription = stringResource(R.string.saved_title)
-                        )
-                    }
-                    IconButton(onClick = onFilters) {
-                        Icon(
-                            painterResource(R.drawable.ic_tune),
-                            contentDescription = stringResource(R.string.filters_title)
                         )
                     }
                     MeButton(run = status?.run, onClick = onMe)
@@ -242,8 +236,12 @@ fun FeedScreen(
                             item { Spacer(Modifier.height(8.dp)) }
                             // The key tells rows apart when the list changes (decided jobs go).
                             items(jobs, key = { it.id }) { job ->
-                                JobRow(job, onClick = { onJobClick(job.id) })
-                                HorizontalDivider()
+                                // animateItem: the rows below a decided one slide up into
+                                // its place instead of jumping. Row and line move together.
+                                Column(Modifier.animateItem()) {
+                                    JobRow(job, onClick = { onJobClick(job.id) })
+                                    HorizontalDivider()
+                                }
                             }
                         }
                     }

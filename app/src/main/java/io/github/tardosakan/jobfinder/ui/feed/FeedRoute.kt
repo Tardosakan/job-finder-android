@@ -13,8 +13,8 @@ import io.github.tardosakan.jobfinder.ui.status.StatusViewModel
  * The Feed with its [viewModel]: watches the state (only while the app is visible) and
  * hands it to [FeedScreen], which only draws. Pulling down asks the ViewModel to refresh;
  * a tapped card's or row's id goes to [onJobClick]; the stack's buttons and the snackbar's
- * Undo go to the ViewModel; the top bar's Saved button calls [onSaved], Filters [onFilters],
- * Me [onMe]. The run status comes from [statusViewModel], which a pull refreshes too. Cards or List, and List's sort, are kept here: they are the
+ * Undo go to the ViewModel; the top bar's Saved button calls [onSaved], Me [onMe];
+ * the empty Feed's Check filters calls [onFilters]. The run status comes from [statusViewModel], which a pull refreshes too. Cards or List, and List's sort, are kept here: they are the
  * screen's own choices, not the ViewModel's data (which loads in the sort it is given).
  */
 @Composable

@@ -1,5 +1,10 @@
 package io.github.tardosakan.jobfinder.ui.feed
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -107,5 +112,99 @@ class CardStackTest {
         compose.onNodeWithContentDescription(text(R.string.notice_undo)).performClick()
 
         assertEquals(1, undone)
+    }
+
+    @Test
+    fun lastCardSwipesAlone() {
+        var decided: Pair<Long, Swipe>? = null
+        compose.setScreen {
+            CardStack(sampleJobs.take(1), { _ -> }, { id, swipe -> decided = id to swipe })
+        }
+
+        compose.onNodeWithText(top.title).performTouchInput { swipeRight() }
+        compose.waitForIdle()
+
+        assertEquals(top.id to Swipe.LIKE, decided)
+    }
+
+    /** Writes down each tick the cards ask for, instead of buzzing. */
+    private class RecordingHaptics : HapticFeedback {
+        val types = mutableListOf<HapticFeedbackType>()
+
+        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+            types += hapticFeedbackType
+        }
+    }
+
+    private fun showCardsFelt(haptics: HapticFeedback) {
+        compose.setScreen {
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                CardStack(sampleJobs, { _ -> }, { _, _ -> })
+            }
+        }
+    }
+
+    @Test
+    fun swipeRightTicksOnceThenConfirms() {
+        val haptics = RecordingHaptics()
+        showCardsFelt(haptics)
+
+        compose.onNodeWithText(top.title).performTouchInput { swipeRight() }
+        compose.waitForIdle()
+
+        assertEquals(
+            listOf(HapticFeedbackType.GestureThresholdActivate, HapticFeedbackType.Confirm),
+            haptics.types
+        )
+    }
+
+    @Test
+    fun buttonFlyOutOnlyConfirms() {
+        val haptics = RecordingHaptics()
+        showCardsFelt(haptics)
+
+        compose.onNodeWithText(text(R.string.detail_like)).performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.types)
+    }
+
+    @Test
+    fun aShortDragDoesNotTick() {
+        val haptics = RecordingHaptics()
+        showCardsFelt(haptics)
+
+        compose.onNodeWithText(top.title).performTouchInput {
+            swipeRight(startX = centerX, endX = centerX + width / 5f)
+        }
+        compose.waitForIdle()
+
+        assertEquals(emptyList<HapticFeedbackType>(), haptics.types)
+    }
+
+    @Test
+    fun movesInOneFrameAllCountAndTickOnce() {
+        val haptics = RecordingHaptics()
+        var decided: Pair<Long, Swipe>? = null
+        compose.setScreen {
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                CardStack(sampleJobs, { _ -> }, { id, swipe -> decided = id to swipe })
+            }
+        }
+        // No frame between the moves: each must still add to the last one.
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText(top.title).performTouchInput {
+            down(center)
+            repeat(12) { moveBy(Offset(width / 20f, 0f)) }
+            up()
+        }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+
+        assertEquals(top.id to Swipe.LIKE, decided)
+        assertEquals(
+            listOf(HapticFeedbackType.GestureThresholdActivate, HapticFeedbackType.Confirm),
+            haptics.types
+        )
     }
 }
