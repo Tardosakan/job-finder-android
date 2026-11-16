@@ -93,8 +93,8 @@ fun MutableList<NavKey>.openAddJob() {
 fun MutableList<NavKey>.openMe() = openOnFeed(MeKey)
 
 /**
- * Shows Filters on top of whatever is there (the Feed's Filters icon, Me's Filters item), so
- * Back returns to it; a second tap stacks nothing.
+ * Shows Filters on top of whatever is there (Me's Filters item, the empty Feed's Check
+ * filters), so Back returns to it; a second tap stacks nothing.
  */
 fun MutableList<NavKey>.openFilters() {
     if (lastOrNull() != FiltersKey) add(FiltersKey)

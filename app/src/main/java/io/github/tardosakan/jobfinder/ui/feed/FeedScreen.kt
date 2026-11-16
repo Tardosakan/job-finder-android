@@ -58,6 +58,9 @@ import io.github.tardosakan.jobfinder.model.RunLevel
 import io.github.tardosakan.jobfinder.model.RunStatus
 import io.github.tardosakan.jobfinder.model.Status
 import io.github.tardosakan.jobfinder.model.Swipe
+import io.github.tardosakan.jobfinder.navigation.MeKey
+import io.github.tardosakan.jobfinder.navigation.SavedKey
+import io.github.tardosakan.jobfinder.navigation.originOf
 import io.github.tardosakan.jobfinder.ui.ChoiceSwitch
 import io.github.tardosakan.jobfinder.ui.MeButton
 import io.github.tardosakan.jobfinder.ui.TopBar
@@ -144,13 +147,17 @@ fun FeedScreen(
                     pluralStringResource(R.plurals.feed_to_decide, it.toDecide(), it.toDecide())
                 },
                 actions = {
-                    IconButton(onClick = onSaved) {
+                    IconButton(onClick = onSaved, modifier = Modifier.originOf(SavedKey)) {
                         Icon(
                             painterResource(R.drawable.ic_saved),
                             contentDescription = stringResource(R.string.saved_title)
                         )
                     }
-                    MeButton(run = status?.run, onClick = onMe)
+                    MeButton(
+                        run = status?.run,
+                        onClick = onMe,
+                        modifier = Modifier.originOf(MeKey)
+                    )
                 }
             )
         }

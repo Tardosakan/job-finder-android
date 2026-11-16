@@ -1,10 +1,14 @@
 package io.github.tardosakan.jobfinder.navigation
 
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.navigation3.runtime.NavKey
 
 /** How long a screen takes to slide in or out. */
 private const val SLIDE_MS = 300
@@ -22,3 +26,47 @@ fun forwardSlide(): ContentTransform = slideInHorizontally(tween(SLIDE_MS)) { it
  */
 fun backSlide(): ContentTransform = slideInHorizontally(tween(SLIDE_MS)) { -it / 4 } togetherWith
     slideOutHorizontally(tween(SLIDE_MS)) { it }
+
+/** How one screen gives way to the next. */
+enum class Motion {
+    /** Saved or Me grows out of its icon on the Feed (and shrinks back into it). */
+    GROW,
+
+    /** The usual sideways slide. */
+    SLIDE
+}
+
+/**
+ * How the screen changes from [from] (the top before) to [to] (the top after): GROW between
+ * the Feed and Saved or Me, either way; SLIDE for everything else, and when either is
+ * unknown (null).
+ */
+fun motionFor(from: NavKey?, to: NavKey?): Motion {
+    val grown = setOf(SavedKey, MeKey)
+    val opening = from == FeedKey && to in grown
+    val closing = from in grown && to == FeedKey
+    return if (opening || closing) Motion.GROW else Motion.SLIDE
+}
+
+/**
+ * Opening Saved or Me from its icon: nothing fades or slides, the Feed stays put until the
+ * end, and the new screen's own clip (`growsFrom`) does all the moving.
+ */
+fun growOpen(): ContentTransform = EnterTransition.None togetherWith holdFor(GROW_MS)
+
+/**
+ * Back from Saved or Me to the Feed: as [growOpen], with the shrinking screen kept above
+ * the Feed (a lower z-index for the Feed coming back).
+ */
+fun growClose(): ContentTransform = ContentTransform(
+    targetContentEnter = EnterTransition.None,
+    initialContentExit = holdFor(GROW_MS),
+    targetContentZIndex = -1f
+)
+
+/**
+ * Keeps the screen that is leaving on screen, unchanged, for [ms]: a "fade" from full to
+ * full. (Compose's own KeepUntilTransitionsFinished is internal.) Without it the Feed would
+ * vanish at once and the grow would open over an empty background.
+ */
+private fun holdFor(ms: Int): ExitTransition = fadeOut(tween(ms), targetAlpha = 1f)
