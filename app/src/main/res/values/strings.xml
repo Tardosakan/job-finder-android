@@ -153,7 +153,7 @@
     <string name="pay_week">Week</string>
     <string name="pay_month">Month</string>
     <string name="pay_year">Year</string>
-    <string name="pay_sub">Pay given another way is worked out and marked ≈. Full time counts 40 hours a week; part time the ad\'s hours.</string>
+    <string name="pay_sub">Pay given another way is worked out and marked ≈. An ad without its hours counts 40 a week; part time only the ad\'s own hours.</string>
     <string name="pay_not_saved">Not saved</string>
     <string name="pay_unreachable">Couldn\'t reach the Asus. Is Tailscale on?</string>
     <string name="me_morning">Morning notification</string>
