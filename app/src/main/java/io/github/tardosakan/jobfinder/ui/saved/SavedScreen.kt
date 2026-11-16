@@ -153,22 +153,28 @@ fun SavedScreen(
                     item { EmptySaved() }
                 }
                 savedGroups(jobs).forEach { group ->
-                    item(key = group::class.simpleName) { GroupHeading(group) }
+                    // animateItem on each keyed item: a job marked applied slides into
+                    // its new group, and the rows around it slide to close the gap.
+                    item(key = group::class.simpleName) {
+                        GroupHeading(group, Modifier.animateItem())
+                    }
                     items(group.jobs, key = { it.decisionId }) { job ->
-                        SavedRow(
-                            job,
-                            marking = job.decisionId in ready?.marking.orEmpty(),
-                            onOpen = { onOpen(job) },
-                            onMarkApplied = { onMarkApplied(job.decisionId) },
-                            onMakeCv = { onMakeCv(job.decisionId) },
-                            onCheckCv = onCheckCv,
-                            onReadAgain = { onReadAgain(job.decisionId) },
-                            onEditHeading = { title, company ->
-                                onEditHeading(job.decisionId, title, company)
-                            },
-                            onRemove = { onRemove(job.decisionId) }
-                        )
-                        HorizontalDivider()
+                        Column(Modifier.animateItem()) {
+                            SavedRow(
+                                job,
+                                marking = job.decisionId in ready?.marking.orEmpty(),
+                                onOpen = { onOpen(job) },
+                                onMarkApplied = { onMarkApplied(job.decisionId) },
+                                onMakeCv = { onMakeCv(job.decisionId) },
+                                onCheckCv = onCheckCv,
+                                onReadAgain = { onReadAgain(job.decisionId) },
+                                onEditHeading = { title, company ->
+                                    onEditHeading(job.decisionId, title, company)
+                                },
+                                onRemove = { onRemove(job.decisionId) }
+                            )
+                            HorizontalDivider()
+                        }
                     }
                 }
             }
@@ -185,7 +191,7 @@ fun SavedScreen(
 
 /** A group's heading with its count: "Saved · 3", "Applied · 1". */
 @Composable
-private fun GroupHeading(group: SavedGroup) {
+private fun GroupHeading(group: SavedGroup, modifier: Modifier = Modifier) {
     val text = when (group) {
         is SavedGroup.Saved -> R.string.saved_group_saved
         is SavedGroup.Applied -> R.string.saved_group_applied
@@ -194,7 +200,7 @@ private fun GroupHeading(group: SavedGroup) {
         stringResource(text, group.jobs.size),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)
+        modifier = modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)
     )
 }
 

@@ -242,8 +242,12 @@ fun FeedScreen(
                             item { Spacer(Modifier.height(8.dp)) }
                             // The key tells rows apart when the list changes (decided jobs go).
                             items(jobs, key = { it.id }) { job ->
-                                JobRow(job, onClick = { onJobClick(job.id) })
-                                HorizontalDivider()
+                                // animateItem: the rows below a decided one slide up into
+                                // its place instead of jumping. Row and line move together.
+                                Column(Modifier.animateItem()) {
+                                    JobRow(job, onClick = { onJobClick(job.id) })
+                                    HorizontalDivider()
+                                }
                             }
                         }
                     }
