@@ -37,10 +37,13 @@ import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 
 /** How long Saved or Me takes to grow out of its icon (and to shrink back into it). */
-const val GROW_MS = 450
+const val GROW_MS = 600
 
-/** Material 3's emphasized curve: quick at first, a long soft landing. */
-val GrowEasing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+/**
+ * Material's standard curve: an even pace that starts gently and lands softly (the author,
+ * 2026-11-16: the emphasized curve rushed the start and felt too fast).
+ */
+val GrowEasing: Easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
 
 /** Up to this share of the grow the corners stay card-round; after it they square off. */
 private const val ROUND_UNTIL = 0.8f
