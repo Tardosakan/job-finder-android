@@ -60,4 +60,25 @@ class SwipingTest {
         assertEquals(Swipe.LIKE, intentFor(40f))
         assertEquals(Swipe.PASS, intentFor(-40f))
     }
+
+    @Test
+    fun inPlaceIsNoProgress() {
+        assertEquals(0f, nextCardProgress(0f, width), 0.001f)
+    }
+
+    @Test
+    fun halfwayToTheLine() {
+        assertEquals(0.5f, nextCardProgress(150f, width), 0.001f)
+        assertEquals(0.5f, nextCardProgress(-150f, width), 0.001f)
+    }
+
+    @Test
+    fun pastTheLineIsFullSize() {
+        assertEquals(1f, nextCardProgress(600f, width), 0.001f)
+    }
+
+    @Test
+    fun noWidthYetIsNoProgress() {
+        assertEquals(0f, nextCardProgress(100f, 0f), 0.001f)
+    }
 }

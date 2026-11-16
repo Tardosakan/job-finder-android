@@ -108,4 +108,17 @@ class CardStackTest {
 
         assertEquals(1, undone)
     }
+
+    @Test
+    fun lastCardSwipesAlone() {
+        var decided: Pair<Long, Swipe>? = null
+        compose.setScreen {
+            CardStack(sampleJobs.take(1), { _ -> }, { id, swipe -> decided = id to swipe })
+        }
+
+        compose.onNodeWithText(top.title).performTouchInput { swipeRight() }
+        compose.waitForIdle()
+
+        assertEquals(top.id to Swipe.LIKE, decided)
+    }
 }
