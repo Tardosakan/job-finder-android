@@ -163,15 +163,20 @@ fun CardStack(
                                     onHorizontalDrag = { change, amount ->
                                         if (!leaving) {
                                             change.consume()
-                                            val before = offset.value
-                                            val after = before + amount
-                                            // One tick each time the drag goes past the line.
-                                            if (crossedThreshold(before, after, width)) {
-                                                haptics.performHapticFeedback(
-                                                    HapticFeedbackType.GestureThresholdActivate
-                                                )
+                                            // All inside the launch: queued steps run in
+                                            // order, each from where the last one left the
+                                            // card (none lost, one tick per crossing).
+                                            scope.launch {
+                                                val before = offset.value
+                                                val after = before + amount
+                                                // One tick each time the drag goes past the line.
+                                                if (crossedThreshold(before, after, width)) {
+                                                    haptics.performHapticFeedback(
+                                                        HapticFeedbackType.GestureThresholdActivate
+                                                    )
+                                                }
+                                                offset.snapTo(after)
                                             }
-                                            scope.launch { offset.snapTo(after) }
                                         }
                                     }
                                 )

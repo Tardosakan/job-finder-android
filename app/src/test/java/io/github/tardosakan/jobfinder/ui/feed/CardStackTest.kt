@@ -1,6 +1,7 @@
 package io.github.tardosakan.jobfinder.ui.feed
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -179,5 +180,31 @@ class CardStackTest {
         compose.waitForIdle()
 
         assertEquals(emptyList<HapticFeedbackType>(), haptics.types)
+    }
+
+    @Test
+    fun movesInOneFrameAllCountAndTickOnce() {
+        val haptics = RecordingHaptics()
+        var decided: Pair<Long, Swipe>? = null
+        compose.setScreen {
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                CardStack(sampleJobs, { _ -> }, { id, swipe -> decided = id to swipe })
+            }
+        }
+        // No frame between the moves: each must still add to the last one.
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText(top.title).performTouchInput {
+            down(center)
+            repeat(12) { moveBy(Offset(width / 20f, 0f)) }
+            up()
+        }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+
+        assertEquals(top.id to Swipe.LIKE, decided)
+        assertEquals(
+            listOf(HapticFeedbackType.GestureThresholdActivate, HapticFeedbackType.Confirm),
+            haptics.types
+        )
     }
 }
