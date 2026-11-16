@@ -36,8 +36,9 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 
-/** How long Saved or Me takes to grow out of its icon (and to shrink back into it). */
-const val GROW_MS = 600
+/** How long Saved or Me takes to grow out of its icon (and to shrink back into it); 600 ms
+ * felt slow once the start was gentle (the author, 2026-11-16). */
+const val GROW_MS = 450
 
 /**
  * Starts gently and speeds up to the end (a strong accelerate curve), opening and
