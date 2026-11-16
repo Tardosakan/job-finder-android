@@ -1,5 +1,6 @@
 package io.github.tardosakan.jobfinder.ui.feed
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -14,10 +15,15 @@ import io.github.tardosakan.jobfinder.model.NextRun
 import io.github.tardosakan.jobfinder.model.RunLevel
 import io.github.tardosakan.jobfinder.model.RunStatus
 import io.github.tardosakan.jobfinder.model.Status
+import io.github.tardosakan.jobfinder.navigation.IconOrigins
+import io.github.tardosakan.jobfinder.navigation.LocalIconOrigins
+import io.github.tardosakan.jobfinder.navigation.MeKey
+import io.github.tardosakan.jobfinder.navigation.SavedKey
 import io.github.tardosakan.jobfinder.ui.plural
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,26 +44,29 @@ class FeedScreenTest {
         state: FeedUiState,
         view: FeedView = FeedView.CARDS,
         canUndo: Boolean = false,
-        sort: FeedSort = FeedSort.SCORE
+        sort: FeedSort = FeedSort.SCORE,
+        origins: IconOrigins? = null
     ) {
         compose.setScreen {
-            FeedScreen(
-                state = state,
-                view = view,
-                onView = { calls += "view $it" },
-                onRefresh = { calls += "refresh" },
-                onJobClick = { calls += "open $it" },
-                onDecide = { id, swipe -> calls += "decide $id $swipe" },
-                onUndo = { calls += "undo" },
-                canUndo = canUndo,
-                sort = sort,
-                onSort = { calls += "sort $it" },
-                onNoticeShown = {},
-                onSaved = { calls += "saved" },
-                status = status,
-                onFilters = { calls += "filters" },
-                onMe = { calls += "me" }
-            )
+            CompositionLocalProvider(LocalIconOrigins provides origins) {
+                FeedScreen(
+                    state = state,
+                    view = view,
+                    onView = { calls += "view $it" },
+                    onRefresh = { calls += "refresh" },
+                    onJobClick = { calls += "open $it" },
+                    onDecide = { id, swipe -> calls += "decide $id $swipe" },
+                    onUndo = { calls += "undo" },
+                    canUndo = canUndo,
+                    sort = sort,
+                    onSort = { calls += "sort $it" },
+                    onNoticeShown = {},
+                    onSaved = { calls += "saved" },
+                    status = status,
+                    onFilters = { calls += "filters" },
+                    onMe = { calls += "me" }
+                )
+            }
         }
     }
 
@@ -190,5 +199,16 @@ class FeedScreenTest {
         showFeed(FeedUiState.Ready(sampleJobs))
 
         compose.onNodeWithText("+9").assertDoesNotExist()
+    }
+
+    @Test
+    fun iconsNoteWhereTheyAre() {
+        val origins = IconOrigins()
+        showFeed(FeedUiState.Ready(sampleJobs), origins = origins)
+        compose.waitForIdle()
+
+        // Saved and Me grow out of these spots (step 21).
+        assertTrue(origins.origins[SavedKey]?.isEmpty == false)
+        assertTrue(origins.origins[MeKey]?.isEmpty == false)
     }
 }
