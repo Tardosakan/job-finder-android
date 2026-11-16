@@ -161,14 +161,21 @@ class FeedScreenTest {
     }
 
     @Test
-    fun barOpensSavedFiltersAndMe() {
+    fun barOpensSavedAndMe() {
         showFeed(FeedUiState.Ready(sampleJobs))
 
         compose.onNodeWithContentDescription(text(R.string.saved_title)).performClick()
-        compose.onNodeWithContentDescription(text(R.string.filters_title)).performClick()
         compose.onNodeWithContentDescription(text(R.string.me_title)).performClick()
 
-        assertEquals(listOf("saved", "filters", "me"), calls)
+        assertEquals(listOf("saved", "me"), calls)
+    }
+
+    @Test
+    fun barHasNoFilters() {
+        // Filters lives on Me (the author, 2026-11-16).
+        showFeed(FeedUiState.Ready(sampleJobs))
+
+        compose.onNodeWithContentDescription(text(R.string.filters_title)).assertDoesNotExist()
     }
 
     @Test
