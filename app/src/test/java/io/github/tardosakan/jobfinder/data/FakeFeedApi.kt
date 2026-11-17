@@ -11,6 +11,7 @@ import io.github.tardosakan.jobfinder.data.network.FiltersDto
 import io.github.tardosakan.jobfinder.data.network.FormDto
 import io.github.tardosakan.jobfinder.data.network.HeadingInDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
+import io.github.tardosakan.jobfinder.data.network.LanguageInDto
 import io.github.tardosakan.jobfinder.data.network.PayInDto
 import io.github.tardosakan.jobfinder.data.network.SavedDto
 import io.github.tardosakan.jobfinder.data.network.SettingsDto
@@ -64,6 +65,7 @@ internal class FakeFeedApi(
     val madeCv = mutableListOf<Long>()
     val savedForms = mutableListOf<FormDto>()
     val savedPays = mutableListOf<String>()
+    val savedLanguages = mutableListOf<String>()
     val failPays = mutableSetOf<String>()
     var confirms = 0
     var savedCalls = 0
@@ -188,5 +190,12 @@ internal class FakeFeedApi(
         if (body.payPeriod in failPays) throw java.io.IOException("lost")
         savedPays += body.payPeriod
         return checkNotNull(settings).copy(payPeriod = body.payPeriod).also { settings = it }
+    }
+
+    override suspend fun saveLanguage(body: LanguageInDto): SettingsDto {
+        settingsGate?.await()
+        settingsError?.let { throw it }
+        savedLanguages += body.language
+        return checkNotNull(settings).copy(language = body.language).also { settings = it }
     }
 }

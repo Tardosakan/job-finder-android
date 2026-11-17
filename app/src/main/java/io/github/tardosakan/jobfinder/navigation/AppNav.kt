@@ -40,6 +40,7 @@ import io.github.tardosakan.jobfinder.ui.feed.FeedViewModel
 import io.github.tardosakan.jobfinder.ui.feed.canDecide
 import io.github.tardosakan.jobfinder.ui.filters.FiltersRoute
 import io.github.tardosakan.jobfinder.ui.filters.FiltersViewModel
+import io.github.tardosakan.jobfinder.ui.me.LanguageViewModel
 import io.github.tardosakan.jobfinder.ui.me.MeRoute
 import io.github.tardosakan.jobfinder.ui.me.PayViewModel
 import io.github.tardosakan.jobfinder.ui.me.SettingsRoute
@@ -79,6 +80,10 @@ fun AppNav(
     // Out here as well: a pay save must outlive Settings (Back right after a tap would
     // cancel it in the entry's store, and the Feed would never reload).
     val pay: PayViewModel = hiltViewModel()
+    // Out here too: the account's language applies at the start (the web may have changed
+    // it), and a save outlives Settings as Pay's does.
+    val language: LanguageViewModel = hiltViewModel()
+    LaunchedEffect(Unit) { language.load() }
     // A notification's tap (after the ViewModels: the Feed's tap reloads both).
     LaunchedEffect(open) {
         val opened = backStack.openFromNotification(open) {
@@ -254,10 +259,14 @@ fun AppNav(
                     }
                     entry<SettingsKey> {
                         // Each visit reads the choice afresh: it may have changed on the web.
-                        LaunchedEffect(Unit) { pay.load() }
+                        LaunchedEffect(Unit) {
+                            pay.load()
+                            language.load()
+                        }
                         SettingsRoute(
                             settings,
                             pay,
+                            language,
                             // A new pay choice: the kept Feed reloads its salaries quietly.
                             onPayChanged = { feed.refresh(quiet = true) },
                             onBack = { backStack.close(SettingsKey) }

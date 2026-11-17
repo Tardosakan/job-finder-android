@@ -45,6 +45,15 @@ interface FeedApi {
     suspend fun savePay(@Body body: PayInDto): SettingsDto
 
     /**
+     * Saves the account's language (only that field); the server's own words follow it.
+     *
+     * @throws retrofit2.HttpException 422 for a language the server doesn't know.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @POST("api/settings")
+    suspend fun saveLanguage(@Body body: LanguageInDto): SettingsDto
+
+    /**
      * One job's detail, ranked as the feed ranks it now.
      *
      * @throws retrofit2.HttpException 404 when the job is no longer in the feed.

@@ -258,4 +258,5 @@
     <string name="greeting_afternoon">Jó napot</string>
     <string name="greeting_evening">Jó estét</string>
     <string name="photo_unreadable">Ez a kép nem nyitható meg. Próbálj egy másikat.</string>
+    <string name="me_language">Nyelv</string>
 </resources>

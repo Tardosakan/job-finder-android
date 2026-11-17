@@ -256,4 +256,8 @@
     <string name="greeting_afternoon">Good afternoon</string>
     <string name="greeting_evening">Good evening</string>
     <string name="photo_unreadable">This picture can\'t be opened. Try another one.</string>
+    <string name="me_language">Language</string>
+    <!-- Each language by its own name, the same in every language. -->
+    <string name="language_hu" translatable="false">Magyar</string>
+    <string name="language_en" translatable="false">English</string>
 </resources>

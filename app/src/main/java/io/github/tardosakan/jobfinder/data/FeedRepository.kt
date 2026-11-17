@@ -9,6 +9,7 @@ import io.github.tardosakan.jobfinder.data.network.FiltersDto
 import io.github.tardosakan.jobfinder.data.network.FormDto
 import io.github.tardosakan.jobfinder.data.network.HeadingInDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
+import io.github.tardosakan.jobfinder.data.network.LanguageInDto
 import io.github.tardosakan.jobfinder.data.network.PayInDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
 import io.github.tardosakan.jobfinder.data.network.RequirementDto
@@ -76,6 +77,12 @@ class FeedRepository(private val api: FeedApi) {
             runInProgress = answer.runInProgress
         )
     }
+
+    /** The account's language ("hu" or "en"); null from a server that doesn't say. */
+    suspend fun language(): String? = api.settings().language
+
+    /** Saves [tag] as the account's language; the answer is what the server now has. */
+    suspend fun setLanguage(tag: String): String? = api.saveLanguage(LanguageInDto(tag)).language
 
     /** How the profile wants pay shown. */
     suspend fun payPeriod(): PayPeriod = PayPeriod.of(api.settings().payPeriod)
