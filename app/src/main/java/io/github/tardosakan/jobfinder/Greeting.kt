@@ -12,13 +12,25 @@ package io.github.tardosakan.jobfinder
  * @throws IllegalArgumentException if [hour] is outside 0–23.
  */
 fun greeting(name: String?, hour: Int): String {
-    require(hour in 0..23)
-    val part = when (hour) {
-        in 5..11 -> "morning"
-        in 12..17 -> "afternoon"
-        else -> "evening"
-    }
+    val part = dayPart(hour).name.lowercase()
     val cleanName = name?.trim()
 
     return if (cleanName.isNullOrEmpty()) "Good $part" else "Good $part, $cleanName"
+}
+
+/** The three parts of the day the greeting knows. */
+enum class DayPart { MORNING, AFTERNOON, EVENING }
+
+/**
+ * The part of the day for [hour]: morning 5–11, afternoon 12–17, evening 18–4.
+ *
+ * @throws IllegalArgumentException if [hour] is outside 0–23.
+ */
+fun dayPart(hour: Int): DayPart {
+    require(hour in 0..23)
+    return when (hour) {
+        in 5..11 -> DayPart.MORNING
+        in 12..17 -> DayPart.AFTERNOON
+        else -> DayPart.EVENING
+    }
 }

@@ -10,7 +10,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tardosakan.jobfinder.R
 
 /**
  * The Photo screen with its [viewModel]. "Choose photo" opens Android's photo picker; the
@@ -31,7 +33,11 @@ fun PhotoRoute(viewModel: PhotoViewModel, onBack: () -> Unit) {
         unreadable = cropping == null
     }
     PhotoScreen(
-        state = if (unreadable) state.copy(problem = UNREADABLE) else state,
+        state = if (unreadable) {
+            state.copy(problem = stringResource(R.string.photo_unreadable))
+        } else {
+            state
+        },
         cropping = cropping,
         onBack = onBack,
         onChoose = {
@@ -46,6 +52,3 @@ fun PhotoRoute(viewModel: PhotoViewModel, onBack: () -> Unit) {
         onCancelCrop = { cropping = null }
     )
 }
-
-/** Shown when the picked file can't be decoded (the web's `photo.error.unreadable`). */
-private const val UNREADABLE = "This picture can't be opened. Try another one."

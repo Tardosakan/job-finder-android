@@ -5,8 +5,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.tardosakan.jobfinder.greeting
+import io.github.tardosakan.jobfinder.DayPart
+import io.github.tardosakan.jobfinder.R
+import io.github.tardosakan.jobfinder.dayPart
 import io.github.tardosakan.jobfinder.model.ThemeChoice
 import io.github.tardosakan.jobfinder.ui.SettingsViewModel
 import io.github.tardosakan.jobfinder.ui.status.StatusViewModel
@@ -34,7 +37,14 @@ fun MeRoute(
     // Not chosen yet: the switch shows the phone's, the one in effect.
     val phone = if (isSystemInDarkTheme()) ThemeChoice.DARK else ThemeChoice.LIGHT
     // Once per visit: the hour doesn't need watching while Me is open.
-    val hello = remember { greeting(null, LocalTime.now().hour) }
+    val part = remember { dayPart(LocalTime.now().hour) }
+    val hello = stringResource(
+        when (part) {
+            DayPart.MORNING -> R.string.greeting_morning
+            DayPart.AFTERNOON -> R.string.greeting_afternoon
+            DayPart.EVENING -> R.string.greeting_evening
+        }
+    )
     MeScreen(
         greeting = hello,
         run = status?.run,
