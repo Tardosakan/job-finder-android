@@ -70,6 +70,9 @@ internal class FakeFeedApi(
     val savedPays = mutableListOf<String>()
     val savedLanguages = mutableListOf<String>()
 
+    // Holds a settings GET (a slow load), apart from [settingsGate], which holds saves.
+    var settingsLoadGate: CompletableDeferred<Unit>? = null
+
     // My searches: [searches] answers; adds are kept as (keyword, pages) and lowercased
     // into the list as the server does; [searchError] fails add and remove, [searchGate]
     // holds an add (a slow server).
@@ -192,6 +195,7 @@ internal class FakeFeedApi(
     }
 
     override suspend fun settings(): SettingsDto {
+        settingsLoadGate?.await()
         settingsError?.let { throw it }
         return checkNotNull(settings)
     }

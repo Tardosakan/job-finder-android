@@ -41,21 +41,44 @@ class LanguageViewModel @Inject constructor(
     private val saves = Mutex()
     private var latest = 0
 
-    /** Reads the account's language and switches the app to it when it differs. */
-    fun load() {
+    /**
+     * Reads the account's language and switches the app to it when it differs; then
+     * [onChanged] runs (the server's own words on the Feed are still in the old one).
+     *
+     * It waits for a save on its way, and gives way to the user: after a tap since it
+     * started, or while a tap shows "Not saved", the app keeps its language.
+     */
+    fun load(onChanged: () -> Unit) {
         if (repository == null) return
+        val since = latest
         viewModelScope.launch {
-            attempt("Couldn't load the language", onFail = {}) {
-                val account = repository.language()?.takeIf { it in APP_LANGUAGES }
-                    ?: return@attempt
-                if (account != appLanguage.current()) appLanguage.apply(account)
-                state.value = LanguageUiState(account)
+            saves.withLock {
+                val untouched = { since == latest && !state.value.notSaved }
+                attempt("Couldn't load the language", onFail = {
+                    // No answer: show the language the app has (it may have changed).
+                    if (untouched()) state.value = LanguageUiState(appLanguage.current())
+                }) {
+                    val account = repository.language()?.takeIf { it in APP_LANGUAGES }
+                    if (!untouched()) return@attempt
+                    if (account == null) {
+                        state.value = LanguageUiState(appLanguage.current())
+                        return@attempt
+                    }
+                    state.value = LanguageUiState(account)
+                    if (account != appLanguage.current()) {
+                        appLanguage.apply(account)
+                        onChanged()
+                    }
+                }
             }
         }
     }
 
-    /** Switches the app to [tag] at once and saves it to the account. */
-    fun choose(tag: String) {
+    /**
+     * Switches the app to [tag] at once and saves it to the account; [onSaved] runs once the
+     * account has it (the server's own words follow it from then on).
+     */
+    fun choose(tag: String, onSaved: () -> Unit) {
         if (tag == state.value.language && !state.value.notSaved) return
         appLanguage.apply(tag)
         state.value = LanguageUiState(tag)
@@ -67,6 +90,7 @@ class LanguageViewModel @Inject constructor(
                     if (ticket == latest) state.value = LanguageUiState(tag, notSaved = true)
                 }) {
                     repository.setLanguage(tag)
+                    if (ticket == latest) onSaved()
                 }
             }
         }

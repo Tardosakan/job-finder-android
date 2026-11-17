@@ -37,10 +37,11 @@ class LanguageViewModelTest {
             settings = SettingsDto(cvAfterLike = true, payPeriod = "month", language = "en")
         )
     private val errors = mutableListOf<Exception>()
+    private var changes = 0
 
     private fun TestScope.loaded(app: FakeAppLanguage): LanguageViewModel {
         val viewModel = LanguageViewModel(FeedRepository(api), app) { _, e -> errors += e }
-        viewModel.load()
+        viewModel.load { changes++ }
         advanceUntilIdle()
         return viewModel
     }
@@ -65,7 +66,7 @@ class LanguageViewModelTest {
         val app = FakeAppLanguage("en")
         val viewModel = loaded(app)
         api.settingsGate = CompletableDeferred()
-        viewModel.choose("hu")
+        viewModel.choose("hu") {}
         assertEquals(listOf("hu"), app.applied) // before the answer
         assertEquals("hu", viewModel.uiState.value.language)
         api.settingsGate?.complete(Unit)
@@ -79,7 +80,7 @@ class LanguageViewModelTest {
         val app = FakeAppLanguage("en")
         val viewModel = loaded(app)
         api.settingsError = IOException("no network")
-        viewModel.choose("hu")
+        viewModel.choose("hu") {}
         advanceUntilIdle()
         assertEquals(LanguageUiState("hu", notSaved = true), viewModel.uiState.value)
         assertEquals("hu", app.now)
@@ -90,7 +91,7 @@ class LanguageViewModelTest {
     fun noServerShowsTheAppsLanguage() = runTest(rule.dispatcher) {
         val app = FakeAppLanguage("hu")
         val viewModel = LanguageViewModel(null, app) { _, e -> errors += e }
-        viewModel.load()
+        viewModel.load {}
         advanceUntilIdle()
         assertEquals(LanguageUiState("hu"), viewModel.uiState.value)
         assertEquals(emptyList<String>(), app.applied)
@@ -102,6 +103,57 @@ class LanguageViewModelTest {
         val app = FakeAppLanguage("hu")
         val viewModel = loaded(app)
         assertEquals(emptyList<String>(), app.applied)
+        assertEquals(LanguageUiState("hu"), viewModel.uiState.value)
+    }
+
+    @Test
+    fun aLoadAnsweredDuringASaveDoesNotUndoTheTap() = runTest(rule.dispatcher) {
+        val app = FakeAppLanguage("en")
+        val viewModel = loaded(app)
+        api.settingsLoadGate = CompletableDeferred()
+        viewModel.load {} // the recreation's load: its GET is slow
+        advanceUntilIdle()
+        viewModel.choose("hu") {}
+        api.settingsLoadGate?.complete(Unit) // it answers the old "en"
+        advanceUntilIdle()
+        assertEquals(listOf("hu"), app.applied)
+        assertEquals(LanguageUiState("hu"), viewModel.uiState.value)
+        assertEquals(listOf("hu"), api.savedLanguages)
+    }
+
+    @Test
+    fun aLoadAfterAFailedSaveKeepsNotSaved() = runTest(rule.dispatcher) {
+        val app = FakeAppLanguage("en")
+        val viewModel = loaded(app)
+        api.settingsError = IOException("no network")
+        viewModel.choose("hu") {}
+        advanceUntilIdle()
+        api.settingsError = null
+        viewModel.load {}
+        advanceUntilIdle()
+        assertEquals("hu", app.now)
+        assertEquals(LanguageUiState("hu", notSaved = true), viewModel.uiState.value)
+    }
+
+    @Test
+    fun aChangeTellsTheFeedToReload() = runTest(rule.dispatcher) {
+        val app = FakeAppLanguage("hu")
+        val viewModel = loaded(app) // the account's "en" applied
+        assertEquals(1, changes)
+        var saved = 0
+        viewModel.choose("hu") { saved++ }
+        advanceUntilIdle()
+        assertEquals(1, saved)
+    }
+
+    @Test
+    fun anOfflineLoadShowsTheAppsLanguage() = runTest(rule.dispatcher) {
+        val app = FakeAppLanguage("en")
+        val viewModel = loaded(app)
+        app.now = "hu" // changed in the phone's App languages meanwhile
+        api.settingsError = IOException("no network")
+        viewModel.load {}
+        advanceUntilIdle()
         assertEquals(LanguageUiState("hu"), viewModel.uiState.value)
     }
 }

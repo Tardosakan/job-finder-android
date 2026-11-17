@@ -31,8 +31,9 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
  * Settings with the app's shared [settingsViewModel] (the notification switches, kept on the
- * phone) and [payViewModel] (the pay choice, kept on the server). [onPayChanged] runs once a
- * new pay choice is saved. Back calls [onBack].
+ * phone), [payViewModel] (the pay choice, kept on the server) and [languageViewModel] (the
+ * account's language). [onPayChanged] and [onLanguageChanged] run once a new choice is
+ * saved. Back calls [onBack].
  */
 @Composable
 fun SettingsRoute(
@@ -40,6 +41,7 @@ fun SettingsRoute(
     payViewModel: PayViewModel,
     languageViewModel: LanguageViewModel,
     onPayChanged: () -> Unit,
+    onLanguageChanged: () -> Unit,
     onBack: () -> Unit
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
@@ -53,7 +55,7 @@ fun SettingsRoute(
         pay = pay,
         onPay = { payViewModel.choose(it, onPayChanged) },
         language = language,
-        onLanguage = languageViewModel::choose,
+        onLanguage = { languageViewModel.choose(it, onLanguageChanged) },
         onBack = onBack
     )
 }

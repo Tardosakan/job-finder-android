@@ -150,7 +150,7 @@
     <string name="me_light">Világos</string>
     <string name="me_notifications">Értesítések</string>
     <string name="me_settings">Beállítások</string>
-    <string name="me_settings_sub">Értesítések, fizetés</string>
+    <string name="me_settings_sub">Értesítések, fizetés, nyelv</string>
     <string name="pay_title">Fizetés</string>
     <string name="pay_label">Fizetés mutatása</string>
     <string name="pay_hour">Óra</string>

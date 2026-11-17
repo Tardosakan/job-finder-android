@@ -85,7 +85,12 @@ fun AppNav(
     // Out here too: the account's language applies at the start (the web may have changed
     // it), and a save outlives Settings as Pay's does.
     val language: LanguageViewModel = hiltViewModel()
-    LaunchedEffect(Unit) { language.load() }
+    // A new language: the server's own words (salaries, ages, reasons, the run) follow it.
+    val reloadWords = {
+        feed.refresh(quiet = true)
+        status.refresh()
+    }
+    LaunchedEffect(Unit) { language.load(reloadWords) }
     // A notification's tap (after the ViewModels: the Feed's tap reloads both).
     LaunchedEffect(open) {
         val opened = backStack.openFromNotification(open) {
@@ -269,7 +274,7 @@ fun AppNav(
                         // Each visit reads the choice afresh: it may have changed on the web.
                         LaunchedEffect(Unit) {
                             pay.load()
-                            language.load()
+                            language.load(reloadWords)
                         }
                         SettingsRoute(
                             settings,
@@ -277,6 +282,7 @@ fun AppNav(
                             language,
                             // A new pay choice: the kept Feed reloads its salaries quietly.
                             onPayChanged = { feed.refresh(quiet = true) },
+                            onLanguageChanged = reloadWords,
                             onBack = { backStack.close(SettingsKey) }
                         )
                     }
