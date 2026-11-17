@@ -259,4 +259,14 @@
     <string name="greeting_evening">Jó estét</string>
     <string name="photo_unreadable">Ez a kép nem nyitható meg. Próbálj egy másikat.</string>
     <string name="me_language">Nyelv</string>
+    <string name="searches_title">Kereséseim</string>
+    <string name="searches_sub">Kulcsszavak, amelyeket minden reggel megnézünk a profession.hu-n</string>
+    <string name="searches_intro">Ezeket minden reggel megnézzük a profession.hu-n. Hogy melyik állás jelenik meg, azt a szűrőid döntik el.</string>
+    <string name="searches_keyword">Kulcsszó</string>
+    <string name="searches_pages">Oldalak</string>
+    <string name="searches_add">Hozzáadás</string>
+    <string name="searches_remove">%1$s törlése</string>
+    <string name="searches_empty">Még nincs keresésed. Adj meg egy munkakört vagy egy készséget, pl. „rendszergazda”.</string>
+    <string name="searches_next_run">Az új keresések első állásai a következő reggeli futás után jönnek.</string>
+    <string name="searches_failed">Nem sikerült menteni. Próbáld újra.</string>
 </resources>

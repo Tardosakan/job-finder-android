@@ -46,6 +46,8 @@ import io.github.tardosakan.jobfinder.ui.me.PayViewModel
 import io.github.tardosakan.jobfinder.ui.me.SettingsRoute
 import io.github.tardosakan.jobfinder.ui.saved.SavedRoute
 import io.github.tardosakan.jobfinder.ui.saved.SavedViewModel
+import io.github.tardosakan.jobfinder.ui.searches.SearchesRoute
+import io.github.tardosakan.jobfinder.ui.searches.SearchesViewModel
 import io.github.tardosakan.jobfinder.ui.status.StatusViewModel
 
 /**
@@ -214,6 +216,7 @@ fun AppNav(
                                 status,
                                 onBack = { backStack.close(MeKey) },
                                 onFilters = { backStack.openFilters() },
+                                onSearches = { backStack.openOnMe(SearchesKey) },
                                 onMasterCv = { backStack.openOnMe(MasterCvKey) },
                                 onPhoto = { backStack.openOnMe(PhotoKey) },
                                 onSettings = { backStack.openOnMe(SettingsKey) }
@@ -252,6 +255,11 @@ fun AppNav(
                             onOpenAd = openUrl,
                             onOpenPdf = { openPdf(key.tailoredId) }
                         )
+                    }
+                    entry<SearchesKey> {
+                        // Made in this entry's store: each visit loads afresh.
+                        val searches: SearchesViewModel = hiltViewModel()
+                        SearchesRoute(searches, onBack = { backStack.close(SearchesKey) })
                     }
                     entry<PhotoKey> {
                         val photo: PhotoViewModel = hiltViewModel()

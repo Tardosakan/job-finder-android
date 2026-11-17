@@ -35,6 +35,7 @@ class MeScreenTest {
                 theme = ThemeChoice.DARK,
                 onTheme = { calls += "theme $it" },
                 onFilters = { calls += "filters" },
+                onSearches = { calls += "searches" },
                 onMasterCv = { calls += "master cv" },
                 onPhoto = { calls += "photo" },
                 onSettings = { calls += "settings" },
@@ -113,5 +114,14 @@ class MeScreenTest {
         compose.onNodeWithText(text(R.string.me_photo)).performClick()
 
         assertEquals(listOf("master cv", "photo"), calls)
+    }
+
+    @Test
+    fun meOpensMySearches() {
+        showMe()
+
+        compose.onNodeWithText(text(R.string.searches_title)).performScrollTo().performClick()
+
+        assertEquals(listOf("searches"), calls)
     }
 }

@@ -15,6 +15,8 @@ import io.github.tardosakan.jobfinder.data.network.ReasonDto
 import io.github.tardosakan.jobfinder.data.network.RequirementDto
 import io.github.tardosakan.jobfinder.data.network.SavedCvDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
+import io.github.tardosakan.jobfinder.data.network.SearchInDto
+import io.github.tardosakan.jobfinder.data.network.SearchesDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
 import io.github.tardosakan.jobfinder.model.CvStage
 import io.github.tardosakan.jobfinder.model.CvState
@@ -83,6 +85,16 @@ class FeedRepository(private val api: FeedApi) {
 
     /** Saves [tag] as the account's language; the answer is what the server now has. */
     suspend fun setLanguage(tag: String): String? = api.saveLanguage(LanguageInDto(tag)).language
+
+    /** The account's My searches. */
+    suspend fun searches(): SearchesDto = api.searches()
+
+    /** Adds [keyword] with [pages]; the answer is the whole list. */
+    suspend fun addSearch(keyword: String, pages: Int): SearchesDto =
+        api.addSearch(SearchInDto(keyword, pages))
+
+    /** Removes search [id]; the answer is the whole list. */
+    suspend fun removeSearch(id: Long): SearchesDto = api.removeSearch(id)
 
     /** How the profile wants pay shown. */
     suspend fun payPeriod(): PayPeriod = PayPeriod.of(api.settings().payPeriod)

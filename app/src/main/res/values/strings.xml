@@ -260,4 +260,15 @@
     <!-- Each language by its own name, the same in every language. -->
     <string name="language_hu" translatable="false">Magyar</string>
     <string name="language_en" translatable="false">English</string>
+    <!-- My searches (job-finder: strings/en.toml, [searches]) -->
+    <string name="searches_title">My searches</string>
+    <string name="searches_sub">Keywords looked up on profession.hu each morning</string>
+    <string name="searches_intro">Each morning these are looked up on profession.hu. Your filters then decide which jobs you see.</string>
+    <string name="searches_keyword">Keyword</string>
+    <string name="searches_pages">Pages</string>
+    <string name="searches_add">Add</string>
+    <string name="searches_remove">Remove %1$s</string>
+    <string name="searches_empty">No searches yet. Add a job title or a skill, e.g. “rendszergazda”.</string>
+    <string name="searches_next_run">New searches bring their first jobs after the next morning run.</string>
+    <string name="searches_failed">Couldn\'t save. Try again.</string>
 </resources>

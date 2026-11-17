@@ -14,6 +14,9 @@ import io.github.tardosakan.jobfinder.data.network.JobDetailDto
 import io.github.tardosakan.jobfinder.data.network.LanguageInDto
 import io.github.tardosakan.jobfinder.data.network.PayInDto
 import io.github.tardosakan.jobfinder.data.network.SavedDto
+import io.github.tardosakan.jobfinder.data.network.SearchDto
+import io.github.tardosakan.jobfinder.data.network.SearchInDto
+import io.github.tardosakan.jobfinder.data.network.SearchesDto
 import io.github.tardosakan.jobfinder.data.network.SettingsDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
 import kotlinx.coroutines.CompletableDeferred
@@ -66,6 +69,15 @@ internal class FakeFeedApi(
     val savedForms = mutableListOf<FormDto>()
     val savedPays = mutableListOf<String>()
     val savedLanguages = mutableListOf<String>()
+
+    // My searches: [searches] answers; adds are kept as (keyword, pages) and lowercased
+    // into the list as the server does; [searchError] fails add and remove, [searchGate]
+    // holds an add (a slow server).
+    var searches: SearchesDto? = null
+    var searchError: Exception? = null
+    var searchGate: CompletableDeferred<Unit>? = null
+    val addedSearches = mutableListOf<Pair<String, Int>>()
+    val removedSearches = mutableListOf<Long>()
     val failPays = mutableSetOf<String>()
     var confirms = 0
     var savedCalls = 0
@@ -197,5 +209,28 @@ internal class FakeFeedApi(
         settingsError?.let { throw it }
         savedLanguages += body.language
         return checkNotNull(settings).copy(language = body.language).also { settings = it }
+    }
+
+    override suspend fun searches(): SearchesDto {
+        error?.let { throw it }
+        return checkNotNull(searches)
+    }
+
+    override suspend fun addSearch(body: SearchInDto): SearchesDto {
+        searchGate?.await()
+        searchError?.let { throw it }
+        addedSearches += body.keyword to body.pages
+        val now = checkNotNull(searches)
+        val id = (now.searches.maxOfOrNull { it.id } ?: 0) + 1
+        val keyword = body.keyword.trim().lowercase()
+        return now.copy(searches = now.searches + SearchDto(id, keyword, body.pages))
+            .also { searches = it }
+    }
+
+    override suspend fun removeSearch(id: Long): SearchesDto {
+        searchError?.let { throw it }
+        removedSearches += id
+        val now = checkNotNull(searches)
+        return now.copy(searches = now.searches.filter { it.id != id }).also { searches = it }
     }
 }

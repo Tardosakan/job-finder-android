@@ -54,6 +54,34 @@ interface FeedApi {
     suspend fun saveLanguage(@Body body: LanguageInDto): SettingsDto
 
     /**
+     * The account's My searches.
+     *
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @GET("api/searches")
+    suspend fun searches(): SearchesDto
+
+    /**
+     * Adds a search; the answer is the whole list.
+     *
+     * @throws retrofit2.HttpException 422 (blank, too long, a sign it doesn't take, a sixth)
+     *   or 409 (already there), with the server's words in `detail`.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @POST("api/searches")
+    suspend fun addSearch(@Body body: SearchInDto): SearchesDto
+
+    /**
+     * Removes search [id] (no body: hence the JSON header, as Undo's).
+     *
+     * @throws retrofit2.HttpException 404 when the search is gone.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @Headers("Content-Type: application/json")
+    @POST("api/searches/{id}/remove")
+    suspend fun removeSearch(@Path("id") id: Long): SearchesDto
+
+    /**
      * One job's detail, ranked as the feed ranks it now.
      *
      * @throws retrofit2.HttpException 404 when the job is no longer in the feed.
