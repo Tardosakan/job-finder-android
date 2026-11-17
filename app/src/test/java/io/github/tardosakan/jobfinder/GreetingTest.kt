@@ -46,4 +46,14 @@ class GreetingTest {
         assertThrows(IllegalArgumentException::class.java) { greeting("Anna", -1) }
         assertThrows(IllegalArgumentException::class.java) { greeting("Anna", 24) }
     }
+
+    @Test
+    fun dayPartFollowsTheHours() {
+        assertEquals(DayPart.MORNING, dayPart(5))
+        assertEquals(DayPart.MORNING, dayPart(11))
+        assertEquals(DayPart.AFTERNOON, dayPart(12))
+        assertEquals(DayPart.AFTERNOON, dayPart(17))
+        assertEquals(DayPart.EVENING, dayPart(18))
+        assertEquals(DayPart.EVENING, dayPart(4))
+    }
 }

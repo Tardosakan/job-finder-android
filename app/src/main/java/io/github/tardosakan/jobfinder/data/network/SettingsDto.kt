@@ -7,8 +7,14 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class SettingsDto(
     @SerialName("cv_after_like") val cvAfterLike: Boolean,
-    @SerialName("pay_period") val payPeriod: String
+    @SerialName("pay_period") val payPeriod: String,
+    // "hu" or "en": the account's language (schema 20); null from an older server.
+    val language: String? = null
 )
+
+/** The language to save: `"hu"` or `"en"` (only this field). */
+@Serializable
+data class LanguageInDto(val language: String)
 
 /** The pay choice to save: `"hour"`, `"week"`, `"month"` or `"year"` (only this field). */
 @Serializable

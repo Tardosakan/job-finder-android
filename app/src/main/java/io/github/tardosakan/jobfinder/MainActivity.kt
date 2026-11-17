@@ -4,11 +4,11 @@ import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,9 +32,12 @@ import io.github.tardosakan.jobfinder.work.openKey
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 
-/** The app's one Activity; Hilt can hand it objects (it is an entry point into the graph). */
+/**
+ * The app's one Activity; Hilt can hand it objects (it is an entry point into the graph).
+ * An AppCompatActivity: below Android 13 only that one follows the app's own language.
+ */
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     // Filled in by Hilt in onCreate (lateinit: no value until then).
     @Inject lateinit var errorLog: ErrorLog
 

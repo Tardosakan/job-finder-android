@@ -38,6 +38,10 @@ data class CvItemKey(val cvId: Long, val section: String, val path: String) : Na
 @Serializable
 data object PhotoKey : NavKey
 
+/** My searches (the account's profession.hu keywords): on top of Me, as [MasterCvKey]. */
+@Serializable
+data object SearchesKey : NavKey
+
 /** Settings (the notification switches, Pay): on top of Me, as [MasterCvKey]. */
 @Serializable
 data object SettingsKey : NavKey

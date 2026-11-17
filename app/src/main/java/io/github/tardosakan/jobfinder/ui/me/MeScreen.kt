@@ -58,6 +58,7 @@ fun MeScreen(
     theme: ThemeChoice,
     onTheme: (ThemeChoice) -> Unit,
     onFilters: () -> Unit,
+    onSearches: () -> Unit,
     onMasterCv: () -> Unit,
     onPhoto: () -> Unit,
     onSettings: () -> Unit,
@@ -80,6 +81,7 @@ fun MeScreen(
             Text(greeting, style = MaterialTheme.typography.titleLarge)
             if (run != null && statusLine(run) == StatusLine.Problem) ProblemBanner(run)
             MeItem(R.drawable.ic_tune, R.string.filters_title, R.string.me_filters_sub, onFilters)
+            MeItem(R.drawable.ic_public, R.string.searches_title, R.string.searches_sub, onSearches)
             MeItem(
                 R.drawable.ic_cv_ready,
                 R.string.me_master_cv,
@@ -236,6 +238,7 @@ private fun PreviewMe(run: RunStatus?, dark: Boolean = false) {
                 theme = if (dark) ThemeChoice.DARK else ThemeChoice.LIGHT,
                 onTheme = {},
                 onFilters = {},
+                onSearches = {},
                 onMasterCv = {},
                 onPhoto = {},
                 onSettings = {},

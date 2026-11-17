@@ -26,7 +26,10 @@ class SettingsScreenTest {
     /** What the screen reported, in order: "morning false", "back", … */
     private val calls = mutableListOf<String>()
 
-    private fun showSettings(pay: PayUiState = PayUiState(PayPeriod.MONTH)) {
+    private fun showSettings(
+        pay: PayUiState = PayUiState(PayPeriod.MONTH),
+        language: LanguageUiState = LanguageUiState("hu")
+    ) {
         compose.setScreen {
             SettingsScreen(
                 morning = true,
@@ -35,6 +38,8 @@ class SettingsScreenTest {
                 onApplied = { calls += "applied $it" },
                 pay = pay,
                 onPay = { calls += "pay $it" },
+                language = language,
+                onLanguage = { calls += "language $it" },
                 onBack = { calls += "back" }
             )
         }
@@ -111,5 +116,24 @@ class SettingsScreenTest {
 
         compose.onNodeWithText(text(R.string.pay_unreachable)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(text(R.string.pay_year)).assertDoesNotExist()
+    }
+
+    @Test
+    fun languageSwitchShowsTheChoiceAndAsksForTheOther() {
+        showSettings()
+
+        compose.onNodeWithText(text(R.string.me_language)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Magyar").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("English").performScrollTo().performClick()
+
+        assertEquals(listOf("language en"), calls)
+    }
+
+    @Test
+    fun aFailedLanguageSaveSaysSo() {
+        showSettings(language = LanguageUiState("en", notSaved = true))
+
+        compose.onAllNodesWithText(text(R.string.pay_not_saved))[0].performScrollTo()
+            .assertIsDisplayed()
     }
 }

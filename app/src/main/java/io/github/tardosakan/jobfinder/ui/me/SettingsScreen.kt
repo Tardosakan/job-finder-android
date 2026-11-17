@@ -31,18 +31,22 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
  * Settings with the app's shared [settingsViewModel] (the notification switches, kept on the
- * phone) and [payViewModel] (the pay choice, kept on the server). [onPayChanged] runs once a
- * new pay choice is saved. Back calls [onBack].
+ * phone), [payViewModel] (the pay choice, kept on the server) and [languageViewModel] (the
+ * account's language). [onPayChanged] and [onLanguageChanged] run once a new choice is
+ * saved. Back calls [onBack].
  */
 @Composable
 fun SettingsRoute(
     settingsViewModel: SettingsViewModel,
     payViewModel: PayViewModel,
+    languageViewModel: LanguageViewModel,
     onPayChanged: () -> Unit,
+    onLanguageChanged: () -> Unit,
     onBack: () -> Unit
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val pay by payViewModel.uiState.collectAsStateWithLifecycle()
+    val language by languageViewModel.uiState.collectAsStateWithLifecycle()
     SettingsScreen(
         morning = settings?.morning ?: true,
         onMorning = settingsViewModel::setMorning,
@@ -50,6 +54,8 @@ fun SettingsRoute(
         onApplied = settingsViewModel::setApplied,
         pay = pay,
         onPay = { payViewModel.choose(it, onPayChanged) },
+        language = language,
+        onLanguage = { languageViewModel.choose(it, onLanguageChanged) },
         onBack = onBack
     )
 }
@@ -60,6 +66,8 @@ fun SettingsRoute(
  * notification's ([applied], [onApplied]); then Pay: "Show pay as" with
  * Hour | Week | Month | Year ([pay]; a tap calls [onPay]), the note under it, and "Not saved"
  * after a failed save. With no answer from the server, a line says so instead of the choices.
+ * Last, Language: Magyar | English ([language]; a tap calls [onLanguage] with "hu" or "en"),
+ * and "Not saved" when the account didn't get it.
  */
 @Composable
 fun SettingsScreen(
@@ -69,6 +77,8 @@ fun SettingsScreen(
     onApplied: (Boolean) -> Unit,
     pay: PayUiState,
     onPay: (PayPeriod) -> Unit,
+    language: LanguageUiState,
+    onLanguage: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -110,13 +120,29 @@ fun SettingsScreen(
                     )
                 }
                 Muted(R.string.pay_sub)
-                if (pay.notSaved) {
-                    Text(
-                        stringResource(R.string.pay_not_saved),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
+                if (pay.notSaved) NotSaved()
+            }
+            SectionLabel(R.string.me_language)
+            SettingsCard {
+                ChoiceSwitch(
+                    choices = APP_LANGUAGES,
+                    selected = language.language,
+                    icon = { null },
+                    label = {
+                        stringResource(
+                            if (it ==
+                                "hu"
+                            ) {
+                                R.string.language_hu
+                            } else {
+                                R.string.language_en
+                            }
+                        )
+                    },
+                    onSelect = onLanguage,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (language.notSaved) NotSaved()
             }
         }
     }
@@ -157,6 +183,16 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
+/** "Not saved", in the error colour, under a choice the server didn't take. */
+@Composable
+private fun NotSaved() {
+    Text(
+        stringResource(R.string.pay_not_saved),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error
+    )
+}
+
 @Composable
 private fun Muted(@StringRes text: Int) {
     Text(
@@ -193,6 +229,8 @@ private fun SettingsScreenPreview() {
                 onApplied = {},
                 pay = PayUiState(PayPeriod.MONTH),
                 onPay = {},
+                language = LanguageUiState("en"),
+                onLanguage = {},
                 onBack = {}
             )
         }

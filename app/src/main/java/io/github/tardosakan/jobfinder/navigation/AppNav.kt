@@ -40,11 +40,14 @@ import io.github.tardosakan.jobfinder.ui.feed.FeedViewModel
 import io.github.tardosakan.jobfinder.ui.feed.canDecide
 import io.github.tardosakan.jobfinder.ui.filters.FiltersRoute
 import io.github.tardosakan.jobfinder.ui.filters.FiltersViewModel
+import io.github.tardosakan.jobfinder.ui.me.LanguageViewModel
 import io.github.tardosakan.jobfinder.ui.me.MeRoute
 import io.github.tardosakan.jobfinder.ui.me.PayViewModel
 import io.github.tardosakan.jobfinder.ui.me.SettingsRoute
 import io.github.tardosakan.jobfinder.ui.saved.SavedRoute
 import io.github.tardosakan.jobfinder.ui.saved.SavedViewModel
+import io.github.tardosakan.jobfinder.ui.searches.SearchesRoute
+import io.github.tardosakan.jobfinder.ui.searches.SearchesViewModel
 import io.github.tardosakan.jobfinder.ui.status.StatusViewModel
 
 /**
@@ -79,6 +82,15 @@ fun AppNav(
     // Out here as well: a pay save must outlive Settings (Back right after a tap would
     // cancel it in the entry's store, and the Feed would never reload).
     val pay: PayViewModel = hiltViewModel()
+    // Out here too: the account's language applies at the start (the web may have changed
+    // it), and a save outlives Settings as Pay's does.
+    val language: LanguageViewModel = hiltViewModel()
+    // A new language: the server's own words (salaries, ages, reasons, the run) follow it.
+    val reloadWords = {
+        feed.refresh(quiet = true)
+        status.refresh()
+    }
+    LaunchedEffect(Unit) { language.load(reloadWords) }
     // A notification's tap (after the ViewModels: the Feed's tap reloads both).
     LaunchedEffect(open) {
         val opened = backStack.openFromNotification(open) {
@@ -209,6 +221,7 @@ fun AppNav(
                                 status,
                                 onBack = { backStack.close(MeKey) },
                                 onFilters = { backStack.openFilters() },
+                                onSearches = { backStack.openOnMe(SearchesKey) },
                                 onMasterCv = { backStack.openOnMe(MasterCvKey) },
                                 onPhoto = { backStack.openOnMe(PhotoKey) },
                                 onSettings = { backStack.openOnMe(SettingsKey) }
@@ -248,18 +261,28 @@ fun AppNav(
                             onOpenPdf = { openPdf(key.tailoredId) }
                         )
                     }
+                    entry<SearchesKey> {
+                        // Made in this entry's store: each visit loads afresh.
+                        val searches: SearchesViewModel = hiltViewModel()
+                        SearchesRoute(searches, onBack = { backStack.close(SearchesKey) })
+                    }
                     entry<PhotoKey> {
                         val photo: PhotoViewModel = hiltViewModel()
                         PhotoRoute(photo, onBack = { backStack.close(PhotoKey) })
                     }
                     entry<SettingsKey> {
                         // Each visit reads the choice afresh: it may have changed on the web.
-                        LaunchedEffect(Unit) { pay.load() }
+                        LaunchedEffect(Unit) {
+                            pay.load()
+                            language.load(reloadWords)
+                        }
                         SettingsRoute(
                             settings,
                             pay,
+                            language,
                             // A new pay choice: the kept Feed reloads its salaries quietly.
                             onPayChanged = { feed.refresh(quiet = true) },
+                            onLanguageChanged = reloadWords,
                             onBack = { backStack.close(SettingsKey) }
                         )
                     }

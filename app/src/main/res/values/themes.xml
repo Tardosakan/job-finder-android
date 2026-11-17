@@ -2,7 +2,9 @@
 <resources>
     <!-- The window's background follows the phone's dark setting (values-night/colors.xml),
          so the first frame before Compose isn't white in the dark. -->
-    <style name="Theme.JobFinder" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- AppCompat's: MainActivity is an AppCompatActivity (the app's own language). Compose
+         draws everything else, so only the window and its background come from here. -->
+    <style name="Theme.JobFinder" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
 </resources>
