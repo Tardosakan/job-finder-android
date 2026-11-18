@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
+    alias(libs.plugins.baselineprofile)
 }
 
 // local.properties is git-ignored: the server's address (the real tailnet name) stays out
@@ -15,6 +16,11 @@ val localProperties =
         rootProject.file("local.properties").takeIf { it.exists() }?.reader()?.use { load(it) }
     }
 val serverUrl: String = localProperties.getProperty("jobfinder.serverUrl", "")
+
+// The release key stays on this PC: local.properties names the file and its passwords
+// (jobfinder.storeFile, .storePassword, .keyAlias, .keyPassword). Without them the release
+// build is left unsigned (CI), and Android Studio can't install it.
+val releaseStore: String? = localProperties.getProperty("jobfinder.storeFile")
 
 android {
     namespace = "io.github.tardosakan.jobfinder"
@@ -33,8 +39,20 @@ android {
         buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
     }
 
+    signingConfigs {
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = file(releaseStore)
+                storePassword = localProperties.getProperty("jobfinder.storePassword")
+                keyAlias = localProperties.getProperty("jobfinder.keyAlias")
+                keyPassword = localProperties.getProperty("jobfinder.keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (releaseStore != null) signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -88,6 +106,10 @@ dependencies {
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.datastore.preferences)
+    // Hands the baseline profile (src/release/generated/baselineProfiles) to Android at
+    // install time; baselineProfile() is the module that records it on a phone.
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
     ksp(libs.hilt.android.compiler)
     ksp(libs.androidx.hilt.compiler)
     testImplementation(libs.junit)
