@@ -1,5 +1,6 @@
 package io.github.tardosakan.jobfinder.ui.detail
 
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
@@ -14,6 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.sampleJobDetail
 import io.github.tardosakan.jobfinder.ui.SKELETON_TAG
+import io.github.tardosakan.jobfinder.ui.isHeading
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
 import org.junit.Assert.assertEquals
@@ -60,6 +62,8 @@ class JobDetailScreenTest {
         val reason = job.reasons.first().text
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(reason))
         compose.onNodeWithText(reason).assertIsDisplayed()
+        // "Why this score" and the other section titles are headings for TalkBack.
+        compose.onNodeWithText(text(R.string.detail_why)).assert(isHeading)
     }
 
     @Test

@@ -48,6 +48,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -230,7 +232,9 @@ private fun Section(
         Text(
             stringResource(heading),
             style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp)
+            modifier = Modifier
+                .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp)
+                .semantics { heading() }
         )
         Column(
             modifier = Modifier.padding(horizontal = 16.dp),

@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -18,7 +19,9 @@ import io.github.tardosakan.jobfinder.model.FieldKind
 import io.github.tardosakan.jobfinder.model.FieldValue
 import io.github.tardosakan.jobfinder.model.Mark
 import io.github.tardosakan.jobfinder.model.Zone
+import io.github.tardosakan.jobfinder.ui.isHeading
 import io.github.tardosakan.jobfinder.ui.plural
+import io.github.tardosakan.jobfinder.ui.saysState
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
 import org.junit.Assert.assertEquals
@@ -167,5 +170,15 @@ class CvSectionsTest {
         val summary = sectionSummaryText(contact, countText = { "" })
         assertEquals(40, summary.length)
         assertEquals("Teszt Elek", summary.take(10))
+    }
+
+    @Test
+    fun sectionTitleIsAHeadingThatSaysOpenOrClosed() {
+        show(sections())
+
+        compose.onNodeWithText("Experience").assert(isHeading)
+        compose.onNodeWithText("Experience").assert(saysState(text(R.string.cv_section_closed)))
+        compose.onNodeWithText("Experience").performClick()
+        compose.onNodeWithText("Experience").assert(saysState(text(R.string.cv_section_opened)))
     }
 }

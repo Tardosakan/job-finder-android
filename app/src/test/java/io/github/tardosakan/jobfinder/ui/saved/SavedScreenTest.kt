@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -25,6 +26,7 @@ import io.github.tardosakan.jobfinder.model.Reading
 import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.model.Stage
 import io.github.tardosakan.jobfinder.ui.SKELETON_TAG
+import io.github.tardosakan.jobfinder.ui.isHeading
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
@@ -121,6 +123,9 @@ class SavedScreenTest {
 
         compose.onNodeWithText(text(R.string.saved_group_saved, 2)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.saved_group_applied, 1)).assertIsDisplayed()
+        // TalkBack can jump between the two groups.
+        compose.onNodeWithText(text(R.string.saved_group_saved, 2)).assert(isHeading)
+        compose.onNodeWithText(text(R.string.saved_group_applied, 1)).assert(isHeading)
     }
 
     @Test

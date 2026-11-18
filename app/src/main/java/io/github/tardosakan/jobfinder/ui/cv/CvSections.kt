@@ -20,6 +20,9 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.R
@@ -52,10 +55,25 @@ fun CvSections(
         for (section in sections) {
             val isOpen = section.name == open
             Card(Modifier.fillMaxWidth()) {
+                val state = stringResource(
+                    if (isOpen) R.string.cv_section_opened else R.string.cv_section_closed
+                )
+                val action = stringResource(
+                    if (isOpen) {
+                        R.string.cv_section_close_action
+                    } else {
+                        R.string.cv_section_open_action
+                    }
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onToggle(section.name) }
+                        // TalkBack: "Experience, heading, Closed, double-tap to open".
+                        .semantics {
+                            heading()
+                            stateDescription = state
+                        }
+                        .clickable(onClickLabel = action) { onToggle(section.name) }
                         .padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
