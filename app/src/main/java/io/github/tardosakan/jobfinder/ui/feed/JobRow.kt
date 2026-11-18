@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.data.sampleJobs
 import io.github.tardosakan.jobfinder.model.DistanceBand
 import io.github.tardosakan.jobfinder.model.Job
+import io.github.tardosakan.jobfinder.navigation.sharedTitle
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /** One row of the Feed list: the km circle, then the job's title, meta and salary. Tap: [onClick]. */
@@ -35,7 +36,11 @@ fun JobRow(job: Job, onClick: () -> Unit, modifier: Modifier = Modifier) {
         KmCircle(job.distanceKm, job.distanceBand)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // No maxLines: titles wrap, never cut off.
-            Text(text = job.title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = job.title,
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.sharedTitle(job.id)
+            )
             if (job.meta.isNotEmpty()) {
                 Text(
                     text = job.meta,

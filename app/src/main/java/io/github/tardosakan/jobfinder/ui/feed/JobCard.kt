@@ -33,6 +33,7 @@ import io.github.tardosakan.jobfinder.model.Fact
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.Requirement
 import io.github.tardosakan.jobfinder.model.Swipe
+import io.github.tardosakan.jobfinder.navigation.sharedTitle
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderType
 
@@ -84,7 +85,11 @@ fun JobCard(
                     Head(job, intent, intentColor)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         // No maxLines: titles wrap, never cut off (as in the list).
-                        Text(text = job.title, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = job.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.sharedTitle(job.id)
+                        )
                         if (job.company != null) {
                             Text(
                                 text = job.company,

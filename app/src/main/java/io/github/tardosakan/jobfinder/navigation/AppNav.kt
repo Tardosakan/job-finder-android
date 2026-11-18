@@ -3,6 +3,7 @@ package io.github.tardosakan.jobfinder.navigation
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.DocumentsContract
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -125,168 +126,175 @@ fun AppNav(
     }
     // Where the Feed's Saved and Me icons are, and whether this change of screen grows.
     val origins = remember { IconOrigins() }
-    CompositionLocalProvider(LocalIconOrigins provides origins) {
-        NavDisplay(
-            backStack = backStack,
-            onBack = { backStack.removeLastOrNull() },
-            // Saved and Me grow out of their icon on the Feed and shrink back into it (also
-            // with the back gesture); every other screen slides, every way back the same.
-            transitionSpec = {
-                origins.motion = motionFor(initialState.topKey(), targetState.topKey())
-                if (origins.motion == Motion.GROW) growOpen() else forwardSlide()
-            },
-            popTransitionSpec = {
-                origins.motion = motionFor(initialState.topKey(), targetState.topKey())
-                if (origins.motion == Motion.GROW) growClose() else backSlide()
-            },
-            predictivePopTransitionSpec = {
-                origins.motion = motionFor(initialState.topKey(), targetState.topKey())
-                if (origins.motion == Motion.GROW) growClose() else backSlide()
-            },
-            // Each screen on the stack keeps its own saved state (the Feed's scroll spot) and
-            // its own ViewModels, which go when the screen is popped.
-            entryDecorators =
-                listOf(
-                    rememberSaveableStateHolderNavEntryDecorator(),
-                    rememberViewModelStoreNavEntryDecorator()
-                ),
-            entryProvider =
-                entryProvider {
-                    // These three carry their own key, so the specs above know who is on top.
-                    entry<FeedKey>(metadata = mapOf(TOP_KEY to FeedKey)) {
-                        FeedRoute(
-                            feed,
-                            status,
-                            onJobClick = { backStack.openJob(it) },
-                            onSaved = { backStack.openSaved() },
-                            onFilters = { backStack.openFilters() },
-                            onMe = { backStack.openMe() }
-                        )
-                    }
-                    entry<SavedKey>(metadata = mapOf(TOP_KEY to SavedKey)) {
-                        // Made in this entry's store: it goes when Saved is left, so each visit
-                        // loads afresh.
-                        val saved: SavedViewModel = hiltViewModel()
-                        Box(Modifier.fillMaxSize().growsFrom(SavedKey)) {
-                            SavedRoute(
-                                saved,
+    // A job's title flies from the Feed into its detail and back (sharedTitle()).
+    SharedTransitionLayout {
+        CompositionLocalProvider(
+            LocalIconOrigins provides origins,
+            LocalSharedTransitionScope provides this
+        ) {
+            NavDisplay(
+                backStack = backStack,
+                sharedTransitionScope = this@SharedTransitionLayout,
+                onBack = { backStack.removeLastOrNull() },
+                // Saved and Me grow out of their icon on the Feed and shrink back into it (also
+                // with the back gesture); every other screen slides, every way back the same.
+                transitionSpec = {
+                    origins.motion = motionFor(initialState.topKey(), targetState.topKey())
+                    if (origins.motion == Motion.GROW) growOpen() else forwardSlide()
+                },
+                popTransitionSpec = {
+                    origins.motion = motionFor(initialState.topKey(), targetState.topKey())
+                    if (origins.motion == Motion.GROW) growClose() else backSlide()
+                },
+                predictivePopTransitionSpec = {
+                    origins.motion = motionFor(initialState.topKey(), targetState.topKey())
+                    if (origins.motion == Motion.GROW) growClose() else backSlide()
+                },
+                // Each screen on the stack keeps its own saved state (the Feed's scroll spot) and
+                // its own ViewModels, which go when the screen is popped.
+                entryDecorators =
+                    listOf(
+                        rememberSaveableStateHolderNavEntryDecorator(),
+                        rememberViewModelStoreNavEntryDecorator()
+                    ),
+                entryProvider =
+                    entryProvider {
+                        // These three carry their own key, so the specs above know who is on top.
+                        entry<FeedKey>(metadata = mapOf(TOP_KEY to FeedKey)) {
+                            FeedRoute(
+                                feed,
                                 status,
-                                onBack = { backStack.close(SavedKey) },
-                                onAdd = { backStack.openAddJob() },
-                                onCheckCv = { backStack.openCheckCv(it) },
-                                // An added job opens its detail (it may have no link); a found one
-                                // its ad in the browser.
-                                onOpen = { job ->
-                                    if (job.added) {
-                                        backStack.openJob(job.postingId, fromSaved = true)
-                                    } else {
-                                        openUrl(job.url)
+                                onJobClick = { backStack.openJob(it) },
+                                onSaved = { backStack.openSaved() },
+                                onFilters = { backStack.openFilters() },
+                                onMe = { backStack.openMe() }
+                            )
+                        }
+                        entry<SavedKey>(metadata = mapOf(TOP_KEY to SavedKey)) {
+                            // Made in this entry's store: it goes when Saved is left, so each visit
+                            // loads afresh.
+                            val saved: SavedViewModel = hiltViewModel()
+                            Box(Modifier.fillMaxSize().growsFrom(SavedKey)) {
+                                SavedRoute(
+                                    saved,
+                                    status,
+                                    onBack = { backStack.close(SavedKey) },
+                                    onAdd = { backStack.openAddJob() },
+                                    onCheckCv = { backStack.openCheckCv(it) },
+                                    // An added job opens its detail (it may have no link); a found one
+                                    // its ad in the browser.
+                                    onOpen = { job ->
+                                        if (job.added) {
+                                            backStack.openJob(job.postingId, fromSaved = true)
+                                        } else {
+                                            openUrl(job.url)
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                        entry<AddJobKey> {
+                            // Its own store: the typed paste goes with the form, and turning the
+                            // phone keeps it (SavedStateHandle).
+                            AddJobRoute(hiltViewModel()) { backStack.close(AddJobKey) }
+                        }
+                        entry<JobKey> { key ->
+                            val feedState by feed.uiState.collectAsStateWithLifecycle()
+                            // The id is known only now: Hilt fills in the rest (assisted injection).
+                            val detail =
+                                hiltViewModel<JobDetailViewModel, JobDetailViewModel.Factory>(
+                                    creationCallback = { it.create(key.id) }
+                                )
+                            JobDetailRoute(
+                                detail,
+                                canDecide = !key.fromSaved && feedState.canDecide(),
+                                onBack = { backStack.close(key) },
+                                // Only the tap that closes the detail decides: a fast second tap
+                                // would get "already decided" and hide the Undo.
+                                onDecide = { swipe ->
+                                    if (backStack.close(key)) feed.decide(key.id, swipe)
+                                }
+                            )
+                        }
+                        entry<FiltersKey> {
+                            // Made in this entry's store, as Saved's: each visit loads afresh.
+                            val filters: FiltersViewModel = hiltViewModel()
+                            FiltersRoute(filters, onBack = { backStack.close(FiltersKey) })
+                        }
+                        entry<MeKey>(metadata = mapOf(TOP_KEY to MeKey)) {
+                            Box(Modifier.fillMaxSize().growsFrom(MeKey)) {
+                                MeRoute(
+                                    settings,
+                                    status,
+                                    onBack = { backStack.close(MeKey) },
+                                    onFilters = { backStack.openFilters() },
+                                    onSearches = { backStack.openOnMe(SearchesKey) },
+                                    onMasterCv = { backStack.openOnMe(MasterCvKey) },
+                                    onPhoto = { backStack.openOnMe(PhotoKey) },
+                                    onSettings = { backStack.openOnMe(SettingsKey) }
+                                )
+                            }
+                        }
+                        entry<MasterCvKey> {
+                            // Made in this entry's store: each visit loads afresh.
+                            val masterCv: MasterCvViewModel = hiltViewModel()
+                            MasterCvRoute(
+                                masterCv,
+                                onBack = { backStack.close(MasterCvKey) },
+                                onEditItem = { cvId, section, path ->
+                                    // Only from the Master CV on top: a fast second tap opens none.
+                                    if (backStack.lastOrNull() == MasterCvKey) {
+                                        backStack.add(CvItemKey(cvId, section, path))
                                     }
                                 }
                             )
                         }
-                    }
-                    entry<AddJobKey> {
-                        // Its own store: the typed paste goes with the form, and turning the
-                        // phone keeps it (SavedStateHandle).
-                        AddJobRoute(hiltViewModel()) { backStack.close(AddJobKey) }
-                    }
-                    entry<JobKey> { key ->
-                        val feedState by feed.uiState.collectAsStateWithLifecycle()
-                        // The id is known only now: Hilt fills in the rest (assisted injection).
-                        val detail =
-                            hiltViewModel<JobDetailViewModel, JobDetailViewModel.Factory>(
-                                creationCallback = { it.create(key.id) }
+                        entry<CvItemKey> { key ->
+                            val item =
+                                hiltViewModel<CvItemViewModel, CvItemViewModel.Factory>(
+                                    creationCallback = { it.create(key) }
+                                )
+                            CvItemRoute(item, onClose = { backStack.close(key) })
+                        }
+                        entry<CheckCvKey> { key ->
+                            val check =
+                                hiltViewModel<CheckCvViewModel, CheckCvViewModel.Factory>(
+                                    creationCallback = { it.create(key.tailoredId) }
+                                )
+                            CheckCvRoute(
+                                check,
+                                onBack = { backStack.close(key) },
+                                onOpenAd = openUrl,
+                                onOpenPdf = { openPdf(key.tailoredId) }
                             )
-                        JobDetailRoute(
-                            detail,
-                            canDecide = !key.fromSaved && feedState.canDecide(),
-                            onBack = { backStack.close(key) },
-                            // Only the tap that closes the detail decides: a fast second tap
-                            // would get "already decided" and hide the Undo.
-                            onDecide = { swipe ->
-                                if (backStack.close(key)) feed.decide(key.id, swipe)
+                        }
+                        entry<SearchesKey> {
+                            // Made in this entry's store: each visit loads afresh.
+                            val searches: SearchesViewModel = hiltViewModel()
+                            SearchesRoute(searches, onBack = { backStack.close(SearchesKey) })
+                        }
+                        entry<PhotoKey> {
+                            val photo: PhotoViewModel = hiltViewModel()
+                            PhotoRoute(photo, onBack = { backStack.close(PhotoKey) })
+                        }
+                        entry<SettingsKey> {
+                            // Each visit reads the choice afresh: it may have changed on the web.
+                            LaunchedEffect(Unit) {
+                                pay.load()
+                                language.load(reloadWords)
                             }
-                        )
-                    }
-                    entry<FiltersKey> {
-                        // Made in this entry's store, as Saved's: each visit loads afresh.
-                        val filters: FiltersViewModel = hiltViewModel()
-                        FiltersRoute(filters, onBack = { backStack.close(FiltersKey) })
-                    }
-                    entry<MeKey>(metadata = mapOf(TOP_KEY to MeKey)) {
-                        Box(Modifier.fillMaxSize().growsFrom(MeKey)) {
-                            MeRoute(
+                            SettingsRoute(
                                 settings,
-                                status,
-                                onBack = { backStack.close(MeKey) },
-                                onFilters = { backStack.openFilters() },
-                                onSearches = { backStack.openOnMe(SearchesKey) },
-                                onMasterCv = { backStack.openOnMe(MasterCvKey) },
-                                onPhoto = { backStack.openOnMe(PhotoKey) },
-                                onSettings = { backStack.openOnMe(SettingsKey) }
+                                pay,
+                                language,
+                                // A new pay choice: the kept Feed reloads its salaries quietly.
+                                onPayChanged = { feed.refresh(quiet = true) },
+                                onLanguageChanged = reloadWords,
+                                onBack = { backStack.close(SettingsKey) }
                             )
                         }
                     }
-                    entry<MasterCvKey> {
-                        // Made in this entry's store: each visit loads afresh.
-                        val masterCv: MasterCvViewModel = hiltViewModel()
-                        MasterCvRoute(
-                            masterCv,
-                            onBack = { backStack.close(MasterCvKey) },
-                            onEditItem = { cvId, section, path ->
-                                // Only from the Master CV on top: a fast second tap opens none.
-                                if (backStack.lastOrNull() == MasterCvKey) {
-                                    backStack.add(CvItemKey(cvId, section, path))
-                                }
-                            }
-                        )
-                    }
-                    entry<CvItemKey> { key ->
-                        val item =
-                            hiltViewModel<CvItemViewModel, CvItemViewModel.Factory>(
-                                creationCallback = { it.create(key) }
-                            )
-                        CvItemRoute(item, onClose = { backStack.close(key) })
-                    }
-                    entry<CheckCvKey> { key ->
-                        val check =
-                            hiltViewModel<CheckCvViewModel, CheckCvViewModel.Factory>(
-                                creationCallback = { it.create(key.tailoredId) }
-                            )
-                        CheckCvRoute(
-                            check,
-                            onBack = { backStack.close(key) },
-                            onOpenAd = openUrl,
-                            onOpenPdf = { openPdf(key.tailoredId) }
-                        )
-                    }
-                    entry<SearchesKey> {
-                        // Made in this entry's store: each visit loads afresh.
-                        val searches: SearchesViewModel = hiltViewModel()
-                        SearchesRoute(searches, onBack = { backStack.close(SearchesKey) })
-                    }
-                    entry<PhotoKey> {
-                        val photo: PhotoViewModel = hiltViewModel()
-                        PhotoRoute(photo, onBack = { backStack.close(PhotoKey) })
-                    }
-                    entry<SettingsKey> {
-                        // Each visit reads the choice afresh: it may have changed on the web.
-                        LaunchedEffect(Unit) {
-                            pay.load()
-                            language.load(reloadWords)
-                        }
-                        SettingsRoute(
-                            settings,
-                            pay,
-                            language,
-                            // A new pay choice: the kept Feed reloads its salaries quietly.
-                            onPayChanged = { feed.refresh(quiet = true) },
-                            onLanguageChanged = reloadWords,
-                            onBack = { backStack.close(SettingsKey) }
-                        )
-                    }
-                }
-        )
+            )
+        }
     }
 }

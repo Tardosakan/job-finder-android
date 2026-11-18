@@ -42,6 +42,7 @@ import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.sampleJobDetail
 import io.github.tardosakan.jobfinder.model.JobDetail
 import io.github.tardosakan.jobfinder.model.Swipe
+import io.github.tardosakan.jobfinder.navigation.sharedTitle
 import io.github.tardosakan.jobfinder.ui.SkeletonJob
 import io.github.tardosakan.jobfinder.ui.feed.scoreColor
 import io.github.tardosakan.jobfinder.ui.feed.signOf
@@ -200,7 +201,8 @@ private fun Head(job: JobDetail) {
             Text(
                 // An added job not read yet has no title: the Saved row's words.
                 text = job.title.ifBlank { stringResource(R.string.saved_added_job) },
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.sharedTitle(job.id)
             )
             if (job.company != null) {
                 Text(text = job.company, style = MaterialTheme.typography.titleSmall)
