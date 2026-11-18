@@ -9,7 +9,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -71,6 +73,12 @@ class MainActivity : AppCompatActivity() {
             // Nothing until the settings are read (a few milliseconds): the window's own
             // background shows, then the chosen theme, never the other one first.
             settings?.let { current ->
+                // AppCompat's night mode too, so what the platform draws (the text
+                // field's paste toolbar) follows the app's theme, not the phone's.
+                // configChanges="uiMode": that change redraws, it doesn't restart.
+                LaunchedEffect(current.theme) {
+                    AppCompatDelegate.setDefaultNightMode(nightModeOf(current.theme))
+                }
                 val dark = current.theme?.let { it == ThemeChoice.DARK } ?: isSystemInDarkTheme()
                 JobFinderTheme(darkTheme = dark) {
                     AppNav(
@@ -103,4 +111,11 @@ class MainActivity : AppCompatActivity() {
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
+}
+
+/** AppCompat's night mode for the app's theme choice; none chosen follows the phone. */
+fun nightModeOf(theme: ThemeChoice?): Int = when (theme) {
+    ThemeChoice.DARK -> AppCompatDelegate.MODE_NIGHT_YES
+    ThemeChoice.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+    null -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
 }

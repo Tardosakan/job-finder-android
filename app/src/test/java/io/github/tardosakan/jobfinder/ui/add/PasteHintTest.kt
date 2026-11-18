@@ -46,4 +46,11 @@ class PasteHintTest {
     fun atTheCap() {
         assertEquals(PasteHint.Count(30_000), pasteHint("a".repeat(30_000)))
     }
+
+    @Test
+    fun anEmojiIsOneCharacterAsOnTheServer() {
+        // 20,000 emoji: 20,000 characters for the server (Python), 40,000 for String.length.
+        val ad = "Rendszergazda " + "\uD83D\uDE00".repeat(20_000)
+        assertEquals(PasteHint.Count(20_014), pasteHint(ad))
+    }
 }

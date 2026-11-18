@@ -427,10 +427,12 @@ private fun HiddenNow(count: Int) {
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold
             )
-            Text(
-                stringResource(R.string.filters_several),
-                style = MaterialTheme.typography.bodyMedium
-            )
+            if (count > 0) {
+                Text(
+                    stringResource(R.string.filters_several),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
     }
 }

@@ -54,11 +54,12 @@ class FiltersScreenTest {
     private fun show(
         form: FilterForm = this.form,
         state: FilterState = FilterState.CONFIRMED,
-        saveFailed: SaveFailed? = null
+        saveFailed: SaveFailed? = null,
+        hidden: Int = 12
     ) {
         compose.setScreen {
             FiltersScreen(
-                state = FiltersUiState.Ready(Filters(12, state, form), saveFailed = saveFailed),
+                state = FiltersUiState.Ready(Filters(hidden, state, form), saveFailed = saveFailed),
                 onRefresh = {},
                 onBack = {},
                 onAddChip = { list, text -> calls += "add $list $text" },
@@ -108,6 +109,13 @@ class FiltersScreenTest {
         }
         // Job types left Filters for My searches (the one job list).
         compose.onNodeWithText("Job types").assertDoesNotExist()
+    }
+
+    @Test
+    fun noMoreThanOneRuleLineWhenNothingIsHidden() {
+        show(hidden = 0)
+        seen(plural(R.plurals.filters_hidden_now, 0))
+        compose.onNodeWithText(text(R.string.filters_several)).assertDoesNotExist()
     }
 
     @Test

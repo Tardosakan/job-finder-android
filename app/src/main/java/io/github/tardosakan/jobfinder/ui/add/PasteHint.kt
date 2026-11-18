@@ -29,14 +29,19 @@ sealed interface PasteHint {
  * - fewer than [MIN_AD_CHARS] characters that aren't whitespace → [PasteHint.Short];
  * - otherwise → [PasteHint.Count].
  *
- * `chars` is always the trimmed text's length (spaces inside count).
+ * `chars` is always the trimmed text's length (spaces inside count), in characters as the
+ * server counts them (code points: an emoji is one, not String.length's two).
  */
 fun pasteHint(text: String): PasteHint {
     if (text.isBlank()) return PasteHint.Empty
     val trimmed = text.trim()
+    val chars = trimmed.codePointCount(0, trimmed.length)
     return when {
-        trimmed.length > MAX_PASTE_CHARS -> PasteHint.TooLong(trimmed.length)
-        trimmed.count { !it.isWhitespace() } < MIN_AD_CHARS -> PasteHint.Short(trimmed.length)
-        else -> PasteHint.Count(trimmed.length)
+        chars > MAX_PASTE_CHARS -> PasteHint.TooLong(chars)
+
+        trimmed.codePoints().filter { !Character.isWhitespace(it) }.count() < MIN_AD_CHARS ->
+            PasteHint.Short(chars)
+
+        else -> PasteHint.Count(chars)
     }
 }
