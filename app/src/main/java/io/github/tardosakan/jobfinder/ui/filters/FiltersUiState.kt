@@ -33,16 +33,14 @@ enum class FormSection {
     /** The "Filled in from your CV" banner and its "Looks right" button. */
     CHECK,
     WHERE,
-    JOB_TYPES,
     LEVEL,
     LANGUAGES,
     HIDE_TITLES
 }
 
-/** The form's four chip lists, each in its [section]. */
+/** The form's three chip lists, each in its [section]. */
 enum class ChipList(val section: FormSection) {
     PLACES(FormSection.WHERE),
-    JOB_TYPES(FormSection.JOB_TYPES),
     LANGUAGES(FormSection.LANGUAGES),
     HIDE_TITLES(FormSection.HIDE_TITLES)
 }

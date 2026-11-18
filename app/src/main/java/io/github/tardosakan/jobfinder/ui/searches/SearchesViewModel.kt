@@ -5,8 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.data.FeedRepository
-import io.github.tardosakan.jobfinder.data.network.SearchDto
-import io.github.tardosakan.jobfinder.data.network.SearchesDto
+import io.github.tardosakan.jobfinder.data.network.JobDto
+import io.github.tardosakan.jobfinder.data.network.JobListItemDto
+import io.github.tardosakan.jobfinder.data.network.MyJobsDto
 import io.github.tardosakan.jobfinder.data.problemText
 import java.io.IOException
 import javax.inject.Inject
@@ -21,30 +22,31 @@ import retrofit2.HttpException
 /**
  * My searches.
  *
- * @property searches the account's keywords, as the server keeps them.
- * @property maxPages the most pages a search may have (the 1 | 2 switch).
- * @property pages the pages chosen for the next add.
- * @property keyword what is typed in the box.
- * @property saving an add or remove is on its way (Add is off meanwhile).
+ * @property jobs the account's jobs, as the server keeps them (names in its language).
+ * @property typed what is typed in the box.
+ * @property suggestions the list's jobs [typed] may mean (not those already picked).
+ * @property saving a pick or remove is on its way (taps are off meanwhile).
  * @property problem the server's own words for a refusal (in the account's language).
  * @property failed the last change didn't reach the server.
- * @property added a search was added: its first jobs come after the next morning run.
- * @property unreachable the list couldn't be loaded.
+ * @property added a job was picked: its first ads come after the next morning run.
+ * @property unreachable the jobs or the list couldn't be loaded.
  */
 data class SearchesUiState(
     val loading: Boolean = true,
-    val searches: List<SearchDto> = emptyList(),
-    val maxPages: Int = 2,
-    val pages: Int = 2,
-    val keyword: String = "",
+    val jobs: List<JobDto> = emptyList(),
+    val typed: String = "",
+    val suggestions: List<JobListItemDto> = emptyList(),
     val saving: Boolean = false,
     val problem: String? = null,
     val failed: Boolean = false,
     val added: Boolean = false,
     val unreachable: Boolean = false
-)
+) {
+    /** Something is typed and no job of the list starts like it. */
+    val noMatch: Boolean get() = !loading && plainWords(typed).isNotEmpty() && suggestions.isEmpty()
+}
 
-/** The account's own profession.hu keywords: list, add, remove (the server checks each). */
+/** The account's jobs, picked from the built-in list: list, pick, remove (the server checks each). */
 @HiltViewModel
 class SearchesViewModel @Inject constructor(
     private val repository: FeedRepository?,
@@ -59,6 +61,7 @@ class SearchesViewModel @Inject constructor(
             )
         )
     val uiState: StateFlow<SearchesUiState> = state.asStateFlow()
+    private var list: List<JobListItemDto> = emptyList()
 
     init {
         load()
@@ -68,64 +71,79 @@ class SearchesViewModel @Inject constructor(
         if (repository == null) return
         viewModelScope.launch {
             try {
-                show(repository.searches())
+                val mine = repository.searches()
+                list = repository.jobList()
+                show(mine)
             } catch (e: IOException) {
-                errorLog.log("Couldn't load the searches", e)
-                state.update { it.copy(loading = false, unreachable = true) }
+                loadFailed(e)
             } catch (e: HttpException) {
-                errorLog.log("Couldn't load the searches", e)
-                state.update { it.copy(loading = false, unreachable = true) }
+                loadFailed(e)
             } catch (e: SerializationException) {
-                errorLog.log("Couldn't load the searches", e)
-                state.update { it.copy(loading = false, unreachable = true) }
+                loadFailed(e)
             }
         }
     }
 
-    fun setKeyword(text: String) = state.update { it.copy(keyword = text) }
-
-    fun setPages(pages: Int) = state.update { it.copy(pages = pages) }
-
-    /** Adds the typed keyword; nothing while another change is on its way or the box is blank. */
-    fun add() {
-        val now = state.value
-        if (repository == null || now.saving || now.keyword.isBlank()) return
-        change { repository.addSearch(now.keyword, now.pages) }
+    private fun loadFailed(e: Exception) {
+        errorLog.log("Couldn't load the searches", e)
+        state.update { it.copy(loading = false, unreachable = true) }
     }
 
-    /** Removes search [id]. */
-    fun remove(id: Long) {
+    /** What is typed: the suggestions follow it. */
+    fun setTyped(text: String) = state.update {
+        it.copy(typed = text, suggestions = suggestionsFor(text, it.jobs), problem = null)
+    }
+
+    /** Picks job [id] of the list; nothing while another change is on its way. */
+    fun pick(id: String) {
         if (repository == null || state.value.saving) return
-        change(adding = false) { repository.removeSearch(id) }
+        change(adding = true) { repository.pickJob(id) }
     }
 
-    private fun change(adding: Boolean = true, call: suspend () -> SearchesDto) {
+    /** The keyboard's Done: picks the first suggestion; with none, nothing is sent. */
+    fun pickFirst() {
+        state.value.suggestions.firstOrNull()?.let { pick(it.id) }
+    }
+
+    /** Removes job [id]. */
+    fun remove(id: String) {
+        if (repository == null || state.value.saving) return
+        change(adding = false) { repository.removeJob(id) }
+    }
+
+    private fun change(adding: Boolean, call: suspend () -> MyJobsDto) {
         state.update { it.copy(saving = true, problem = null, failed = false) }
         viewModelScope.launch {
             try {
                 show(call())
-                state.update { if (adding) it.copy(keyword = "", added = true) else it }
+                if (adding) {
+                    state.update {
+                        it.copy(typed = "", suggestions = emptyList(), added = true)
+                    }
+                }
             } catch (e: HttpException) {
-                errorLog.log("The server refused a search change", e)
+                errorLog.log("The server refused a job change", e)
                 val words = problemText(e)
                 state.update { it.copy(saving = false, problem = words, failed = words == null) }
             } catch (e: IOException) {
-                errorLog.log("Couldn't save a search change", e)
+                errorLog.log("Couldn't save a job change", e)
                 state.update { it.copy(saving = false, failed = true) }
             } catch (e: SerializationException) {
-                errorLog.log("Couldn't read the searches", e)
+                errorLog.log("Couldn't read the jobs", e)
                 state.update { it.copy(saving = false, failed = true) }
             }
         }
     }
 
-    private fun show(answer: SearchesDto) = state.update {
+    private fun suggestionsFor(text: String, mine: List<JobDto>) =
+        suggest(list, text, skip = mine.map { it.id }.toSet())
+
+    private fun show(answer: MyJobsDto) = state.update {
         it.copy(
             loading = false,
             saving = false,
-            searches = answer.searches,
-            maxPages = answer.maxPages,
-            pages = it.pages.coerceIn(1, answer.maxPages)
+            jobs = answer.jobs,
+            suggestions = suggestionsFor(it.typed, answer.jobs)
         )
     }
 }

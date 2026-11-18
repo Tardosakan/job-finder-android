@@ -155,7 +155,6 @@ class FeedApiTest {
                     FormDto(
                         places = listOf("Szeged", "Pest megye"),
                         remoteOk = true,
-                        jobTypes = listOf("network"),
                         level = "junior",
                         maxYears = 3,
                         languages = listOf("english"),
@@ -168,12 +167,31 @@ class FeedApiTest {
     }
 
     @Test
+    fun pickJobSendsTheIdAndJobListReadsTheList() = runTest {
+        answer(
+            """{"jobs": [{"id": "helpdesk", "name": "helpdesk", "field": "it"}], "max_jobs": 15}"""
+        )
+        assertEquals(
+            MyJobsDto(listOf(JobDto("helpdesk", "helpdesk", "it")), 15),
+            api.pickJob(JobPickInDto("helpdesk"))
+        )
+        val pick = server.takeRequest()
+        assertEquals("/api/searches", pick.target)
+        assertEquals("""{"job":"helpdesk"}""", pick.body!!.utf8())
+        answer(
+            """{"jobs": [{"id": "helpdesk", "hu": "helpdesk", "en": "helpdesk",""" +
+                """ "also": ["service desk"], "field": "it"}]}"""
+        )
+        assertEquals(listOf("service desk"), api.jobList().jobs.single().also)
+        assertEquals("/api/jobs/list", server.takeRequest().target)
+    }
+
+    @Test
     fun saveFormSendsTheWholeForm() = runTest {
         answer(FILTERS_JSON)
         val form = FormDto(
             places = listOf("Szeged"),
             remoteOk = false,
-            jobTypes = emptyList(),
             level = null,
             maxYears = null,
             languages = listOf("english"),
@@ -186,7 +204,7 @@ class FeedApiTest {
         assertTrue(request.headers["Content-Type"].orEmpty().startsWith("application/json"))
         // Every field, the empty ones and the nulls too: the server needs each one.
         assertEquals(
-            """{"places":["Szeged"],"remote_ok":false,"job_types":[],"level":null,""" +
+            """{"places":["Szeged"],"remote_ok":false,"level":null,""" +
                 """"max_years":null,"languages":["english"],"hide_titles":[]}""",
             request.body!!.utf8()
         )
@@ -381,11 +399,9 @@ class FeedApiTest {
         // As the server sends it: the rules as lines too, which the app doesn't read.
         val FILTERS_JSON =
             """
-            {"hidden_now": 9, "families": ["network"],
-             "job_types": [{"label": "my job type", "effect": "+3", "hides": null}],
-             "rules": [], "off": [], "state": "filled",
+            {"hidden_now": 9, "rules": [], "off": [], "state": "filled",
              "form": {"places": ["Szeged", "Pest megye"], "remote_ok": true,
-                      "job_types": ["network"], "level": "junior", "max_years": 3,
+                      "level": "junior", "max_years": 3,
                       "languages": ["english"], "hide_titles": ["senior"]}}
             """.trimIndent()
 

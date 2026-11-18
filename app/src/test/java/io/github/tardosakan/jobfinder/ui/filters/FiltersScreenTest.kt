@@ -41,7 +41,6 @@ class FiltersScreenTest {
         FilterForm(
             places = listOf("Szeged", "Pest megye"),
             remoteOk = true,
-            jobTypes = listOf("Software development"),
             level = Level.JUNIOR,
             maxYears = 3,
             languages = listOf("english"),
@@ -85,14 +84,13 @@ class FiltersScreenTest {
     }
 
     @Test
-    fun theFiveSectionsInOrder() {
+    fun theFourSectionsInOrderWithoutJobTypes() {
         show()
 
         seen(plural(R.plurals.filters_hidden_now, 12))
         val headings =
             listOf(
                 R.string.filters_where,
-                R.string.filters_job_types,
                 R.string.filters_level,
                 R.string.filters_languages,
                 R.string.filters_hide_titles
@@ -104,6 +102,8 @@ class FiltersScreenTest {
             val above = compose.onAllNodesWithText(earlier).fetchSemanticsNodes()
             assertTrue(earlier, above.all { it.positionInRoot.y < laterY })
         }
+        // Job types left Filters for My searches (the one job list).
+        compose.onNodeWithText("Job types").assertDoesNotExist()
     }
 
     @Test
@@ -113,7 +113,6 @@ class FiltersScreenTest {
         seen("Szeged")
         seen("Pest megye")
         compose.onNodeWithText(text(R.string.filters_remote_ok)).assertIsDisplayed()
-        seen("Software development")
         seen("English") // the server's "english", as a chip says it
         seen("diákmunka")
         seen(text(R.string.filters_next_run))
@@ -170,7 +169,6 @@ class FiltersScreenTest {
 
         compose.onNodeWithText(text(R.string.filters_filled)).assertDoesNotExist()
         seen(text(R.string.filters_new_place))
-        seen(text(R.string.filters_new_job_type))
         seen(text(R.string.filters_level_senior))
         seen(text(R.string.filters_new_language))
         seen(text(R.string.filters_new_title_word))

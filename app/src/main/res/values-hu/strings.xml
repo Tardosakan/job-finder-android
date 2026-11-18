@@ -125,8 +125,6 @@
     <string name="filters_where">Hol</string>
     <string name="filters_new_place">Település vagy megye</string>
     <string name="filters_remote_ok">Távmunka is jó</string>
-    <string name="filters_job_types">Munkakörök</string>
-    <string name="filters_new_job_type">Új munkakör</string>
     <string name="filters_level">A szintem</string>
     <string name="filters_level_entry">Pályakezdő</string>
     <string name="filters_level_junior">Junior</string>
@@ -260,13 +258,12 @@
     <string name="photo_unreadable">Ez a kép nem nyitható meg. Próbálj egy másikat.</string>
     <string name="me_language">Nyelv</string>
     <string name="searches_title">Kereséseim</string>
-    <string name="searches_sub">Kulcsszavak, amelyeket minden reggel megnézünk a profession.hu-n</string>
-    <string name="searches_intro">Ezeket minden reggel megnézzük a profession.hu-n. Hogy melyik állás jelenik meg, azt a szűrőid döntik el.</string>
-    <string name="searches_keyword">Kulcsszó</string>
-    <string name="searches_pages">Oldalak</string>
-    <string name="searches_add">Hozzáadás</string>
+    <string name="searches_sub">Állások, amelyeket minden reggel megnézünk a profession.hu-n</string>
+    <string name="searches_intro">Válaszd ki, milyen állást keresel. Minden reggel megnézzük őket a profession.hu-n magyarul és angolul, és a listádban előre kerülnek.</string>
+    <string name="searches_keyword">Kezdj el gépelni egy állást</string>
+    <string name="searches_no_match">Nincs ilyen kezdetű állás a listában.</string>
     <string name="searches_remove">%1$s törlése</string>
-    <string name="searches_empty">Még nincs keresésed. Adj meg egy munkakört vagy egy készséget, pl. „rendszergazda”.</string>
-    <string name="searches_next_run">Az új keresések első állásai a következő reggeli futás után jönnek.</string>
+    <string name="searches_empty">Még nincs állásod. Kezdj el gépelni egyet, pl. „rendszergazda”.</string>
+    <string name="searches_next_run">Az új állások első hirdetései a következő reggeli futás után jönnek.</string>
     <string name="searches_failed">Nem sikerült menteni. Próbáld újra.</string>
 </resources>

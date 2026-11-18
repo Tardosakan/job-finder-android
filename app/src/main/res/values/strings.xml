@@ -121,8 +121,6 @@
     <string name="filters_where">Where</string>
     <string name="filters_new_place">Town or county</string>
     <string name="filters_remote_ok">Remote is OK</string>
-    <string name="filters_job_types">Job types</string>
-    <string name="filters_new_job_type">New job type</string>
     <string name="filters_level">My level</string>
     <string name="filters_level_entry">Entry</string>
     <string name="filters_level_junior">Junior</string>
@@ -262,13 +260,12 @@
     <string name="language_en" translatable="false">English</string>
     <!-- My searches (job-finder: strings/en.toml, [searches]) -->
     <string name="searches_title">My searches</string>
-    <string name="searches_sub">Keywords looked up on profession.hu each morning</string>
-    <string name="searches_intro">Each morning these are looked up on profession.hu. Your filters then decide which jobs you see.</string>
-    <string name="searches_keyword">Keyword</string>
-    <string name="searches_pages">Pages</string>
-    <string name="searches_add">Add</string>
+    <string name="searches_sub">Jobs looked up on profession.hu each morning</string>
+    <string name="searches_intro">Pick the jobs you want. Each morning they are looked up on profession.hu in Hungarian and English, and your feed puts them first.</string>
+    <string name="searches_keyword">Start typing a job</string>
+    <string name="searches_no_match">No job in the list starts like that.</string>
     <string name="searches_remove">Remove %1$s</string>
-    <string name="searches_empty">No searches yet. Add a job title or a skill, e.g. “rendszergazda”.</string>
-    <string name="searches_next_run">New searches bring their first jobs after the next morning run.</string>
+    <string name="searches_empty">No jobs yet. Start typing one, e.g. “rendszergazda”.</string>
+    <string name="searches_next_run">New jobs bring their first ads after the next morning run.</string>
     <string name="searches_failed">Couldn\'t save. Try again.</string>
 </resources>

@@ -66,7 +66,7 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
  * The Filters screen for one [state]: the top bar (Back for [onBack], "Filters"; no Me
  * button, Me is on the Feed), the "Filled in from your CV" banner with "Looks
  * right" ([onLooksRight]) while the form waits for its check, how many jobs are hidden now,
- * then the form's five sections: Where, Job types, My level, Languages I speak, Hide titles
+ * then the form's four sections: Where, My level, Languages I speak, Hide titles
  * with. A chip's ✕ calls [onRemoveChip], a field's Add [onAddChip]; Remote [onRemoteOk], a
  * level [onLevel], the years [onMaxYears]. Each change is saved at once; nothing can change
  * while one saves. Pull down to call [onRefresh].
@@ -135,7 +135,7 @@ private class FormActions(
     val looksRight: () -> Unit
 )
 
-/** The banner (only while the form waits for its check), the hidden count, the five sections. */
+/** The banner (only while the form waits for its check), the hidden count, the four sections. */
 private fun LazyListScope.form(ready: FiltersUiState.Ready, actions: FormActions) {
     val form = ready.filters.form
     val enabled = !ready.saving
@@ -148,17 +148,6 @@ private fun LazyListScope.form(ready: FiltersUiState.Ready, actions: FormActions
         Section(R.string.filters_where, failed(FormSection.WHERE)) {
             Chips(ChipList.PLACES, form.places, R.string.filters_new_place, enabled, actions)
             RemoteOk(form.remoteOk, enabled, actions.remoteOk)
-        }
-    }
-    item(key = "job_types") {
-        Section(R.string.filters_job_types, failed(FormSection.JOB_TYPES)) {
-            Chips(
-                ChipList.JOB_TYPES,
-                form.jobTypes,
-                R.string.filters_new_job_type,
-                enabled,
-                actions
-            )
         }
     }
     item(key = "level") {
@@ -474,7 +463,6 @@ private val sampleFilters =
             FilterForm(
                 places = listOf("Budapest", "Pest megye"),
                 remoteOk = true,
-                jobTypes = listOf("IT support / helpdesk", "network"),
                 level = Level.JUNIOR,
                 maxYears = 3,
                 languages = listOf("hungarian", "english"),

@@ -476,7 +476,6 @@ class FeedRepositoryTest {
     private val formDto = FormDto(
         places = listOf("Szeged", "Pest megye"),
         remoteOk = true,
-        jobTypes = listOf("network"),
         level = "junior",
         maxYears = 3,
         languages = listOf("english"),
@@ -486,7 +485,6 @@ class FeedRepositoryTest {
     private val form = FilterForm(
         places = listOf("Szeged", "Pest megye"),
         remoteOk = true,
-        jobTypes = listOf("network"),
         level = Level.JUNIOR,
         maxYears = 3,
         languages = listOf("english"),
