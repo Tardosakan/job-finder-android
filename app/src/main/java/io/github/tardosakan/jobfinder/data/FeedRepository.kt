@@ -9,14 +9,15 @@ import io.github.tardosakan.jobfinder.data.network.FiltersDto
 import io.github.tardosakan.jobfinder.data.network.FormDto
 import io.github.tardosakan.jobfinder.data.network.HeadingInDto
 import io.github.tardosakan.jobfinder.data.network.JobDetailDto
+import io.github.tardosakan.jobfinder.data.network.JobListItemDto
+import io.github.tardosakan.jobfinder.data.network.JobPickInDto
 import io.github.tardosakan.jobfinder.data.network.LanguageInDto
+import io.github.tardosakan.jobfinder.data.network.MyJobsDto
 import io.github.tardosakan.jobfinder.data.network.PayInDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
 import io.github.tardosakan.jobfinder.data.network.RequirementDto
 import io.github.tardosakan.jobfinder.data.network.SavedCvDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
-import io.github.tardosakan.jobfinder.data.network.SearchInDto
-import io.github.tardosakan.jobfinder.data.network.SearchesDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
 import io.github.tardosakan.jobfinder.model.CvStage
 import io.github.tardosakan.jobfinder.model.CvState
@@ -86,15 +87,17 @@ class FeedRepository(private val api: FeedApi) {
     /** Saves [tag] as the account's language; the answer is what the server now has. */
     suspend fun setLanguage(tag: String): String? = api.saveLanguage(LanguageInDto(tag)).language
 
-    /** The account's My searches. */
-    suspend fun searches(): SearchesDto = api.searches()
+    /** The account's jobs in My searches. */
+    suspend fun searches(): MyJobsDto = api.searches()
 
-    /** Adds [keyword] with [pages]; the answer is the whole list. */
-    suspend fun addSearch(keyword: String, pages: Int): SearchesDto =
-        api.addSearch(SearchInDto(keyword, pages))
+    /** Picks job [id] of the list; the answer is the account's whole list. */
+    suspend fun pickJob(id: String): MyJobsDto = api.pickJob(JobPickInDto(id))
 
-    /** Removes search [id]; the answer is the whole list. */
-    suspend fun removeSearch(id: Long): SearchesDto = api.removeSearch(id)
+    /** Removes job [id]; the answer is the account's whole list. */
+    suspend fun removeJob(id: String): MyJobsDto = api.removeJob(id)
+
+    /** The whole job list (the suggestions). */
+    suspend fun jobList(): List<JobListItemDto> = api.jobList().jobs
 
     /** How the profile wants pay shown. */
     suspend fun payPeriod(): PayPeriod = PayPeriod.of(api.settings().payPeriod)
@@ -293,7 +296,6 @@ fun FiltersDto.toFilters(): Filters =
 fun FormDto.toForm(): FilterForm = FilterForm(
     places = places,
     remoteOk = remoteOk,
-    jobTypes = jobTypes,
     level = Level.of(level),
     maxYears = maxYears,
     languages = languages,
@@ -304,7 +306,6 @@ fun FormDto.toForm(): FilterForm = FilterForm(
 fun FilterForm.toDto(): FormDto = FormDto(
     places = places,
     remoteOk = remoteOk,
-    jobTypes = jobTypes,
     level = level?.wire,
     maxYears = maxYears,
     languages = languages,

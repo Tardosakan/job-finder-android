@@ -10,9 +10,9 @@ fun SearchesRoute(viewModel: SearchesViewModel, onBack: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     SearchesScreen(
         state = state,
-        onKeyword = viewModel::setKeyword,
-        onPages = viewModel::setPages,
-        onAdd = viewModel::add,
+        onTyped = viewModel::setTyped,
+        onPick = viewModel::pick,
+        onPickFirst = viewModel::pickFirst,
         onRemove = viewModel::remove,
         onBack = onBack
     )

@@ -193,14 +193,12 @@ class FiltersViewModel @Inject constructor(
 /** The chips of [list] in this form. */
 fun FilterForm.chips(list: ChipList): List<String> = when (list) {
     ChipList.PLACES -> places
-    ChipList.JOB_TYPES -> jobTypes
     ChipList.LANGUAGES -> languages
     ChipList.HIDE_TITLES -> hideTitles
 }
 
 private fun FilterForm.withChips(list: ChipList, chips: List<String>): FilterForm = when (list) {
     ChipList.PLACES -> copy(places = chips)
-    ChipList.JOB_TYPES -> copy(jobTypes = chips)
     ChipList.LANGUAGES -> copy(languages = chips)
     ChipList.HIDE_TITLES -> copy(hideTitles = chips)
 }

@@ -3,8 +3,9 @@ package io.github.tardosakan.jobfinder.ui.searches
 import io.github.tardosakan.jobfinder.MainDispatcherRule
 import io.github.tardosakan.jobfinder.data.FakeFeedApi
 import io.github.tardosakan.jobfinder.data.FeedRepository
-import io.github.tardosakan.jobfinder.data.network.SearchDto
-import io.github.tardosakan.jobfinder.data.network.SearchesDto
+import io.github.tardosakan.jobfinder.data.network.JobDto
+import io.github.tardosakan.jobfinder.data.network.JobListItemDto
+import io.github.tardosakan.jobfinder.data.network.MyJobsDto
 import io.github.tardosakan.jobfinder.data.refusal
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
@@ -19,7 +20,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** My searches: the account's own profession.hu keywords (the iPhone design, Part 3b/6). */
+/** A few jobs of the built-in list, as `GET /api/jobs/list` sends them. */
+val LIST =
+    listOf(
+        JobListItemDto(
+            "system-administrator",
+            "rendszergazda",
+            "system administrator",
+            listOf("rendszermérnök", "sysadmin"),
+            "it"
+        ),
+        JobListItemDto("helpdesk", "helpdesk", "helpdesk", listOf("service desk"), "it"),
+        JobListItemDto(
+            "network-engineer",
+            "hálózati mérnök",
+            "network engineer",
+            listOf("hálózati rendszergazda"),
+            "it"
+        ),
+        JobListItemDto("accountant", "könyvelő", "accountant", emptyList(), "finance")
+    )
+
+/** My searches: the account's jobs, picked from the built-in list. */
 @OptIn(ExperimentalCoroutinesApi::class) // advanceUntilIdle
 class SearchesViewModelTest {
     @get:Rule
@@ -27,7 +49,8 @@ class SearchesViewModelTest {
 
     private val api =
         FakeFeedApi().apply {
-            searches = SearchesDto(listOf(SearchDto(1, "rendszergazda", 2)), 5, 2)
+            searches = MyJobsDto(listOf(JobDto("helpdesk", "helpdesk", "it")), 15)
+            jobList = LIST
         }
 
     private fun TestScope.loaded(): SearchesViewModel {
@@ -37,38 +60,76 @@ class SearchesViewModelTest {
     }
 
     @Test
-    fun loadsTheList() = runTest(rule.dispatcher) {
+    fun loadsTheJobs() = runTest(rule.dispatcher) {
         val state = loaded().uiState.value
         assertFalse(state.loading)
-        assertEquals(listOf("rendszergazda"), state.searches.map { it.keyword })
-        assertEquals(2, state.maxPages)
-        assertEquals(2, state.pages)
+        assertEquals(listOf("helpdesk"), state.jobs.map { it.id })
     }
 
     @Test
-    fun addShowsTheServersListAndTheNextRunLine() = runTest(rule.dispatcher) {
+    fun suggestsForHungarianAndEnglishStarts() = runTest(rule.dispatcher) {
         val viewModel = loaded()
-        viewModel.setKeyword("  Tesztelő ")
-        viewModel.setPages(1)
-        viewModel.add()
+        viewModel.setTyped("rendsz")
+        // A whole-name start first, then a word of a close name.
+        assertEquals(
+            listOf("system-administrator", "network-engineer"),
+            viewModel.uiState.value.suggestions.map { it.id }
+        )
+        viewModel.setTyped("syst")
+        assertEquals(
+            listOf("system-administrator"),
+            viewModel.uiState.value.suggestions.map { it.id }
+        )
+        viewModel.setTyped("HALOZATI")
+        assertEquals(listOf("network-engineer"), viewModel.uiState.value.suggestions.map { it.id })
+    }
+
+    @Test
+    fun pickedJobsAreNotSuggested() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        viewModel.setTyped("help")
+        assertEquals(emptyList<String>(), viewModel.uiState.value.suggestions.map { it.id })
+        assertTrue(viewModel.uiState.value.noMatch)
+    }
+
+    @Test
+    fun aTapPicksByIdAndShowsTheNextRunLine() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        viewModel.setTyped("syst")
+        viewModel.pick("system-administrator")
         advanceUntilIdle()
         val state = viewModel.uiState.value
-        assertEquals(listOf("  Tesztelő " to 1), api.addedSearches)
-        assertEquals(listOf("rendszergazda", "tesztelő"), state.searches.map { it.keyword })
-        assertEquals("", state.keyword)
+        assertEquals(listOf("system-administrator"), api.pickedJobs)
+        assertEquals(listOf("helpdesk", "system-administrator"), state.jobs.map { it.id })
+        assertEquals("", state.typed)
+        assertEquals(emptyList<JobListItemDto>(), state.suggestions)
         assertTrue(state.added)
+    }
+
+    @Test
+    fun doneTakesTheFirstSuggestionAndFreeTextSendsNothing() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        viewModel.setTyped("xyzzy")
+        viewModel.pickFirst()
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), api.pickedJobs)
+        assertTrue(viewModel.uiState.value.noMatch)
+        viewModel.setTyped("könyv")
+        viewModel.pickFirst()
+        advanceUntilIdle()
+        assertEquals(listOf("accountant"), api.pickedJobs)
     }
 
     @Test
     fun aRefusalShowsTheServersWords() = runTest(rule.dispatcher) {
         val viewModel = loaded()
-        api.searchError = refusal(422, "At most 5 searches: remove one first.")
-        viewModel.setKeyword("hatodik")
-        viewModel.add()
+        api.searchError = refusal(422, "At most 15 jobs: remove one first.")
+        viewModel.setTyped("könyv")
+        viewModel.pick("accountant")
         advanceUntilIdle()
         val state = viewModel.uiState.value
-        assertEquals("At most 5 searches: remove one first.", state.problem)
-        assertEquals("hatodik", state.keyword)
+        assertEquals("At most 15 jobs: remove one first.", state.problem)
+        assertEquals("könyv", state.typed)
         assertFalse(state.added)
     }
 
@@ -76,8 +137,7 @@ class SearchesViewModelTest {
     fun offlineSaysItFailed() = runTest(rule.dispatcher) {
         val viewModel = loaded()
         api.searchError = IOException("no network")
-        viewModel.setKeyword("tesztelő")
-        viewModel.add()
+        viewModel.pick("accountant")
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.failed)
         assertNull(viewModel.uiState.value.problem)
@@ -86,32 +146,22 @@ class SearchesViewModelTest {
     @Test
     fun removeRedraws() = runTest(rule.dispatcher) {
         val viewModel = loaded()
-        viewModel.remove(1)
+        viewModel.remove("helpdesk")
         advanceUntilIdle()
-        assertEquals(listOf(1L), api.removedSearches)
-        assertEquals(emptyList<SearchDto>(), viewModel.uiState.value.searches)
+        assertEquals(listOf("helpdesk"), api.removedJobs)
+        assertEquals(emptyList<JobDto>(), viewModel.uiState.value.jobs)
     }
 
     @Test
-    fun twoQuickAddsPostOnce() = runTest(rule.dispatcher) {
+    fun twoQuickPicksPostOnce() = runTest(rule.dispatcher) {
         val viewModel = loaded()
         api.searchGate = CompletableDeferred()
-        viewModel.setKeyword("tesztelő")
-        viewModel.add()
-        viewModel.add()
+        viewModel.pick("accountant")
+        viewModel.pick("accountant")
         assertTrue(viewModel.uiState.value.saving)
         api.searchGate?.complete(Unit)
         advanceUntilIdle()
-        assertEquals(1, api.addedSearches.size)
-    }
-
-    @Test
-    fun aBlankKeywordSendsNothing() = runTest(rule.dispatcher) {
-        val viewModel = loaded()
-        viewModel.setKeyword("   ")
-        viewModel.add()
-        advanceUntilIdle()
-        assertEquals(emptyList<Pair<String, Int>>(), api.addedSearches)
+        assertEquals(1, api.pickedJobs.size)
     }
 
     @Test

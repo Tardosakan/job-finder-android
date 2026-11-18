@@ -54,32 +54,40 @@ interface FeedApi {
     suspend fun saveLanguage(@Body body: LanguageInDto): SettingsDto
 
     /**
-     * The account's My searches.
+     * The account's jobs in My searches.
      *
      * @throws java.io.IOException when the server can't be reached.
      */
     @GET("api/searches")
-    suspend fun searches(): SearchesDto
+    suspend fun searches(): MyJobsDto
 
     /**
-     * Adds a search; the answer is the whole list.
+     * Picks a job of the list by its id; the answer is the account's whole list.
      *
-     * @throws retrofit2.HttpException 422 (blank, too long, a sign it doesn't take, a sixth)
-     *   or 409 (already there), with the server's words in `detail`.
+     * @throws retrofit2.HttpException 422 (not a list id, a 16th) or 409 (already
+     *   picked), with the server's words in `detail`.
      * @throws java.io.IOException when the server can't be reached.
      */
     @POST("api/searches")
-    suspend fun addSearch(@Body body: SearchInDto): SearchesDto
+    suspend fun pickJob(@Body body: JobPickInDto): MyJobsDto
 
     /**
-     * Removes search [id] (no body: hence the JSON header, as Undo's).
+     * Removes job [id] (no body: hence the JSON header, as Undo's).
      *
-     * @throws retrofit2.HttpException 404 when the search is gone.
+     * @throws retrofit2.HttpException 404 when the account hasn't picked it.
      * @throws java.io.IOException when the server can't be reached.
      */
     @Headers("Content-Type: application/json")
     @POST("api/searches/{id}/remove")
-    suspend fun removeSearch(@Path("id") id: Long): SearchesDto
+    suspend fun removeJob(@Path("id") id: String): MyJobsDto
+
+    /**
+     * The whole job list, for the suggestions under the box.
+     *
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @GET("api/jobs/list")
+    suspend fun jobList(): JobListDto
 
     /**
      * One job's detail, ranked as the feed ranks it now.

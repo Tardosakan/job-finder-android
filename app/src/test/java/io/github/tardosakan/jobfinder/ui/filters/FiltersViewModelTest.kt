@@ -33,7 +33,6 @@ class FiltersViewModelTest {
     private val formDto = FormDto(
         places = listOf("Szeged"),
         remoteOk = false,
-        jobTypes = listOf("network"),
         level = "junior",
         maxYears = 3,
         languages = listOf("english"),
@@ -131,13 +130,10 @@ class FiltersViewModelTest {
     @Test
     fun eachChipListGoesToItsOwnField() = runTest(rule.dispatcher) {
         val viewModel = loaded()
-        viewModel.addChip(ChipList.JOB_TYPES, "help desk")
-        advanceUntilIdle()
         viewModel.addChip(ChipList.LANGUAGES, "angol")
         advanceUntilIdle()
         viewModel.addChip(ChipList.HIDE_TITLES, "raktár")
         val form = form(viewModel)
-        assertEquals(listOf("network", "help desk"), form.jobTypes)
         assertEquals(listOf("english", "angol"), form.languages)
         assertEquals(listOf("senior", "raktár"), form.hideTitles)
         assertEquals(listOf("Szeged"), form.places)
@@ -155,9 +151,9 @@ class FiltersViewModelTest {
     @Test
     fun removingTheLastChipIsAllowed() = runTest(rule.dispatcher) {
         val viewModel = loaded()
-        viewModel.removeChip(ChipList.JOB_TYPES, "network")
-        assertEquals(emptyList<String>(), form(viewModel).jobTypes)
-        viewModel.removeChip(ChipList.JOB_TYPES, "not there")
+        viewModel.removeChip(ChipList.HIDE_TITLES, "senior")
+        assertEquals(emptyList<String>(), form(viewModel).hideTitles)
+        viewModel.removeChip(ChipList.HIDE_TITLES, "not there")
         advanceUntilIdle()
         assertEquals(1, api.savedForms.size)
     }

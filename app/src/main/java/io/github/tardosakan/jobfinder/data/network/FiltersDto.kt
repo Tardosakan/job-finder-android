@@ -23,7 +23,6 @@ data class FiltersDto(
 data class FormDto(
     val places: List<String>,
     @SerialName("remote_ok") val remoteOk: Boolean,
-    @SerialName("job_types") val jobTypes: List<String>,
     val level: String?,
     @SerialName("max_years") val maxYears: Int?,
     val languages: List<String>,
