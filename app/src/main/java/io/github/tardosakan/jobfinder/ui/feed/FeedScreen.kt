@@ -105,7 +105,8 @@ fun FeedScreen(
     onSort: (FeedSort) -> Unit = {}
 ) {
     val jobs = (state as? FeedUiState.Ready)?.jobs.orEmpty()
-    val spinning = state is FeedUiState.Loading || (state is FeedUiState.Ready && state.refreshing)
+    // The first load shows the shimmer's placeholders, not the spinner.
+    val spinning = state is FeedUiState.Ready && state.refreshing
     val message = messageRes(state)
     val pull = rememberPullToRefreshState()
     val snackbar = remember { SnackbarHostState() }

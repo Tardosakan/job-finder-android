@@ -5,14 +5,19 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.tardosakan.jobfinder.ui.detail.JobDetailScreen
+import io.github.tardosakan.jobfinder.ui.detail.JobDetailUiState
+import io.github.tardosakan.jobfinder.ui.detail.KnownTitle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -45,7 +50,14 @@ class SharedTitleTest {
                                     Text("Rendszergazda", Modifier.sharedTitle(101))
                                 }
                                 entry<JobKey> { key ->
-                                    Text("Rendszergazda", Modifier.sharedTitle(key.id))
+                                    // As on a first open: still loading, the Feed's title known.
+                                    JobDetailScreen(
+                                        state = JobDetailUiState.Loading,
+                                        onBack = {},
+                                        onRetry = {},
+                                        onDecide = {},
+                                        known = KnownTitle(key.id, "Rendszergazda")
+                                    )
                                 }
                             }
                     )
@@ -69,8 +81,8 @@ class SharedTitleTest {
         assertTrue(flew)
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
-        assertTrue(!shared.isTransitionActive)
-        compose.onNodeWithText("Rendszergazda").assertExists()
+        assertFalse(shared.isTransitionActive)
+        compose.onAllNodesWithText("Rendszergazda").assertCountEquals(1)
     }
 
     @Test

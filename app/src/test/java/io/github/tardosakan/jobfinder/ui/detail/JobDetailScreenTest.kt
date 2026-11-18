@@ -35,7 +35,8 @@ class JobDetailScreenTest {
 
     private fun showDetail(
         state: JobDetailUiState = JobDetailUiState.Ready(job),
-        canDecide: Boolean = true
+        canDecide: Boolean = true,
+        known: KnownTitle? = null
     ) {
         compose.setScreen {
             JobDetailScreen(
@@ -43,7 +44,8 @@ class JobDetailScreenTest {
                 onBack = { calls += "back" },
                 onRetry = { calls += "retry" },
                 onDecide = { calls += "decide $it" },
-                canDecide = canDecide
+                canDecide = canDecide,
+                known = known
             )
         }
     }
@@ -147,5 +149,13 @@ class JobDetailScreenTest {
         showDetail(JobDetailUiState.Loading)
         compose.onAllNodesWithTag(SKELETON_TAG).assertCountEquals(1)
         compose.onNodeWithText(text(R.string.detail_loading)).assertExists()
+    }
+
+    @Test
+    fun loadingShowsTheTitleTheFeedAlreadyKnows() {
+        // So the title has somewhere to fly to on a job's first open.
+        showDetail(JobDetailUiState.Loading, known = KnownTitle(101, "Rendszergazda"))
+        compose.onNodeWithText("Rendszergazda").assertIsDisplayed()
+        compose.onAllNodesWithTag(SKELETON_TAG).assertCountEquals(1)
     }
 }

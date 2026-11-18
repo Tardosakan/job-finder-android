@@ -36,7 +36,9 @@ import io.github.tardosakan.jobfinder.ui.cv.PhotoRoute
 import io.github.tardosakan.jobfinder.ui.cv.PhotoViewModel
 import io.github.tardosakan.jobfinder.ui.detail.JobDetailRoute
 import io.github.tardosakan.jobfinder.ui.detail.JobDetailViewModel
+import io.github.tardosakan.jobfinder.ui.detail.KnownTitle
 import io.github.tardosakan.jobfinder.ui.feed.FeedRoute
+import io.github.tardosakan.jobfinder.ui.feed.FeedUiState
 import io.github.tardosakan.jobfinder.ui.feed.FeedViewModel
 import io.github.tardosakan.jobfinder.ui.feed.canDecide
 import io.github.tardosakan.jobfinder.ui.filters.FiltersRoute
@@ -205,8 +207,14 @@ fun AppNav(
                                 hiltViewModel<JobDetailViewModel, JobDetailViewModel.Factory>(
                                     creationCallback = { it.create(key.id) }
                                 )
+                            // The Feed's own title for it, shown while the detail loads.
+                            val known =
+                                (feedState as? FeedUiState.Ready)?.jobs
+                                    ?.firstOrNull { it.id == key.id }
+                                    ?.let { KnownTitle(it.id, it.title) }
                             JobDetailRoute(
                                 detail,
+                                known = known,
                                 canDecide = !key.fromSaved && feedState.canDecide(),
                                 onBack = { backStack.close(key) },
                                 // Only the tap that closes the detail decides: a fast second tap

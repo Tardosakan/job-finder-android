@@ -82,7 +82,8 @@ fun SavedScreen(
 ) {
     val ready = state as? SavedUiState.Ready
     val jobs = ready?.jobs.orEmpty()
-    val spinning = state is SavedUiState.Loading || ready?.refreshing == true
+    // The first load shows the shimmer's placeholders, not the spinner.
+    val spinning = ready?.refreshing == true
     val message = savedMessageRes(state)
     val pull = rememberPullToRefreshState()
     val snackbar = remember { SnackbarHostState() }

@@ -1,9 +1,11 @@
 package io.github.tardosakan.jobfinder.ui.feed
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -219,6 +221,9 @@ class FeedScreenTest {
     fun loadingShowsPlaceholderJobsAndStillSaysSo() {
         showFeed(FeedUiState.Loading, view = FeedView.LIST)
         compose.onAllNodesWithTag(SKELETON_TAG).assertCountEquals(3)
+        // The shimmer takes the spinner's place: no progress indicator while loading.
+        compose.onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            .assertCountEquals(0)
         compose.onNodeWithText(text(R.string.feed_loading)).assertIsDisplayed()
     }
 

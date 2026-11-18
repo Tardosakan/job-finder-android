@@ -64,7 +64,8 @@ fun JobDetailScreen(
     onRetry: () -> Unit,
     onDecide: (Swipe) -> Unit,
     modifier: Modifier = Modifier,
-    canDecide: Boolean = true
+    canDecide: Boolean = true,
+    known: KnownTitle? = null
 ) {
     // Opens a link in the phone's browser.
     val uriHandler = LocalUriHandler.current
@@ -89,7 +90,18 @@ fun JobDetailScreen(
         bottomBar = { if (job != null && canDecide) DecisionBar(onDecide) }
     ) { padding ->
         when (state) {
-            JobDetailUiState.Loading -> Centered(padding) {
+            JobDetailUiState.Loading -> Column(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // The title the Feed showed, where Head will draw it: it flies here at once.
+                if (known != null) {
+                    Text(
+                        text = known.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.sharedTitle(known.id)
+                    )
+                }
                 SkeletonJob(Modifier.fillMaxWidth())
                 Text(stringResource(R.string.detail_loading))
             }
@@ -192,6 +204,12 @@ private fun JobDetailBody(job: JobDetail, contentPadding: PaddingValues, onOpenA
         }
     }
 }
+
+/**
+ * A job's title the Feed already showed: the detail draws it while the job loads, so the
+ * title can fly from the Feed on a first open (sharedTitle()).
+ */
+data class KnownTitle(val id: Long, val title: String)
 
 /** The title and company, the facts and the salary. */
 @Composable

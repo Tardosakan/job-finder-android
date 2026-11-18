@@ -15,7 +15,8 @@ fun JobDetailRoute(
     viewModel: JobDetailViewModel,
     canDecide: Boolean,
     onBack: () -> Unit,
-    onDecide: (Swipe) -> Unit
+    onDecide: (Swipe) -> Unit,
+    known: KnownTitle? = null
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     JobDetailScreen(
@@ -23,6 +24,7 @@ fun JobDetailRoute(
         onBack = onBack,
         onRetry = viewModel::retry,
         onDecide = onDecide,
-        canDecide = canDecide
+        canDecide = canDecide,
+        known = known
     )
 }
