@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,6 +42,7 @@ import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.sampleJobDetail
 import io.github.tardosakan.jobfinder.model.JobDetail
 import io.github.tardosakan.jobfinder.model.Swipe
+import io.github.tardosakan.jobfinder.ui.SkeletonJob
 import io.github.tardosakan.jobfinder.ui.feed.scoreColor
 import io.github.tardosakan.jobfinder.ui.feed.signOf
 import io.github.tardosakan.jobfinder.ui.feed.signed
@@ -89,7 +89,7 @@ fun JobDetailScreen(
     ) { padding ->
         when (state) {
             JobDetailUiState.Loading -> Centered(padding) {
-                CircularProgressIndicator()
+                SkeletonJob(Modifier.fillMaxWidth())
                 Text(stringResource(R.string.detail_loading))
             }
 

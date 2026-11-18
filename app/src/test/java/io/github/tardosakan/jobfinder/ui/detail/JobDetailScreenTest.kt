@@ -1,9 +1,11 @@
 package io.github.tardosakan.jobfinder.ui.detail
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.sampleJobDetail
+import io.github.tardosakan.jobfinder.ui.SKELETON_TAG
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
 import org.junit.Assert.assertEquals
@@ -137,5 +140,12 @@ class JobDetailScreenTest {
         showDetail(JobDetailUiState.Ready(job.copy(title = "")))
 
         compose.onNodeWithText(text(R.string.saved_added_job)).assertIsDisplayed()
+    }
+
+    @Test
+    fun loadingShowsAPlaceholderAndStillSaysSo() {
+        showDetail(JobDetailUiState.Loading)
+        compose.onAllNodesWithTag(SKELETON_TAG).assertCountEquals(1)
+        compose.onNodeWithText(text(R.string.detail_loading)).assertExists()
     }
 }

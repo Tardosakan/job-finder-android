@@ -63,6 +63,8 @@ import io.github.tardosakan.jobfinder.navigation.SavedKey
 import io.github.tardosakan.jobfinder.navigation.originOf
 import io.github.tardosakan.jobfinder.ui.ChoiceSwitch
 import io.github.tardosakan.jobfinder.ui.MeButton
+import io.github.tardosakan.jobfinder.ui.SKELETON_ROWS
+import io.github.tardosakan.jobfinder.ui.SkeletonJob
 import io.github.tardosakan.jobfinder.ui.TopBar
 import io.github.tardosakan.jobfinder.ui.status.StatusBar
 import io.github.tardosakan.jobfinder.ui.status.statusLine
@@ -219,6 +221,13 @@ fun FeedScreen(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())
                 ) {
+                    if (state is FeedUiState.Loading) {
+                        items(SKELETON_ROWS) {
+                            SkeletonJob(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
                     if (ready?.showsDone() == true) {
                         item { EmptyFeed(ready.hidden, status?.nextRun, onFilters) }
                     }

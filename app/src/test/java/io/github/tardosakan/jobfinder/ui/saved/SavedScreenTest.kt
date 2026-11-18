@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,6 +22,7 @@ import io.github.tardosakan.jobfinder.model.CvState
 import io.github.tardosakan.jobfinder.model.Reading
 import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.model.Stage
+import io.github.tardosakan.jobfinder.ui.SKELETON_TAG
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
@@ -399,5 +401,11 @@ class SavedScreenTest {
         showSaved(SavedUiState.Ready(listOf(open)))
 
         compose.onNodeWithContentDescription(text(R.string.me_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun loadingShowsPlaceholderRows() {
+        showSaved(SavedUiState.Loading)
+        compose.onAllNodesWithTag(SKELETON_TAG).assertCountEquals(3)
     }
 }

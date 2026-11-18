@@ -43,6 +43,8 @@ import io.github.tardosakan.jobfinder.model.RunLevel
 import io.github.tardosakan.jobfinder.model.RunStatus
 import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.model.Status
+import io.github.tardosakan.jobfinder.ui.SKELETON_ROWS
+import io.github.tardosakan.jobfinder.ui.SkeletonJob
 import io.github.tardosakan.jobfinder.ui.TopBar
 import io.github.tardosakan.jobfinder.ui.feed.Problem
 import io.github.tardosakan.jobfinder.ui.status.StatusBar
@@ -139,6 +141,13 @@ fun SavedScreen(
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
                 if (status != null) {
                     item { StatusBar(statusLine(status.run)) }
+                }
+                if (state is SavedUiState.Loading) {
+                    items(SKELETON_ROWS) {
+                        SkeletonJob(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
+                    }
                 }
                 if (message != null) {
                     item {
