@@ -169,6 +169,11 @@
     <string name="cv_section_blocked">Blocks approval</string>
     <string name="cv_section_confirm">To confirm</string>
     <string name="cv_section_check">Needs a look</string>
+    <!-- TalkBack: a CV section's state, and what a double tap does. -->
+    <string name="cv_section_opened">Open</string>
+    <string name="cv_section_closed">Closed</string>
+    <string name="cv_section_open_action">open</string>
+    <string name="cv_section_close_action">close</string>
     <string name="cv_choice_none">None</string>
     <string name="cv_lines_hint">One per line.</string>
     <string name="cv_save">Save</string>

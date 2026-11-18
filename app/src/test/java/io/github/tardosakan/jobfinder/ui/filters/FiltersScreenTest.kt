@@ -1,5 +1,6 @@
 package io.github.tardosakan.jobfinder.ui.filters
 
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -21,6 +22,7 @@ import io.github.tardosakan.jobfinder.model.FilterForm
 import io.github.tardosakan.jobfinder.model.FilterState
 import io.github.tardosakan.jobfinder.model.Filters
 import io.github.tardosakan.jobfinder.model.Level
+import io.github.tardosakan.jobfinder.ui.isHeading
 import io.github.tardosakan.jobfinder.ui.plural
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
@@ -98,6 +100,8 @@ class FiltersScreenTest {
         // Scrolled down to each: the one before is above it, or already scrolled away.
         for ((earlier, later) in headings.zipWithNext()) {
             seen(later)
+            // Each section's title is a heading for TalkBack.
+            compose.onNodeWithText(later).assert(isHeading)
             val laterY = compose.onNodeWithText(later).fetchSemanticsNode().positionInRoot.y
             val above = compose.onAllNodesWithText(earlier).fetchSemanticsNodes()
             assertTrue(earlier, above.all { it.positionInRoot.y < laterY })

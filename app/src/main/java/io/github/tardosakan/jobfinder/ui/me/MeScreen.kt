@@ -29,6 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -207,7 +208,11 @@ private fun Appearance(theme: ThemeChoice, onTheme: (ThemeChoice) -> Unit) {
                 .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(stringResource(R.string.me_appearance), style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(R.string.me_appearance),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.semantics { heading() }
+        )
         ChoiceSwitch(
             choices = ThemeChoice.entries,
             selected = theme,

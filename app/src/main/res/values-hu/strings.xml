@@ -172,6 +172,11 @@
     <string name="cv_section_blocked">Akadályozza a jóváhagyást</string>
     <string name="cv_section_confirm">Megerősítendő</string>
     <string name="cv_section_check">Nézd át</string>
+    <!-- TalkBack: a CV section's state, and what a double tap does. -->
+    <string name="cv_section_opened">Nyitva</string>
+    <string name="cv_section_closed">Zárva</string>
+    <string name="cv_section_open_action">kinyitás</string>
+    <string name="cv_section_close_action">bezárás</string>
     <string name="cv_choice_none">Nincs</string>
     <string name="cv_lines_hint">Soronként egy.</string>
     <string name="cv_save">Mentés</string>
