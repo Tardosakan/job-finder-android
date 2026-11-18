@@ -1,9 +1,13 @@
 package io.github.tardosakan.jobfinder.ui.feed
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,6 +23,7 @@ import io.github.tardosakan.jobfinder.navigation.IconOrigins
 import io.github.tardosakan.jobfinder.navigation.LocalIconOrigins
 import io.github.tardosakan.jobfinder.navigation.MeKey
 import io.github.tardosakan.jobfinder.navigation.SavedKey
+import io.github.tardosakan.jobfinder.ui.SKELETON_TAG
 import io.github.tardosakan.jobfinder.ui.plural
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
@@ -210,5 +215,21 @@ class FeedScreenTest {
         // Saved and Me grow out of these spots (step 21).
         assertTrue(origins.origins[SavedKey]?.isEmpty == false)
         assertTrue(origins.origins[MeKey]?.isEmpty == false)
+    }
+
+    @Test
+    fun loadingShowsPlaceholderJobsAndStillSaysSo() {
+        showFeed(FeedUiState.Loading, view = FeedView.LIST)
+        compose.onAllNodesWithTag(SKELETON_TAG).assertCountEquals(3)
+        // The shimmer takes the spinner's place: no progress indicator while loading.
+        compose.onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            .assertCountEquals(0)
+        compose.onNodeWithText(text(R.string.feed_loading)).assertIsDisplayed()
+    }
+
+    @Test
+    fun noPlaceholdersOnceTheJobsAreIn() {
+        showFeed(FeedUiState.Ready(sampleJobs), view = FeedView.LIST)
+        compose.onAllNodesWithTag(SKELETON_TAG).assertCountEquals(0)
     }
 }

@@ -43,6 +43,8 @@ import io.github.tardosakan.jobfinder.model.RunLevel
 import io.github.tardosakan.jobfinder.model.RunStatus
 import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.model.Status
+import io.github.tardosakan.jobfinder.ui.SKELETON_ROWS
+import io.github.tardosakan.jobfinder.ui.SkeletonJob
 import io.github.tardosakan.jobfinder.ui.TopBar
 import io.github.tardosakan.jobfinder.ui.feed.Problem
 import io.github.tardosakan.jobfinder.ui.status.StatusBar
@@ -80,7 +82,8 @@ fun SavedScreen(
 ) {
     val ready = state as? SavedUiState.Ready
     val jobs = ready?.jobs.orEmpty()
-    val spinning = state is SavedUiState.Loading || ready?.refreshing == true
+    // The first load shows the shimmer's placeholders, not the spinner.
+    val spinning = ready?.refreshing == true
     val message = savedMessageRes(state)
     val pull = rememberPullToRefreshState()
     val snackbar = remember { SnackbarHostState() }
@@ -139,6 +142,13 @@ fun SavedScreen(
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
                 if (status != null) {
                     item { StatusBar(statusLine(status.run)) }
+                }
+                if (state is SavedUiState.Loading) {
+                    items(SKELETON_ROWS) {
+                        SkeletonJob(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
+                    }
                 }
                 if (message != null) {
                     item {
