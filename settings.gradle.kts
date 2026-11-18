@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Job Finder"
 include(":app")
+include(":baselineprofile")
