@@ -122,16 +122,37 @@ class SearchesViewModel @Inject constructor(
                     }
                 }
             } catch (e: HttpException) {
+                if (!adding && e.code() == 404 && reloaded()) return@launch
                 errorLog.log("The server refused a job change", e)
                 val words = problemText(e)
-                state.update { it.copy(saving = false, problem = words, failed = words == null) }
+                state.update {
+                    it.copy(saving = false, problem = words, failed = words == null, added = false)
+                }
             } catch (e: IOException) {
                 errorLog.log("Couldn't save a job change", e)
-                state.update { it.copy(saving = false, failed = true) }
+                state.update { it.copy(saving = false, failed = true, added = false) }
             } catch (e: SerializationException) {
                 errorLog.log("Couldn't read the jobs", e)
                 state.update { it.copy(saving = false, failed = true) }
             }
+        }
+    }
+
+    /**
+     * A remove's 404: the job was already removed (on another phone). Shows the list as
+     * it is now; false when that can't be read either (the refusal shows then).
+     */
+    private suspend fun reloaded(): Boolean {
+        val repository = repository ?: return false
+        return try {
+            show(repository.searches())
+            true
+        } catch (e: IOException) {
+            false
+        } catch (e: HttpException) {
+            false
+        } catch (e: SerializationException) {
+            false
         }
     }
 

@@ -14,15 +14,17 @@ import androidx.core.content.ContextCompat
 import io.github.tardosakan.jobfinder.MainActivity
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.model.SavedJob
+import io.github.tardosakan.jobfinder.ui.me.inAppLanguage
 
 /** The notification channel for CV news (Android shows its name in the app's settings). */
 const val CV_CHANNEL = "cv"
 
 /** Makes the CV channel; doing it again changes nothing. */
 fun createCvChannel(context: Context) {
+    val localized = context.inAppLanguage()
     val channel = NotificationChannel(
         CV_CHANNEL,
-        context.getString(R.string.notify_channel),
+        localized.getString(R.string.notify_channel),
         NotificationManager.IMPORTANCE_DEFAULT
     )
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
@@ -36,9 +38,10 @@ private const val MORNING_TAG = "morning"
 
 /** Makes the morning channel; doing it again changes nothing. */
 fun createMorningChannel(context: Context) {
+    val localized = context.inAppLanguage()
     val channel = NotificationChannel(
         MORNING_CHANNEL,
-        context.getString(R.string.notify_morning_channel),
+        localized.getString(R.string.notify_morning_channel),
         NotificationManager.IMPORTANCE_DEFAULT
     )
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
@@ -55,9 +58,10 @@ private const val APPLIED_REQUEST = Int.MIN_VALUE + 1
 
 /** Makes the applied channel; doing it again changes nothing. */
 fun createAppliedChannel(context: Context) {
+    val localized = context.inAppLanguage()
     val channel = NotificationChannel(
         APPLIED_CHANNEL,
-        context.getString(R.string.notify_applied_channel),
+        localized.getString(R.string.notify_applied_channel),
         NotificationManager.IMPORTANCE_DEFAULT
     )
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
@@ -69,6 +73,7 @@ fun createAppliedChannel(context: Context) {
  * permission, nothing (the app still works).
  */
 fun notifyApplied(context: Context, jobs: List<SavedJob>) {
+    val localized = context.inAppLanguage()
     if (jobs.isEmpty() || !allowed(context)) return
     createAppliedChannel(context)
     val intent = Intent(context, MainActivity::class.java)
@@ -85,11 +90,11 @@ fun notifyApplied(context: Context, jobs: List<SavedJob>) {
         val text = if (company == null) {
             job.title
         } else {
-            context.getString(R.string.notify_applied_text, job.title, company)
+            localized.getString(R.string.notify_applied_text, job.title, company)
         }
         val notification = NotificationCompat.Builder(context, APPLIED_CHANNEL)
             .setSmallIcon(R.drawable.ic_check_circle)
-            .setContentTitle(context.getString(R.string.notify_applied_title))
+            .setContentTitle(localized.getString(R.string.notify_applied_title))
             .setContentText(text)
             .setContentIntent(tap)
             .setAutoCancel(true)
@@ -117,6 +122,7 @@ internal fun allowed(context: Context): Boolean =
  * id). Without the permission, nothing (the app still works).
  */
 fun notifyMorning(context: Context) {
+    val localized = context.inAppLanguage()
     if (!allowed(context)) return
     createMorningChannel(context)
     val intent = Intent(context, MainActivity::class.java)
@@ -130,8 +136,8 @@ fun notifyMorning(context: Context) {
     )
     val notification = NotificationCompat.Builder(context, MORNING_CHANNEL)
         .setSmallIcon(R.drawable.ic_cards)
-        .setContentTitle(context.getString(R.string.notify_morning_title))
-        .setContentText(context.getString(R.string.notify_morning_text))
+        .setContentTitle(localized.getString(R.string.notify_morning_title))
+        .setContentText(localized.getString(R.string.notify_morning_text))
         .setContentIntent(tap)
         .setAutoCancel(true)
         .build()
@@ -150,6 +156,7 @@ private const val MORNING_REQUEST = Int.MIN_VALUE
 
 /** Posts one notification per [news]; without the permission, nothing (the app still works). */
 fun notify(context: Context, news: List<CvNews>) {
+    val localized = context.inAppLanguage()
     val manager = NotificationManagerCompat.from(context)
     if (!allowed(context)) return
     createCvChannel(context)
@@ -157,7 +164,7 @@ fun notify(context: Context, news: List<CvNews>) {
         val (id, title, text, open, tailoredId) = when (item) {
             is CvNews.Ready -> Note(
                 (item.tailoredId % Int.MAX_VALUE).toInt(),
-                context.getString(R.string.notify_ready),
+                localized.getString(R.string.notify_ready),
                 item.title,
                 OPEN_CHECK_CV,
                 item.tailoredId
@@ -165,7 +172,7 @@ fun notify(context: Context, news: List<CvNews>) {
 
             is CvNews.Failed -> Note(
                 -(item.decisionId % Int.MAX_VALUE).toInt() - 1,
-                context.getString(R.string.notify_failed, item.title),
+                localized.getString(R.string.notify_failed, item.title),
                 item.text.orEmpty(),
                 OPEN_SAVED,
                 -1
@@ -173,7 +180,7 @@ fun notify(context: Context, news: List<CvNews>) {
 
             CvNews.MasterRead -> Note(
                 0,
-                context.getString(R.string.notify_master_read),
+                localized.getString(R.string.notify_master_read),
                 "",
                 OPEN_MASTER_CV,
                 -1
@@ -182,7 +189,7 @@ fun notify(context: Context, news: List<CvNews>) {
             is CvNews.MasterFailed ->
                 Note(
                     0,
-                    context.getString(R.string.notify_master_failed),
+                    localized.getString(R.string.notify_master_failed),
                     item.text,
                     OPEN_MASTER_CV,
                     -1

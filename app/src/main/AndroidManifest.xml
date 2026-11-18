@@ -19,6 +19,7 @@
         android:theme="@style/Theme.JobFinder">
         <activity
             android:name=".MainActivity"
+            android:configChanges="uiMode"
             android:exported="true"
             android:launchMode="singleTop"
             android:theme="@style/Theme.JobFinder"

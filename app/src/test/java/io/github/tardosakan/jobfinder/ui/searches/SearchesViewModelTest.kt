@@ -134,6 +134,20 @@ class SearchesViewModelTest {
     }
 
     @Test
+    fun aLaterRefusalTakesTheAddedLineAway() = runTest(rule.dispatcher) {
+        // "Searched after the next run" belongs to the last change: a refused one after
+        // it must not leave it showing beside the refusal.
+        val viewModel = loaded()
+        viewModel.pick("accountant")
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.added)
+        api.searchError = refusal(422, "At most 15 jobs: remove one first.")
+        viewModel.pick("network-engineer")
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.added)
+    }
+
+    @Test
     fun offlineSaysItFailed() = runTest(rule.dispatcher) {
         val viewModel = loaded()
         api.searchError = IOException("no network")
@@ -150,6 +164,21 @@ class SearchesViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf("helpdesk"), api.removedJobs)
         assertEquals(emptyList<JobDto>(), viewModel.uiState.value.jobs)
+    }
+
+    @Test
+    fun aJobRemovedElsewhereLeavesWithoutAnError() = runTest(rule.dispatcher) {
+        // Removed on the other phone first: the 404 reads the list again, and the chip goes.
+        val viewModel = loaded()
+        api.searchError = refusal(404, "This job is no longer in your list.")
+        api.searches = MyJobsDto(emptyList(), 15)
+        viewModel.remove("helpdesk")
+        advanceUntilIdle()
+        val state = viewModel.uiState.value
+        assertEquals(emptyList<JobDto>(), state.jobs)
+        assertNull(state.problem)
+        assertFalse(state.failed)
+        assertFalse(state.saving)
     }
 
     @Test
