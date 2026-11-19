@@ -1,9 +1,15 @@
 package io.github.tardosakan.jobfinder.ui.filters
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -16,6 +22,9 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.model.FilterForm
@@ -256,5 +265,55 @@ class FiltersScreenTest {
         show()
 
         compose.onNodeWithContentDescription(text(R.string.me_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun anAddedWordShowsRightAboveTheBoxAndTheBoxStaysInView() {
+        // The author, 2026-11-19: the box stays where it can be seen, the newest word right
+        // above it; when the words don't fit, the oldest go out of view at the top.
+        val long = (1..8).map { "a long title word number $it" }
+        compose.setScreen {
+            var words by remember { mutableStateOf(long) }
+            FiltersScreen(
+                state =
+                    FiltersUiState.Ready(
+                        Filters(12, FilterState.CONFIRMED, form.copy(hideTitles = words))
+                    ),
+                onRefresh = {},
+                onBack = {},
+                onAddChip = { _, text -> words = words + text },
+                onRemoveChip = { _, _ -> },
+                onRemoteOk = {},
+                onLevel = {},
+                onMaxYears = {},
+                onLooksRight = {}
+            )
+        }
+        val field = hasSetTextAction() and hasText(text(R.string.filters_new_title_word))
+        compose.onNode(hasScrollAction()).performScrollToNode(field)
+        // The box at the bottom edge of the list, as a box low on the screen is when tapped.
+        val room = compose.onNode(hasScrollAction()).getBoundsInRoot().bottom -
+            compose.onNode(field).getBoundsInRoot().bottom
+        compose.onNode(hasScrollAction()).performTouchInput {
+            val down = with(density) { room.toPx() } - 4f
+            swipe(center, center + Offset(0f, down), durationMillis = 2000)
+        }
+        compose.waitForIdle()
+        val placed = compose.onNode(field).getBoundsInRoot().bottom
+        val edge = compose.onNode(hasScrollAction()).getBoundsInRoot().bottom
+        assertTrue("set-up: the box at the bottom edge ($placed of $edge)", edge - placed < 24.dp)
+        compose.onNode(field).performClick() // the focus, as a tap
+        // Typed where the box is now, without scrolling to it first (a person doesn't).
+        repeat(3) {
+            compose.onNode(field).performTextInput("another long title word ${it + 1}")
+            compose.onNode(field).performImeAction()
+            compose.waitForIdle()
+        }
+
+        val list = compose.onNode(hasScrollAction()).getBoundsInRoot()
+        val box = compose.onNode(field).getBoundsInRoot()
+        assertTrue("the box ends inside the list", box.bottom <= list.bottom)
+        assertTrue("the box starts inside the list", box.top >= list.top)
+        compose.onNodeWithText("another long title word 3").assertIsDisplayed()
     }
 }
