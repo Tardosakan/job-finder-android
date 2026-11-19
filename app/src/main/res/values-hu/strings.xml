@@ -55,15 +55,13 @@
         <item quantity="other">%d vár döntésre</item>
     </plurals>
     <string name="saved_title">Mentettek</string>
-    <plurals name="saved_count">
-        <item quantity="one">%d állás</item>
-        <item quantity="other">%d állás</item>
-    </plurals>
     <string name="saved_loading">Mentett állások betöltése…</string>
     <string name="saved_empty_title">Még nincs mentett állás</string>
     <string name="saved_empty">Az Érdekel-nek jelölt állások itt jelennek meg.</string>
     <string name="saved_mark_applied">Jelentkeztem</string>
-    <string name="saved_group_saved">Mentve · %1$d</string>
+    <string name="saved_tab_to_apply">Jelentkezésre vár · %1$d</string>
+    <string name="saved_tab_to_apply_empty">Nincs több teendő: minden mentett állásra jelentkeztél.</string>
+    <string name="saved_tab_applied_empty">Még nem jelentkeztél sehova. A Jelentkeztem gombbal jelölt állás ide kerül.</string>
     <string name="saved_group_applied">Jelentkeztél · %1$d</string>
     <string name="saved_closed">A hirdetés lezárult</string>
     <string name="saved_make_cv">Önéletrajz készítése</string>

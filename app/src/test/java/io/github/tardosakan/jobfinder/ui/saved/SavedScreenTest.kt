@@ -9,6 +9,8 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -26,7 +28,6 @@ import io.github.tardosakan.jobfinder.model.Reading
 import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.model.Stage
 import io.github.tardosakan.jobfinder.ui.SKELETON_TAG
-import io.github.tardosakan.jobfinder.ui.isHeading
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
@@ -117,23 +118,43 @@ class SavedScreenTest {
     }
 
     @Test
-    fun appliedJobsHaveTheirOwnHeading() {
+    fun twoTabsWithTheirCountsToApplyFirst() {
+        // The author, 2026-11-19: scrolling to the bottom to find what was applied felt
+        // wrong; two tabs, as LinkedIn's "My jobs".
         val applied = open.copy(decisionId = 13, stage = Stage.APPLIED, applied = "Applied 22 Oct")
         showSaved(SavedUiState.Ready(listOf(open, closed, applied)))
 
-        compose.onNodeWithText(text(R.string.saved_group_saved, 2)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.saved_group_applied, 1)).assertIsDisplayed()
-        // TalkBack can jump between the two groups.
-        compose.onNodeWithText(text(R.string.saved_group_saved, 2)).assert(isHeading)
-        compose.onNodeWithText(text(R.string.saved_group_applied, 1)).assert(isHeading)
+        compose.onNodeWithText(text(R.string.saved_tab_to_apply, 2)).assertIsSelected()
+        compose.onNodeWithText(text(R.string.saved_group_applied, 1)).assertIsNotSelected()
+        compose.onNodeWithText(open.title).assertIsDisplayed()
+        compose.onNodeWithText(applied.applied!!).assertDoesNotExist()
     }
 
     @Test
-    fun noAppliedHeadingWithoutAppliedJobs() {
+    fun theAppliedTabShowsOnlyTheApplied() {
+        val applied =
+            open.copy(
+                decisionId = 13,
+                title = "Cloud support engineer",
+                stage = Stage.APPLIED,
+                applied = "Applied 22 Oct"
+            )
+        showSaved(SavedUiState.Ready(listOf(open, closed, applied)))
+
+        compose.onNodeWithText(text(R.string.saved_group_applied, 1)).performClick()
+
+        compose.onNodeWithText(applied.title).assertIsDisplayed()
+        compose.onNodeWithText(open.title).assertDoesNotExist()
+        compose.onNodeWithText(closed.title).assertDoesNotExist()
+    }
+
+    @Test
+    fun anEmptyTabSaysWhatGoesThere() {
         showSaved(SavedUiState.Ready(listOf(open, closed)))
 
-        compose.onNodeWithText(text(R.string.saved_group_saved, 2)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.saved_group_applied, 0)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.saved_group_applied, 0)).performClick()
+
+        compose.onNodeWithText(text(R.string.saved_tab_applied_empty)).assertIsDisplayed()
     }
 
     @Test
@@ -230,7 +251,9 @@ class SavedScreenTest {
         val applied = withCv(CvStage.NONE, tailoredId = null)
             .copy(stage = Stage.APPLIED, applied = "Applied 22 Oct")
         showSaved(SavedUiState.Ready(listOf(applied)))
+        compose.onNodeWithText(text(R.string.saved_group_applied, 1)).performClick()
 
+        compose.onNodeWithText("Applied 22 Oct").assertIsDisplayed() // the row is there
         compose.onNodeWithText(text(R.string.saved_make_cv)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.saved_mark_applied)).assertDoesNotExist()
     }
@@ -299,6 +322,7 @@ class SavedScreenTest {
     fun noRemoveForAnAppliedJob() {
         val applied = added.copy(stage = Stage.APPLIED, applied = "Applied 13 Nov")
         showSaved(SavedUiState.Ready(listOf(applied)))
+        compose.onNodeWithText(text(R.string.saved_group_applied, 1)).performClick()
 
         compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
 

@@ -18,17 +18,23 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -56,8 +62,9 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 /**
  * The Saved list for one [state]: the top bar (Back for [onBack], "Saved", the count, the
  * "＋ Add job" button for [onAdd]), the run's status line ([status]; none while `null`), a message line
- * when there is one, then the jobs in two headed groups, Saved and Applied ([savedGroups]),
- * one [SavedRow] each (or the empty block). Pull down to call [onRefresh]; a
+ * when there is one, then the jobs of one [SavedTab]: To apply or Applied, two tabs under
+ * the top bar with their counts, one [SavedRow] each (or the empty block; a tab with no
+ * jobs says what goes there). Pull down to call [onRefresh]; a
  * row tap gives its job to [onOpen]; its "Mark applied" gives the decision id to
  * [onMarkApplied]; its CV button gives the decision id to [onMakeCv] or the CV's id to
  * [onCheckCv]; an added job's Try again, Edit and Remove give its decision id to
@@ -88,6 +95,8 @@ fun SavedScreen(
     val spinning = ready?.refreshing == true
     val message = savedMessageRes(state)
     val pull = rememberPullToRefreshState()
+    var tab by rememberSaveable { mutableStateOf(SavedTab.TO_APPLY) }
+    val shown = tab.jobsOf(jobs)
     val snackbar = remember { SnackbarHostState() }
     val notice = ready?.notice
     // Looked up here: stringResource only works while drawing, not inside the effect.
@@ -100,30 +109,28 @@ fun SavedScreen(
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopBar(
-                title = stringResource(R.string.saved_title),
-                sub = if (jobs.isEmpty()) {
-                    null
-                } else {
-                    pluralStringResource(R.plurals.saved_count, jobs.size, jobs.size)
-                },
-                onBack = onBack,
-                actions = {
-                    FilledTonalButton(
-                        onClick = onAdd,
-                        modifier = Modifier.padding(end = 8.dp),
-                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_add),
-                            contentDescription = null,
-                            modifier = Modifier.size(ButtonDefaults.IconSize)
-                        )
-                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                        Text(stringResource(R.string.saved_add))
+            Column {
+                TopBar(
+                    title = stringResource(R.string.saved_title),
+                    onBack = onBack,
+                    actions = {
+                        FilledTonalButton(
+                            onClick = onAdd,
+                            modifier = Modifier.padding(end = 8.dp),
+                            contentPadding = ButtonDefaults.ButtonWithIconContentPadding
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.ic_add),
+                                contentDescription = null,
+                                modifier = Modifier.size(ButtonDefaults.IconSize)
+                            )
+                            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                            Text(stringResource(R.string.saved_add))
+                        }
                     }
-                }
-            )
+                )
+                if (jobs.isNotEmpty()) SavedTabs(tab, jobs) { tab = it }
+            }
         }
     ) { contentPadding ->
         PullToRefreshBox(
@@ -164,29 +171,33 @@ fun SavedScreen(
                 if (ready != null && jobs.isEmpty()) {
                     item { EmptySaved() }
                 }
-                savedGroups(jobs).forEach { group ->
-                    // animateItem on each keyed item: a job marked applied slides into
-                    // its new group, and the rows around it slide to close the gap.
-                    item(key = group::class.simpleName) {
-                        GroupHeading(group, Modifier.animateItem())
+                if (ready != null && jobs.isNotEmpty() && shown.isEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(tab.empty),
+                            modifier = Modifier.padding(16.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                    items(group.jobs, key = { it.decisionId }) { job ->
-                        Column(Modifier.animateItem()) {
-                            SavedRow(
-                                job,
-                                marking = job.decisionId in ready?.marking.orEmpty(),
-                                onOpen = { onOpen(job) },
-                                onMarkApplied = { onMarkApplied(job.decisionId) },
-                                onMakeCv = { onMakeCv(job.decisionId) },
-                                onCheckCv = onCheckCv,
-                                onReadAgain = { onReadAgain(job.decisionId) },
-                                onEditHeading = { title, company ->
-                                    onEditHeading(job.decisionId, title, company)
-                                },
-                                onRemove = { onRemove(job.decisionId) }
-                            )
-                            HorizontalDivider()
-                        }
+                }
+                // animateItem on each keyed item: a job marked applied leaves this tab, and
+                // the rows around it slide to close the gap.
+                items(shown, key = { it.decisionId }) { job ->
+                    Column(Modifier.animateItem()) {
+                        SavedRow(
+                            job,
+                            marking = job.decisionId in ready?.marking.orEmpty(),
+                            onOpen = { onOpen(job) },
+                            onMarkApplied = { onMarkApplied(job.decisionId) },
+                            onMakeCv = { onMakeCv(job.decisionId) },
+                            onCheckCv = onCheckCv,
+                            onReadAgain = { onReadAgain(job.decisionId) },
+                            onEditHeading = { title, company ->
+                                onEditHeading(job.decisionId, title, company)
+                            },
+                            onRemove = { onRemove(job.decisionId) }
+                        )
+                        HorizontalDivider()
                     }
                 }
             }
@@ -201,21 +212,18 @@ fun SavedScreen(
     }
 }
 
-/** A group's heading with its count: "Saved · 3", "Applied · 1". */
+/** The two tabs with their counts ([SavedTab]); a tap on one calls [onTab]. */
 @Composable
-private fun GroupHeading(group: SavedGroup, modifier: Modifier = Modifier) {
-    val text = when (group) {
-        is SavedGroup.Saved -> R.string.saved_group_saved
-        is SavedGroup.Applied -> R.string.saved_group_applied
+private fun SavedTabs(tab: SavedTab, jobs: List<SavedJob>, onTab: (SavedTab) -> Unit) {
+    PrimaryTabRow(selectedTabIndex = tab.ordinal) {
+        SavedTab.entries.forEach { each ->
+            Tab(
+                selected = each == tab,
+                onClick = { onTab(each) },
+                text = { Text(stringResource(each.label, each.jobsOf(jobs).size)) }
+            )
+        }
     }
-    Text(
-        stringResource(text, group.jobs.size),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier
-            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)
-            .semantics { heading() }
-    )
 }
 
 /** No saved job yet: what Saved is for. */
