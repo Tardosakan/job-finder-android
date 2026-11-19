@@ -54,6 +54,14 @@ interface FeedApi {
     suspend fun saveLanguage(@Body body: LanguageInDto): SettingsDto
 
     /**
+     * Saves whether a like (Interested) starts a CV at once (only that field).
+     *
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @POST("api/settings")
+    suspend fun saveCvAfterLike(@Body body: CvAfterLikeInDto): SettingsDto
+
+    /**
      * The account's jobs in My searches.
      *
      * @throws java.io.IOException when the server can't be reached.

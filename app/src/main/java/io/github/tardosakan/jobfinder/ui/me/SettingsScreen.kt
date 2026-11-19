@@ -31,13 +31,14 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
  * Settings with the app's shared [settingsViewModel] (the notification switches, kept on the
- * phone), [payViewModel] (the pay choice, kept on the server) and [languageViewModel] (the
- * account's language). [onPayChanged] and [onLanguageChanged] run once a new choice is
+ * phone), [cvAutoViewModel] (the automatic CV, kept on the server), [payViewModel] (the pay
+ * choice, kept on the server) and [languageViewModel] (the account's language). [onPayChanged] and [onLanguageChanged] run once a new choice is
  * saved. Back calls [onBack].
  */
 @Composable
 fun SettingsRoute(
     settingsViewModel: SettingsViewModel,
+    cvAutoViewModel: CvAutoViewModel,
     payViewModel: PayViewModel,
     languageViewModel: LanguageViewModel,
     onPayChanged: () -> Unit,
@@ -45,6 +46,7 @@ fun SettingsRoute(
     onBack: () -> Unit
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+    val cvAuto by cvAutoViewModel.uiState.collectAsStateWithLifecycle()
     val pay by payViewModel.uiState.collectAsStateWithLifecycle()
     val language by languageViewModel.uiState.collectAsStateWithLifecycle()
     SettingsScreen(
@@ -52,6 +54,8 @@ fun SettingsRoute(
         onMorning = settingsViewModel::setMorning,
         applied = settings?.applied ?: true,
         onApplied = settingsViewModel::setApplied,
+        cvAuto = cvAuto,
+        onCvAuto = cvAutoViewModel::choose,
         pay = pay,
         onPay = { payViewModel.choose(it, onPayChanged) },
         language = language,
@@ -63,7 +67,8 @@ fun SettingsRoute(
 /**
  * Settings, opened from Me: the top bar (Back for [onBack], "Settings"); Notifications with
  * the Morning notification's On | Off ([morning]; a tap calls [onMorning]) and the Applied
- * notification's ([applied], [onApplied]); then Pay: "Show pay as" with
+ * notification's ([applied], [onApplied]); then CVs for jobs: the automatic CV's Yes | No
+ * ([cvAuto]; a tap calls [onCvAuto]) with what each means, and "Not saved"; then Pay: "Show pay as" with
  * Hour | Week | Month | Year ([pay]; a tap calls [onPay]), the note under it, and "Not saved"
  * after a failed save. With no answer from the server, a line says so instead of the choices.
  * Last, Language: Magyar | English ([language]; a tap calls [onLanguage] with "hu" or "en"),
@@ -75,6 +80,8 @@ fun SettingsScreen(
     onMorning: (Boolean) -> Unit,
     applied: Boolean,
     onApplied: (Boolean) -> Unit,
+    cvAuto: CvAutoUiState,
+    onCvAuto: (Boolean) -> Unit,
     pay: PayUiState,
     onPay: (PayPeriod) -> Unit,
     language: LanguageUiState,
@@ -99,6 +106,35 @@ fun SettingsScreen(
             SettingsCard {
                 OnOff(R.string.me_morning, morning, onMorning)
                 OnOff(R.string.me_applied, applied, onApplied)
+            }
+            SectionLabel(R.string.me_cv_for_jobs)
+            SettingsCard {
+                Text(
+                    stringResource(R.string.me_cv_auto),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                val on = cvAuto.on
+                if (on == null) {
+                    if (cvAuto.unreachable) Muted(R.string.pay_unreachable)
+                } else {
+                    ChoiceSwitch(
+                        choices = listOf(true, false),
+                        selected = on,
+                        icon = { if (it) R.drawable.ic_check else R.drawable.ic_close },
+                        label = {
+                            if (it) {
+                                stringResource(
+                                    R.string.me_yes
+                                )
+                            } else {
+                                stringResource(R.string.me_no)
+                            }
+                        },
+                        onSelect = onCvAuto
+                    )
+                }
+                Muted(R.string.me_cv_auto_sub)
+                if (cvAuto.notSaved) NotSaved()
             }
             SectionLabel(R.string.pay_title)
             SettingsCard {
@@ -227,6 +263,8 @@ private fun SettingsScreenPreview() {
                 onMorning = {},
                 applied = false,
                 onApplied = {},
+                cvAuto = CvAutoUiState(false),
+                onCvAuto = {},
                 pay = PayUiState(PayPeriod.MONTH),
                 onPay = {},
                 language = LanguageUiState("en"),

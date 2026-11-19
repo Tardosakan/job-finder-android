@@ -28,7 +28,8 @@ class SettingsScreenTest {
 
     private fun showSettings(
         pay: PayUiState = PayUiState(PayPeriod.MONTH),
-        language: LanguageUiState = LanguageUiState("hu")
+        language: LanguageUiState = LanguageUiState("hu"),
+        cvAuto: CvAutoUiState = CvAutoUiState(true)
     ) {
         compose.setScreen {
             SettingsScreen(
@@ -36,6 +37,8 @@ class SettingsScreenTest {
                 onMorning = { calls += "morning $it" },
                 applied = true,
                 onApplied = { calls += "applied $it" },
+                cvAuto = cvAuto,
+                onCvAuto = { calls += "cvAuto $it" },
                 pay = pay,
                 onPay = { calls += "pay $it" },
                 language = language,
@@ -135,5 +138,23 @@ class SettingsScreenTest {
 
         compose.onAllNodesWithText(text(R.string.pay_not_saved))[0].performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun theCvSwitchShowsYesNoAndItsMeaning() {
+        showSettings()
+
+        compose.onNodeWithText(text(R.string.me_cv_auto)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.me_cv_auto_sub)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.me_no)).performScrollTo().performClick()
+
+        assertEquals(listOf("cvAuto false"), calls)
+    }
+
+    @Test
+    fun theCvSwitchWithNoAnswerShowsNoChoices() {
+        showSettings(cvAuto = CvAutoUiState(unreachable = true))
+
+        compose.onNodeWithText(text(R.string.me_yes)).assertDoesNotExist()
     }
 }

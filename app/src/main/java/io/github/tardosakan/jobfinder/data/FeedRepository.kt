@@ -1,6 +1,7 @@
 package io.github.tardosakan.jobfinder.data
 
 import io.github.tardosakan.jobfinder.data.network.AddedInDto
+import io.github.tardosakan.jobfinder.data.network.CvAfterLikeInDto
 import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FactDto
 import io.github.tardosakan.jobfinder.data.network.FeedApi
@@ -98,6 +99,13 @@ class FeedRepository(private val api: FeedApi) {
 
     /** The whole job list (the suggestions). */
     suspend fun jobList(): List<JobListItemDto> = api.jobList().jobs
+
+    /** Whether a like (Interested) starts a CV at once (it costs AI money). */
+    suspend fun cvAfterLike(): Boolean = api.settings().cvAfterLike
+
+    /** Saves [on]; the answer is what the server now has. */
+    suspend fun setCvAfterLike(on: Boolean): Boolean =
+        api.saveCvAfterLike(CvAfterLikeInDto(on)).cvAfterLike
 
     /** How the profile wants pay shown. */
     suspend fun payPeriod(): PayPeriod = PayPeriod.of(api.settings().payPeriod)

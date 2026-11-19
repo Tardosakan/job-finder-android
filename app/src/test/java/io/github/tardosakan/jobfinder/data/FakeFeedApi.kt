@@ -3,6 +3,7 @@ package io.github.tardosakan.jobfinder.data
 import io.github.tardosakan.jobfinder.data.network.AddedInDto
 import io.github.tardosakan.jobfinder.data.network.AddedOutDto
 import io.github.tardosakan.jobfinder.data.network.AppliedDto
+import io.github.tardosakan.jobfinder.data.network.CvAfterLikeInDto
 import io.github.tardosakan.jobfinder.data.network.DecisionDto
 import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FeedApi
@@ -71,6 +72,7 @@ internal class FakeFeedApi(
     val savedForms = mutableListOf<FormDto>()
     val savedPays = mutableListOf<String>()
     val savedLanguages = mutableListOf<String>()
+    val savedCvAfterLike = mutableListOf<Boolean>()
 
     // Holds a settings GET (a slow load), apart from [settingsGate], which holds saves.
     var settingsLoadGate: CompletableDeferred<Unit>? = null
@@ -216,6 +218,13 @@ internal class FakeFeedApi(
         settingsError?.let { throw it }
         savedLanguages += body.language
         return checkNotNull(settings).copy(language = body.language).also { settings = it }
+    }
+
+    override suspend fun saveCvAfterLike(body: CvAfterLikeInDto): SettingsDto {
+        settingsGate?.await()
+        settingsError?.let { throw it }
+        savedCvAfterLike += body.cvAfterLike
+        return checkNotNull(settings).copy(cvAfterLike = body.cvAfterLike).also { settings = it }
     }
 
     override suspend fun searches(): MyJobsDto {

@@ -259,6 +259,11 @@
     <string name="greeting_afternoon">Good afternoon</string>
     <string name="greeting_evening">Good evening</string>
     <string name="photo_unreadable">This picture can\'t be opened. Try another one.</string>
+    <string name="me_cv_for_jobs">CVs for jobs</string>
+    <string name="me_cv_auto">Make a CV automatically for saved jobs</string>
+    <string name="me_cv_auto_sub">Yes: every job you mark Interested gets a CV at once (costs AI money). No: the job is only saved; tap Make CV on it when you want one.</string>
+    <string name="me_yes">Yes</string>
+    <string name="me_no">No</string>
     <string name="me_language">Language</string>
     <!-- Each language by its own name, the same in every language. -->
     <string name="language_hu" translatable="false">Magyar</string>

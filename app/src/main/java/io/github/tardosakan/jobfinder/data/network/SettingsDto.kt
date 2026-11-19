@@ -16,6 +16,10 @@ data class SettingsDto(
 @Serializable
 data class LanguageInDto(val language: String)
 
+/** Whether a like (Interested) starts a CV at once (only this field). */
+@Serializable
+data class CvAfterLikeInDto(@SerialName("cv_after_like") val cvAfterLike: Boolean)
+
 /** The pay choice to save: `"hour"`, `"week"`, `"month"` or `"year"` (only this field). */
 @Serializable
 data class PayInDto(@SerialName("pay_period") val payPeriod: String)

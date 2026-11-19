@@ -43,6 +43,7 @@ import io.github.tardosakan.jobfinder.ui.feed.FeedViewModel
 import io.github.tardosakan.jobfinder.ui.feed.canDecide
 import io.github.tardosakan.jobfinder.ui.filters.FiltersRoute
 import io.github.tardosakan.jobfinder.ui.filters.FiltersViewModel
+import io.github.tardosakan.jobfinder.ui.me.CvAutoViewModel
 import io.github.tardosakan.jobfinder.ui.me.LanguageViewModel
 import io.github.tardosakan.jobfinder.ui.me.MeRoute
 import io.github.tardosakan.jobfinder.ui.me.PayViewModel
@@ -88,6 +89,8 @@ fun AppNav(
     // Out here too: the account's language applies at the start (the web may have changed
     // it), and a save outlives Settings as Pay's does.
     val language: LanguageViewModel = hiltViewModel()
+    // Out here as well, so a save outlives Settings as Pay's does.
+    val cvAuto: CvAutoViewModel = hiltViewModel()
     // A new language: the server's own words (salaries, ages, reasons, the run) follow it.
     val reloadWords = {
         feed.refresh(quiet = true)
@@ -289,10 +292,12 @@ fun AppNav(
                             // Each visit reads the choice afresh: it may have changed on the web.
                             LaunchedEffect(Unit) {
                                 pay.load()
+                                cvAuto.load()
                                 language.load(reloadWords)
                             }
                             SettingsRoute(
                                 settings,
+                                cvAuto,
                                 pay,
                                 language,
                                 // A new pay choice: the kept Feed reloads its salaries quietly.
