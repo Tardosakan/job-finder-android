@@ -261,6 +261,7 @@
     <string name="greeting_afternoon">Jó napot</string>
     <string name="greeting_evening">Jó estét</string>
     <string name="photo_unreadable">Ez a kép nem nyitható meg. Próbálj egy másikat.</string>
+    <string name="me_close">Menü bezárása</string>
     <string name="me_cv_for_jobs">Önéletrajzok az állásokhoz</string>
     <string name="me_cv_auto">Automatikus önéletrajz a mentett állásokhoz</string>
     <string name="me_cv_auto_sub">Igen: minden Érdekel-nek jelölt álláshoz rögtön önéletrajz készül (AI-költség). Nem: az állás csak mentődik; az Önéletrajz készítése gombbal kérhetsz hozzá egyet.</string>

@@ -58,7 +58,6 @@ import io.github.tardosakan.jobfinder.model.RunLevel
 import io.github.tardosakan.jobfinder.model.RunStatus
 import io.github.tardosakan.jobfinder.model.Status
 import io.github.tardosakan.jobfinder.model.Swipe
-import io.github.tardosakan.jobfinder.navigation.MeKey
 import io.github.tardosakan.jobfinder.navigation.SavedKey
 import io.github.tardosakan.jobfinder.navigation.originOf
 import io.github.tardosakan.jobfinder.ui.ChoiceSwitch
@@ -156,11 +155,7 @@ fun FeedScreen(
                             contentDescription = stringResource(R.string.saved_title)
                         )
                     }
-                    MeButton(
-                        run = status?.run,
-                        onClick = onMe,
-                        modifier = Modifier.originOf(MeKey, 36.dp)
-                    )
+                    MeButton(run = status?.run, onClick = onMe)
                 }
             )
         }

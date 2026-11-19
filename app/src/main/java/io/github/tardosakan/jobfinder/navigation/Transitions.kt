@@ -50,7 +50,7 @@ private fun axis(forward: Boolean): ContentTransform {
 
 /** How one screen gives way to the next. */
 enum class Motion {
-    /** Saved or Me grows out of its icon on the Feed (and shrinks back into it). */
+    /** Saved grows out of its icon on the Feed (and shrinks back into it). */
     GROW,
 
     /** The usual sideways slide. */
@@ -59,24 +59,24 @@ enum class Motion {
 
 /**
  * How the screen changes from [from] (the top before) to [to] (the top after): GROW between
- * the Feed and Saved or Me, either way; SLIDE for everything else, and when either is
+ * the Feed and Saved, either way; SLIDE for everything else, and when either is
  * unknown (null).
  */
 fun motionFor(from: NavKey?, to: NavKey?): Motion {
-    val grown = setOf(SavedKey, MeKey)
+    val grown = setOf(SavedKey)
     val opening = from == FeedKey && to in grown
     val closing = from in grown && to == FeedKey
     return if (opening || closing) Motion.GROW else Motion.SLIDE
 }
 
 /**
- * Opening Saved or Me from its icon: nothing fades or slides, the Feed stays put until the
+ * Opening Saved from its icon: nothing fades or slides, the Feed stays put until the
  * end, and the new screen's own clip (`growsFrom`) does all the moving.
  */
 fun growOpen(): ContentTransform = EnterTransition.None togetherWith holdFor(GROW_MS)
 
 /**
- * Back from Saved or Me to the Feed: as [growOpen]. `targetContentZIndex` asks for the Feed
+ * Back from Saved to the Feed: as [growOpen]. `targetContentZIndex` asks for the Feed
  * below the shrinking screen; the final review of step 21 found Navigation3 ignores it (the
  * shrinking screen stays on top anyway), so it only states the intent.
  */

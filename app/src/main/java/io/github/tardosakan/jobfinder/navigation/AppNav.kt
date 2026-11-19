@@ -3,6 +3,7 @@ package io.github.tardosakan.jobfinder.navigation
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.DocumentsContract
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,10 +11,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -23,6 +28,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.tardosakan.jobfinder.ErrorLog
+import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.files.PICKER_AUTHORITY
 import io.github.tardosakan.jobfinder.ui.SettingsViewModel
 import io.github.tardosakan.jobfinder.ui.add.AddJobRoute
@@ -98,7 +104,10 @@ fun AppNav(
     }
     LaunchedEffect(Unit) { language.load(reloadWords) }
     // A notification's tap (after the ViewModels: the Feed's tap reloads both).
+    // Me: a side menu over the Feed (as Telegram's), not a screen of its own.
+    var meOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(open) {
+        if (open != null) meOpen = false
         val opened = backStack.openFromNotification(open) {
             feed.refresh()
             status.refresh()
@@ -173,7 +182,7 @@ fun AppNav(
                                     onJobClick = { backStack.openJob(it) },
                                     onSaved = { backStack.openSaved() },
                                     onFilters = { backStack.openFilters() },
-                                    onMe = { backStack.openMe() }
+                                    onMe = { meOpen = true }
                                 )
                             }
                             entry<SavedKey>(metadata = mapOf(TOP_KEY to SavedKey)) {
@@ -232,20 +241,6 @@ fun AppNav(
                                 // Made in this entry's store, as Saved's: each visit loads afresh.
                                 val filters: FiltersViewModel = hiltViewModel()
                                 FiltersRoute(filters, onBack = { backStack.close(FiltersKey) })
-                            }
-                            entry<MeKey>(metadata = mapOf(TOP_KEY to MeKey)) {
-                                Box(Modifier.fillMaxSize().growsFrom(MeKey)) {
-                                    MeRoute(
-                                        settings,
-                                        status,
-                                        onBack = { backStack.close(MeKey) },
-                                        onFilters = { backStack.openFilters() },
-                                        onSearches = { backStack.openOnMe(SearchesKey) },
-                                        onMasterCv = { backStack.openOnMe(MasterCvKey) },
-                                        onPhoto = { backStack.openOnMe(PhotoKey) },
-                                        onSettings = { backStack.openOnMe(SettingsKey) }
-                                    )
-                                }
                             }
                             entry<MasterCvKey> {
                                 // Made in this entry's store: each visit loads afresh.
@@ -309,7 +304,32 @@ fun AppNav(
                             }
                         }
                 )
-                // Over the screens: no tap reaches the Feed while Saved or Me grows.
+                // Me, over the Feed; its items close it as their screen opens on the Feed.
+                SideMenu(
+                    open = meOpen,
+                    onClose = { meOpen = false },
+                    closeLabel = stringResource(R.string.me_close)
+                ) {
+                    val fromMe: (() -> Unit) -> () -> Unit = { go ->
+                        {
+                            meOpen = false
+                            go()
+                        }
+                    }
+                    MeRoute(
+                        settings,
+                        status,
+                        onBack = { meOpen = false },
+                        onFilters = fromMe { backStack.openFilters() },
+                        onSearches = fromMe { backStack.openFromMe(SearchesKey) },
+                        onMasterCv = fromMe { backStack.openFromMe(MasterCvKey) },
+                        onPhoto = fromMe { backStack.openFromMe(PhotoKey) },
+                        onSettings = fromMe { backStack.openFromMe(SettingsKey) }
+                    )
+                }
+                // Back closes the menu first (composed after NavDisplay, so it comes first).
+                BackHandler(enabled = meOpen) { meOpen = false }
+                // Over the screens: no tap reaches the Feed while Saved grows.
                 TapGuard()
             }
         }

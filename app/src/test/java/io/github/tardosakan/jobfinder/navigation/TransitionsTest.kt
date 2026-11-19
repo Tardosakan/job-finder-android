@@ -10,14 +10,8 @@ class TransitionsTest {
     }
 
     @Test
-    fun feedToMeGrows() {
-        assertEquals(Motion.GROW, motionFor(FeedKey, MeKey))
-    }
-
-    @Test
     fun backToTheFeedGrows() {
         assertEquals(Motion.GROW, motionFor(SavedKey, FeedKey))
-        assertEquals(Motion.GROW, motionFor(MeKey, FeedKey))
     }
 
     @Test

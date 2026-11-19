@@ -18,11 +18,7 @@ data object SavedKey : NavKey
 @Serializable
 data object FiltersKey : NavKey
 
-/** Me: always right on top of the Feed, as Saved. */
-@Serializable
-data object MeKey : NavKey
-
-/** The master CV: always right on top of Me, so Back goes to Me. */
+/** The master CV: opened from the Me menu, on top of the Feed. */
 @Serializable
 data object MasterCvKey : NavKey
 
@@ -34,15 +30,15 @@ data object MasterCvKey : NavKey
 @Serializable
 data class CvItemKey(val cvId: Long, val section: String, val path: String) : NavKey
 
-/** The CV photo: on top of Me, as [MasterCvKey]. */
+/** The CV photo: from the Me menu, as [MasterCvKey]. */
 @Serializable
 data object PhotoKey : NavKey
 
-/** My searches (the account's profession.hu keywords): on top of Me, as [MasterCvKey]. */
+/** My searches (the account's profession.hu keywords): from the Me menu, as [MasterCvKey]. */
 @Serializable
 data object SearchesKey : NavKey
 
-/** Settings (the notification switches, Pay): on top of Me, as [MasterCvKey]. */
+/** Settings (the notification switches, Pay): from the Me menu, as [MasterCvKey]. */
 @Serializable
 data object SettingsKey : NavKey
 
@@ -93,9 +89,6 @@ fun MutableList<NavKey>.openAddJob() {
     add(AddJobKey)
 }
 
-/** Shows Me (the round button in the top bars), as [openSaved]: `[Feed, Me]`. */
-fun MutableList<NavKey>.openMe() = openOnFeed(MeKey)
-
 /**
  * Shows Filters on top of whatever is there (Me's Filters item, the empty Feed's Check
  * filters), so Back returns to it; a second tap stacks nothing.
@@ -105,7 +98,7 @@ fun MutableList<NavKey>.openFilters() {
 }
 
 /**
- * A notification's tap: [open]'s screen, with Saved or Me under it, as if opened by hand;
+ * A notification's tap: [open]'s screen, on the Feed or Saved, as if opened by hand;
  * false when there is nothing to open. The Feed also calls [reloadFeed]: the app may have
  * stayed in memory overnight, and the tap is about today's jobs.
  */
@@ -113,7 +106,7 @@ fun MutableList<NavKey>.openFromNotification(open: NavKey?, reloadFeed: () -> Un
     when (open) {
         is CheckCvKey -> openCheckCv(open.tailoredId)
 
-        MasterCvKey -> openOnMe(MasterCvKey)
+        MasterCvKey -> openFromMe(MasterCvKey)
 
         SavedKey -> openSaved()
 
@@ -138,14 +131,13 @@ private fun MutableList<NavKey>.openOnFeed(key: NavKey) {
 }
 
 /**
- * Opens [key] (a CV screen) with Me under it: the stack becomes `[Feed, Me, key]`, so Back
- * goes to Me, wherever it was opened from (Me's item, a notification). A second tap adds
+ * Opens [key] from the Me menu (or a notification), straight on the Feed: `[Feed, key]`.
+ * The menu closes as it opens (as Telegram's), so Back goes to the Feed. A second tap adds
  * nothing.
  */
-fun MutableList<NavKey>.openOnMe(key: NavKey) {
+fun MutableList<NavKey>.openFromMe(key: NavKey) {
     if (lastOrNull() == key) return
-    openOnFeed(MeKey)
-    add(key)
+    openOnFeed(key)
 }
 
 /**

@@ -67,7 +67,7 @@ class KeysTest {
     @Test
     fun openFeedLeavesOnlyTheFeed() {
         // The morning notification's tap, from wherever the app was left.
-        val backStack = mutableListOf<NavKey>(FeedKey, MeKey, MasterCvKey)
+        val backStack = mutableListOf<NavKey>(FeedKey, SavedKey, CheckCvKey(4))
         backStack.openFeed()
         assertEquals(listOf(FeedKey), backStack)
     }
@@ -75,7 +75,7 @@ class KeysTest {
     @Test
     fun theMorningTapGoesToTheFeedAndReloadsIt() {
         // The app may have stayed in memory overnight: yesterday's cards must not stay.
-        val backStack = mutableListOf<NavKey>(FeedKey, MeKey)
+        val backStack = mutableListOf<NavKey>(FeedKey, SettingsKey)
         var reloads = 0
         assertEquals(true, backStack.openFromNotification(FeedKey) { reloads++ })
         assertEquals(listOf(FeedKey), backStack)
@@ -124,26 +124,14 @@ class KeysTest {
     }
 
     @Test
-    fun openMeFromSavedGoesOnTheFeed() {
-        val backStack = mutableListOf<NavKey>(FeedKey, SavedKey)
-        backStack.openMe()
-        assertEquals(listOf(FeedKey, MeKey), backStack)
-    }
-
-    @Test
-    fun openingMeAgainStacksNothing() {
-        val backStack = mutableListOf<NavKey>(FeedKey, MeKey)
-        backStack.openMe()
-        assertEquals(listOf(FeedKey, MeKey), backStack)
-    }
-
-    @Test
-    fun filtersFromMeGoesBackToMe() {
-        val backStack = mutableListOf<NavKey>(FeedKey, MeKey)
+    fun filtersFromTheMenuGoesBackToTheFeed() {
+        // Me is a side menu over the Feed (2026-11-19, as Telegram): it closes as Filters
+        // opens, so Back from Filters is the Feed.
+        val backStack = mutableListOf<NavKey>(FeedKey)
         backStack.openFilters()
-        assertEquals(listOf(FeedKey, MeKey, FiltersKey), backStack)
+        assertEquals(listOf(FeedKey, FiltersKey), backStack)
         backStack.close(FiltersKey)
-        assertEquals(listOf(FeedKey, MeKey), backStack)
+        assertEquals(listOf(FeedKey), backStack)
     }
 
     @Test
@@ -155,43 +143,35 @@ class KeysTest {
 
     @Test
     fun closeLeavesAKeyThatIsNotOnTop() {
-        // Me under Filters: a late tap on Me's Back must not pop Filters.
-        val backStack = mutableListOf<NavKey>(FeedKey, MeKey, FiltersKey)
-        assertEquals(false, backStack.close(MeKey))
-        assertEquals(listOf(FeedKey, MeKey, FiltersKey), backStack)
+        // Saved under Add: a late tap on Saved's Back must not pop Add.
+        val backStack = mutableListOf<NavKey>(FeedKey, SavedKey, AddJobKey)
+        assertEquals(false, backStack.close(SavedKey))
+        assertEquals(listOf(FeedKey, SavedKey, AddJobKey), backStack)
     }
 
     @Test
-    fun openOnMeStacksOverMe() {
+    fun openFromMeStacksOnTheFeed() {
         val backStack = mutableListOf<NavKey>(FeedKey, SavedKey)
-        backStack.openOnMe(MasterCvKey)
-        assertEquals(listOf(FeedKey, MeKey, MasterCvKey), backStack)
+        backStack.openFromMe(MasterCvKey)
+        assertEquals(listOf(FeedKey, MasterCvKey), backStack)
 
-        backStack.openOnMe(MasterCvKey) // a second tap adds nothing
-        assertEquals(listOf(FeedKey, MeKey, MasterCvKey), backStack)
+        backStack.openFromMe(MasterCvKey) // a second tap adds nothing
+        assertEquals(listOf(FeedKey, MasterCvKey), backStack)
     }
 
     @Test
-    fun backFromMasterCvIsMe() {
-        val backStack = mutableListOf<NavKey>(FeedKey, MeKey)
-        backStack.openOnMe(PhotoKey)
-        backStack.close(PhotoKey)
-        assertEquals(listOf(FeedKey, MeKey), backStack)
-    }
-
-    @Test
-    fun settingsOpensOnMeAndBackIsMe() {
+    fun backFromSettingsIsTheFeed() {
         val backStack = mutableListOf<NavKey>(FeedKey)
-        backStack.openOnMe(SettingsKey)
-        assertEquals(listOf(FeedKey, MeKey, SettingsKey), backStack)
+        backStack.openFromMe(SettingsKey)
+        assertEquals(listOf(FeedKey, SettingsKey), backStack)
 
         backStack.close(SettingsKey)
-        assertEquals(listOf(FeedKey, MeKey), backStack)
+        assertEquals(listOf(FeedKey), backStack)
     }
 
     @Test
     fun openCheckCvStacksOverSaved() {
-        val backStack = mutableListOf<NavKey>(FeedKey, MeKey)
+        val backStack = mutableListOf<NavKey>(FeedKey, SettingsKey)
         backStack.openCheckCv(4)
         assertEquals(listOf(FeedKey, SavedKey, CheckCvKey(4)), backStack)
 

@@ -44,8 +44,11 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 
-/** How long Saved or Me takes to grow out of its icon (and to shrink back into it). */
+/** How long Saved takes to grow out of its icon (and to shrink back into it). */
 const val GROW_MS = 400
+
+/** Shrinking back into the icon is a little quicker, as Material's exits are. */
+const val GROW_CLOSE_MS = 350
 
 /**
  * Opening: Material 3's "emphasized decelerate", as Google's own apps open a screen from
@@ -84,9 +87,6 @@ fun iconRect(button: Rect, iconPx: Float): Rect {
     )
 }
 
-/** Up to this share of the grow the corners stay card-round; after it they square off. */
-private const val ROUND_UNTIL = 0.8f
-
 /**
  * Where the growing screen's edge is at [progress] (0 = the icon, 1 = the whole screen):
  * each side moves in a straight line from [origin] to [full]. With no [origin] (the icon
@@ -99,17 +99,9 @@ fun growRect(origin: Rect?, full: Rect, progress: Float): Rect {
 
 /**
  * The growing screen's corner radius at [progress]: from [originRadius] (round like the
- * icon) to [cardRadius] by 80 % of the way, then down to 0, so the screen ends square.
+ * icon) evenly down to 0, as Google's container transform (the author's pick, 2026-11-19).
  */
-fun growCorner(originRadius: Float, cardRadius: Float, progress: Float): Float =
-    if (progress <= ROUND_UNTIL) {
-        lerp(originRadius, cardRadius, progress / ROUND_UNTIL)
-    } else {
-        lerp(cardRadius, 0f, (progress - ROUND_UNTIL) / (1f - ROUND_UNTIL))
-    }
-
-/** The corner radius the growing screen keeps until 80 % of the way, like a card's. */
-private val CARD_RADIUS = 28.dp
+fun growCorner(originRadius: Float, progress: Float): Float = lerp(originRadius, 0f, progress)
 
 /** The soft shadow along the growing screen's edge. */
 private val GROW_SHADOW = 8.dp
@@ -123,7 +115,7 @@ class IconOrigins {
     val origins = mutableStateMapOf<NavKey, Rect>()
     var motion by mutableStateOf(Motion.SLIDE)
 
-    /** Saved or Me is growing or shrinking: [TapGuard] keeps taps from the Feed meanwhile. */
+    /** Saved is growing or shrinking: [TapGuard] keeps taps from the Feed meanwhile. */
     var growing by mutableStateOf(false)
 }
 
@@ -151,7 +143,7 @@ fun Modifier.originOf(key: NavKey, iconSize: Dp): Modifier = composed {
 }
 
 /**
- * Over the whole app while Saved or Me grows or shrinks: takes every tap, so none reaches
+ * Over the whole app while Saved grows or shrinks: takes every tap, so none reaches
  * the Feed showing beside the growing shape. Nothing outside `AppNav`.
  */
 @Composable
@@ -183,7 +175,7 @@ fun Modifier.growsFrom(key: NavKey): Modifier {
             when {
                 origins.motion != Motion.GROW -> snap()
                 targetState == EnterExitState.Visible -> tween(GROW_MS, easing = GrowOpenEasing)
-                else -> tween(GROW_MS, easing = GrowCloseEasing)
+                else -> tween(GROW_CLOSE_MS, easing = GrowCloseEasing)
             }
         },
         label = "grow"
@@ -204,11 +196,7 @@ fun Modifier.growsFrom(key: NavKey): Modifier {
                 val origin = origins.origins[key]?.translate(-place)
                 GrowShape(
                     growRect(origin, Rect(Offset.Zero, size), progress),
-                    growCorner(
-                        (origin?.width ?: 0f) / 2f,
-                        CARD_RADIUS.toPx(),
-                        progress
-                    )
+                    growCorner((origin?.width ?: 0f) / 2f, progress)
                 )
             } else {
                 RectangleShape

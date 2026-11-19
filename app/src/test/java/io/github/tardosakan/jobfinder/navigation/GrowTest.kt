@@ -30,18 +30,19 @@ class GrowTest {
     }
 
     @Test
-    fun cornerStartsRound() {
-        assertEquals(40f, growCorner(40f, 28f, 0f), 0.01f)
+    fun cornerStartsAsRoundAsTheIcon() {
+        assertEquals(40f, growCorner(40f, 0f), 0.01f)
     }
 
     @Test
-    fun cornerIsCardRoundAt80() {
-        assertEquals(28f, growCorner(40f, 28f, 0.8f), 0.01f)
+    fun cornerSquaresOffEvenly() {
+        // As Google's container transform (the author's pick, 2026-11-19).
+        assertEquals(20f, growCorner(40f, 0.5f), 0.01f)
     }
 
     @Test
     fun cornerIsSquareWhenDone() {
-        assertEquals(0f, growCorner(40f, 28f, 1f), 0.01f)
+        assertEquals(0f, growCorner(40f, 1f), 0.01f)
     }
 
     @Test

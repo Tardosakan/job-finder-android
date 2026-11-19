@@ -21,7 +21,6 @@ import io.github.tardosakan.jobfinder.model.RunStatus
 import io.github.tardosakan.jobfinder.model.Status
 import io.github.tardosakan.jobfinder.navigation.IconOrigins
 import io.github.tardosakan.jobfinder.navigation.LocalIconOrigins
-import io.github.tardosakan.jobfinder.navigation.MeKey
 import io.github.tardosakan.jobfinder.navigation.SavedKey
 import io.github.tardosakan.jobfinder.ui.SKELETON_TAG
 import io.github.tardosakan.jobfinder.ui.plural
@@ -212,9 +211,8 @@ class FeedScreenTest {
         showFeed(FeedUiState.Ready(sampleJobs), origins = origins)
         compose.waitForIdle()
 
-        // Saved and Me grow out of these spots (step 21).
+        // Saved grows out of this spot (step 21); Me is a side menu since 2026-11-19.
         assertTrue(origins.origins[SavedKey]?.isEmpty == false)
-        assertTrue(origins.origins[MeKey]?.isEmpty == false)
     }
 
     @Test
