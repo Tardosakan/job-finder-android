@@ -175,6 +175,34 @@ class CvLookTest {
     }
 
     @Test
+    fun aCatchUpWithTheCvDownThenAnswerLeavesNoGapNews() = runTest {
+        val store = store()
+        val look = look(store)
+        CvSeenStore(store).setSeen(mapOf("looked" to "1", "t:8" to "MAKING"))
+        feedApi.saved = SavedDto(
+            listOf(
+                markedByEmail.copy(
+                    decisionId = 8,
+                    stage = "open",
+                    applied = null,
+                    appliedBy = null,
+                    cv = SavedCvDto(stage = "draft", tailoredId = 80)
+                )
+            )
+        )
+        notices.allowed = false
+        look.look()
+        notices.allowed = true
+        now = t0.plusHours(25)
+        look.look() // the catch-up: /api/cv down (cvApi starts with an error)
+        cvApi.error = null
+        cvApi.view = sampleView()
+        now = t0.plusHours(26)
+        look.look() // the CV answers with the change made during the gap
+        assertEquals(0, notices.cv.size)
+    }
+
+    @Test
     fun aShortBlockStillAnnounces() = runTest {
         val look = look(store())
         notices.allowed = false

@@ -19,6 +19,8 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -70,6 +72,11 @@ fun CardStack(
 ) {
     val top = jobs.firstOrNull() ?: return
     val next = jobs.getOrNull(1)
+    // The top card of the last composition: after Undo it is the next card, which then
+    // shrinks from full size instead of jumping (oldTopWentBehind).
+    var previousTop by remember { mutableStateOf<Long?>(null) }
+    val wentBehind = oldTopWentBehind(previousTop, next?.id)
+    SideEffect { previousTop = top.id }
     val likeText = stringResource(R.string.detail_like)
     val passText = stringResource(R.string.detail_pass)
     // A new top card (the old one decided, or Undo put one back) is a new key: everything
@@ -78,6 +85,9 @@ fun CardStack(
         // How far the top card is moved, in pixels (+ = right). The finger sets it while
         // dragging (snapTo); animateTo moves it on its own (spring back, fly out).
         val offset = remember { Animatable(0f) }
+        // 1 while the card Undo covered is still full size, easing to 0 (its rest).
+        val behind = remember { Animatable(if (wentBehind) 1f else 0f) }
+        LaunchedEffect(Unit) { behind.animateTo(0f, tween(durationMillis = 250)) }
         // Flying out: drags and buttons are ignored, so a job is never decided twice.
         var leaving by remember { mutableStateOf(false) }
         var width by remember { mutableFloatStateOf(0f) }
@@ -129,7 +139,10 @@ fun CardStack(
                                     // edge shows 8 dp below the top card's. It grows into
                                     // place as the top card is dragged: full size from the
                                     // deciding line on, so the next top card doesn't jump.
-                                    val grown = nextCardProgress(offset.value, width)
+                                    val grown = maxOf(
+                                        nextCardProgress(offset.value, width),
+                                        behind.value
+                                    )
                                     val scale = lerp(NEXT_CARD_SCALE, 1f, grown)
                                     scaleX = scale
                                     scaleY = scale

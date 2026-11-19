@@ -68,13 +68,10 @@ class CvSeenStore @Inject constructor(private val store: DataStore<Preferences>)
 
     /** Sets [blockedSince]; `null` forgets it. */
     suspend fun setBlockedSince(at: LocalDateTime?) {
-        store.edit {
-            if (at ==
-                null
-            ) {
-                it.remove(BLOCKED_SINCE)
-            } else {
-                it[BLOCKED_SINCE] = at.toString()
+        store.edit { prefs ->
+            when (at) {
+                null -> prefs.remove(BLOCKED_SINCE)
+                else -> prefs[BLOCKED_SINCE] = at.toString()
             }
         }
     }

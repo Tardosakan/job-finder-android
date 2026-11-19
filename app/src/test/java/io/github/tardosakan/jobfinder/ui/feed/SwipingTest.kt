@@ -120,4 +120,16 @@ class SwipingTest {
         assertFalse(crossedThreshold(310f, 290f, width)) // back
         assertTrue(crossedThreshold(290f, 310f, width)) // out again
     }
+
+    @Test
+    fun undoPutsTheOldTopBehind() = assertTrue(oldTopWentBehind(previousTop = 5L, nextId = 5L))
+
+    @Test
+    fun aDecisionIsNotAnUndo() = assertFalse(oldTopWentBehind(previousTop = 5L, nextId = 7L))
+
+    @Test
+    fun theFirstTopIsNotAnUndo() = assertFalse(oldTopWentBehind(previousTop = null, nextId = 5L))
+
+    @Test
+    fun noNextCardIsNotAnUndo() = assertFalse(oldTopWentBehind(previousTop = 5L, nextId = null))
 }

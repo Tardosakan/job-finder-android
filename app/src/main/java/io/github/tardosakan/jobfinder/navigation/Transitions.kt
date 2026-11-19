@@ -55,8 +55,9 @@ fun motionFor(from: NavKey?, to: NavKey?): Motion {
 fun growOpen(): ContentTransform = EnterTransition.None togetherWith holdFor(GROW_MS)
 
 /**
- * Back from Saved or Me to the Feed: as [growOpen], with the shrinking screen kept above
- * the Feed (a lower z-index for the Feed coming back).
+ * Back from Saved or Me to the Feed: as [growOpen]. `targetContentZIndex` asks for the Feed
+ * below the shrinking screen; the final review of step 21 found Navigation3 ignores it (the
+ * shrinking screen stays on top anyway), so it only states the intent.
  */
 fun growClose(): ContentTransform = ContentTransform(
     targetContentEnter = EnterTransition.None,
@@ -65,8 +66,9 @@ fun growClose(): ContentTransform = ContentTransform(
 )
 
 /**
- * Keeps the screen that is leaving on screen, unchanged, for [ms]: a "fade" from full to
- * full. (Compose's own KeepUntilTransitionsFinished is internal.) Without it the Feed would
- * vanish at once and the grow would open over an empty background.
+ * Meant to keep the screen that is leaving on screen, unchanged, for [ms]: a "fade" from
+ * full to full (Compose's own KeepUntilTransitionsFinished is internal). The final review
+ * of step 21 found it changes nothing: the grow's own clip already keeps the Feed showing.
+ * Kept as a guard until a phone check without it.
  */
 private fun holdFor(ms: Int): ExitTransition = fadeOut(tween(ms), targetAlpha = 1f)

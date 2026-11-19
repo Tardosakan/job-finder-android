@@ -50,6 +50,14 @@ fun nextCardProgress(offsetX: Float, width: Float): Float {
 }
 
 /**
+ * True when the card that was on top ([previousTop]) is now the next one ([nextId]): Undo
+ * put a card back on top of it. That card starts full size and shrinks to its resting
+ * size, instead of dropping to it in one frame.
+ */
+fun oldTopWentBehind(previousTop: Long?, nextId: Long?): Boolean =
+    previousTop != null && nextId == previousTop
+
+/**
  * True when a drag from [before] to [after] (pixels, + = right) on a card [width] pixels
  * wide has just gone past the line: [after] is past it on one side and [before] was not
  * past it on that same side. Exactly at the line is not past it.
