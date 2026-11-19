@@ -36,6 +36,7 @@ import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.network.JobDto
 import io.github.tardosakan.jobfinder.data.network.JobListItemDto
 import io.github.tardosakan.jobfinder.ui.TopBar
+import io.github.tardosakan.jobfinder.ui.aboveKeyboard
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
@@ -65,8 +66,9 @@ fun SearchesScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
                     .padding(contentPadding)
+                    .aboveKeyboard(contentPadding)
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

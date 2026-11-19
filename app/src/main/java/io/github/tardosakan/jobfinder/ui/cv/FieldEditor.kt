@@ -118,6 +118,9 @@ private fun Box(text: String, onChange: (String) -> Unit, single: Boolean) {
         onValueChange = onChange,
         modifier = Modifier.fillMaxWidth(),
         singleLine = single,
-        minLines = if (single) 1 else 3
+        minLines = if (single) 1 else 3,
+        // A long text scrolls inside the box: the dialog stays short enough that the
+        // keyboard never pushes Save off the screen.
+        maxLines = if (single) 1 else 6
     )
 }

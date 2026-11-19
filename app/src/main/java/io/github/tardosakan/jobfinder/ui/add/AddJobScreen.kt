@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.R
+import io.github.tardosakan.jobfinder.ui.aboveKeyboard
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 import java.text.NumberFormat
 import kotlinx.coroutines.launch
@@ -84,7 +84,7 @@ fun AddJobScreen(
             modifier =
                 Modifier
                     .padding(padding)
-                    .imePadding()
+                    .aboveKeyboard(padding)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)

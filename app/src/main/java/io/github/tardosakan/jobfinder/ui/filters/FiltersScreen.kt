@@ -61,6 +61,7 @@ import io.github.tardosakan.jobfinder.model.FilterState
 import io.github.tardosakan.jobfinder.model.Filters
 import io.github.tardosakan.jobfinder.model.Level
 import io.github.tardosakan.jobfinder.ui.TopBar
+import io.github.tardosakan.jobfinder.ui.aboveKeyboard
 import io.github.tardosakan.jobfinder.ui.feed.Problem
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
@@ -117,7 +118,10 @@ fun FiltersScreen(
                 )
             }
         ) {
-            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().aboveKeyboard(contentPadding),
+                contentPadding = contentPadding
+            ) {
                 if (message != null) {
                     item { Muted(stringResource(message), Modifier.padding(16.dp)) }
                 }

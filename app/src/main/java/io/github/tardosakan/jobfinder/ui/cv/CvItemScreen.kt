@@ -32,6 +32,7 @@ import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.model.CvField
 import io.github.tardosakan.jobfinder.model.FieldKind
 import io.github.tardosakan.jobfinder.ui.TopBar
+import io.github.tardosakan.jobfinder.ui.aboveKeyboard
 
 /**
  * One master CV item on its own page: every field of [state] at once (a text box, one
@@ -58,6 +59,7 @@ fun CvItemScreen(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .aboveKeyboard(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
