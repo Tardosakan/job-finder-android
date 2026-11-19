@@ -111,7 +111,10 @@ class SavedScreenTest {
     fun markAppliedSendsTheDecisionId() {
         showSaved(SavedUiState.Ready(listOf(open, closed)))
 
-        // Only the open job has the button: the closed one can't be applied to.
+        // Under the open job's ⋮ (no CV yet: Make CV is its main button); the closed job
+        // can't be applied to, so it has no ⋮ at all.
+        compose.onAllNodesWithContentDescription(text(R.string.saved_more)).assertCountEquals(1)
+        compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
         compose.onNodeWithText(text(R.string.saved_mark_applied)).performClick()
 
         assertEquals(listOf("applied ${open.decisionId}"), calls)
@@ -177,8 +180,10 @@ class SavedScreenTest {
         open.copy(cv = CvState(stage, text = "Out of money", tailoredId = tailoredId))
 
     @Test
-    fun cvCornerIconPerStage() {
-        val icons = mapOf(
+    fun oneStatusLinePerStage() {
+        // The tidier row (2026-11-19): the CV's stage in words, in one label under the meta.
+        val labels = mapOf(
+            CvStage.NONE to R.string.saved_cv_none,
             CvStage.MAKING to R.string.saved_cv_making,
             CvStage.RENDERING to R.string.saved_cv_making,
             CvStage.READY to R.string.saved_cv_ready,
@@ -200,13 +205,9 @@ class SavedScreenTest {
                 onAdd = {}
             )
         }
-        icons.values.toSet().forEach {
-            compose.onNodeWithContentDescription(text(it), substring = true).assertDoesNotExist()
-        }
-        for ((each, description) in icons) {
+        for ((each, label) in labels) {
             stage = each
-            compose.onNodeWithContentDescription(text(description), substring = true)
-                .assertExists()
+            compose.onNodeWithText(text(label), substring = true).assertIsDisplayed()
         }
     }
 
@@ -238,12 +239,31 @@ class SavedScreenTest {
     }
 
     @Test
-    fun viewCvButtonWhenApproved() {
+    fun anApprovedCvMakesMarkAppliedTheMainButton() {
+        // The next step once the CV is approved is sending it, then marking it applied.
         showSaved(SavedUiState.Ready(listOf(withCv(CvStage.APPROVED))))
 
+        compose.onNodeWithText(text(R.string.saved_mark_applied)).performClick()
+
+        assertEquals(listOf("applied ${open.decisionId}"), calls)
+    }
+
+    @Test
+    fun viewCvIsUnderTheMenuWhenApproved() {
+        showSaved(SavedUiState.Ready(listOf(withCv(CvStage.APPROVED))))
+
+        compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
         compose.onNodeWithText(text(R.string.saved_view_cv)).performClick()
 
         assertEquals(listOf("check cv 5"), calls)
+    }
+
+    @Test
+    fun aJobBeingMarkedWaits() {
+        val approved = withCv(CvStage.APPROVED)
+        showSaved(SavedUiState.Ready(listOf(approved), marking = setOf(approved.decisionId)))
+
+        compose.onNodeWithText(text(R.string.saved_mark_applied)).assertIsNotEnabled()
     }
 
     @Test
@@ -312,7 +332,8 @@ class SavedScreenTest {
     }
 
     @Test
-    fun menuOnlyOnAddedRows() {
+    fun noMenuWhenThereIsNothingMoreToDo() {
+        // A found job whose ad closed has nothing under ⋮; an added one can be edited.
         showSaved(SavedUiState.Ready(listOf(added, closed)))
 
         compose.onAllNodesWithContentDescription(text(R.string.saved_more)).assertCountEquals(1)

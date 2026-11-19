@@ -7,15 +7,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,18 +45,18 @@ import io.github.tardosakan.jobfinder.model.Stage
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
- * One row of the Saved list: the title and the meta line, the CV's icon in the corner, then
- * where the job stands. A tap on the title or meta: [onOpen]. The stage line is outside that
- * tap area: a tap on a waiting (disabled) button, or on the "Applied" text it turned into,
- * must not open the ad. An open job offers "Mark applied" ([onMarkApplied]; while [marking],
- * it waits, disabled) and its CV's button: "Make CV" or "Try again" ([onMakeCv]), "Check CV"
- * or "View CV" ([onCheckCv] with the CV's id).
+ * One row of the Saved list, tidied (the author's pick, 2026-11-19): the title, the meta
+ * line and one status label at the left, then at most one main button, then ⋮ for the rest.
+ * A tap on the text: [onOpen]. The buttons sit outside that tap area, so a tap on a waiting
+ * (disabled) button never opens the ad.
  *
- * A job added by hand has an "Added" tag, "Added job" until its title is known, and a ⋮
- * menu: Edit ([onEditHeading] with the typed title and company, from [HeadingDialog]) and
- * Remove ([onRemove], after a confirm; not for an applied job). While it is read it says
- * "Reading the ad…" in place of the CV button; after a failed read, "Couldn't read the ad"
- * and Try again ([onReadAgain]).
+ * The status: where the job stands (applied, ad closed, the ad being read or unread) or,
+ * for an open job, its CV's stage. The main button is the next step: Check CV ([onCheckCv]
+ * with the CV's id), Mark applied once the CV is approved ([onMarkApplied]; while
+ * [marking], it waits, disabled), Make CV or Try again ([onMakeCv]), or Try again after a
+ * failed read ([onReadAgain]). Under ⋮: Mark applied when it isn't the main button, View
+ * CV, and for a job added by hand Edit ([onEditHeading], from [HeadingDialog]) and Remove
+ * ([onRemove], after a confirm; not for an applied job). No ⋮ when there is nothing in it.
  */
 @Composable
 fun SavedRow(
@@ -70,66 +71,44 @@ fun SavedRow(
     onEditHeading: (String, String) -> Unit = { _, _ -> },
     onRemove: () -> Unit = {}
 ) {
-    Column(modifier = modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onOpen)
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top
+    Row(
+        modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            Modifier.weight(1f).clickable(onClick = onOpen).padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = job.title.ifBlank { stringResource(R.string.saved_added_job) },
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (job.added) AddedTag()
-                    if (job.meta.isNotEmpty()) {
-                        Text(
-                            text = job.meta,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-            }
-            CvIcon(job.cv)
-            if (job.added) AddedMenu(job, onEditHeading, onRemove)
-        }
-        Row(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            StageLine(job, marking, onMarkApplied)
-            when {
-                job.reading == Reading.READING -> ReadingLine()
-                job.stage == Stage.OPEN -> CvButton(job.cv, onMakeCv, onCheckCv)
-            }
-        }
-        if (job.reading == Reading.FAILED) {
+            Text(
+                text = job.title.ifBlank { stringResource(R.string.saved_added_job) },
+                style = MaterialTheme.typography.titleSmall
+            )
             Row(
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(R.string.saved_unread),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                TextButton(onClick = onReadAgain) {
-                    Text(stringResource(R.string.saved_read_again))
+                if (job.added) AddedTag()
+                if (job.meta.isNotEmpty()) {
+                    Text(
+                        text = job.meta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             }
+            StatusLabel(job)
         }
+        MainButton(job, marking, onMarkApplied, onMakeCv, onCheckCv, onReadAgain)
+        RowMenu(job, marking, onMarkApplied, onCheckCv, onEditHeading, onRemove)
     }
 }
+
+/** The CV is approved (or sent): its next step is marking the job applied. */
+private fun SavedJob.cvDone(): Boolean = cv.stage == CvStage.APPROVED || cv.stage == CvStage.SENT
+
+/** Mark applied is the main button: an open job, read, with its CV approved. */
+private fun SavedJob.markIsMain(): Boolean = stage == Stage.OPEN && reading == null && cvDone()
 
 /** The small "Added" tag before an added job's meta line. */
 @Composable
@@ -148,58 +127,173 @@ private fun AddedTag() {
     )
 }
 
-/** "Reading the ad…" with a clock, while the worker reads an added job. */
+/** Where [job] stands, in one label: its stage, the ad's reading, or its CV's stage. */
 @Composable
-private fun ReadingLine() {
-    Row(
-        modifier = Modifier.padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            painterResource(R.drawable.ic_schedule),
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = stringResource(R.string.saved_reading),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium
-        )
+private fun StatusLabel(job: SavedJob) {
+    val colors = MaterialTheme.colorScheme
+    val quiet = colors.surfaceContainerHigh
+    when {
+        job.stage == Stage.APPLIED ->
+            StageChip(job.applied.orEmpty(), quiet, colors.onSurface, R.drawable.ic_check_circle)
+
+        job.reading == Reading.READING ->
+            StageChip(
+                stringResource(R.string.saved_reading),
+                quiet,
+                colors.onSurfaceVariant,
+                R.drawable.ic_schedule
+            )
+
+        job.reading == Reading.FAILED ->
+            StageChip(
+                stringResource(R.string.saved_unread),
+                colors.errorContainer,
+                colors.onErrorContainer
+            )
+
+        job.stage == Stage.CLOSED ->
+            StageChip(
+                stringResource(R.string.saved_closed),
+                JobFinderTheme.colors.warningContainer,
+                JobFinderTheme.colors.onWarningContainer
+            )
+
+        else -> when (job.cv.stage) {
+            CvStage.NONE -> StageChip(
+                stringResource(R.string.saved_cv_none),
+                quiet,
+                colors.onSurfaceVariant
+            )
+
+            CvStage.MAKING, CvStage.RENDERING ->
+                StageChip(
+                    stringResource(R.string.saved_cv_making),
+                    quiet,
+                    colors.onSurfaceVariant,
+                    R.drawable.ic_schedule
+                )
+
+            CvStage.READY ->
+                StageChip(
+                    stringResource(R.string.saved_cv_ready),
+                    colors.primaryContainer,
+                    colors.onPrimaryContainer
+                )
+
+            CvStage.APPROVED, CvStage.SENT ->
+                StageChip(
+                    stringResource(R.string.saved_cv_approved),
+                    quiet,
+                    colors.onSurface,
+                    R.drawable.ic_check_circle
+                )
+
+            CvStage.FAILED ->
+                StageChip(
+                    job.cv.text?.let { stringResource(R.string.saved_cv_failed_why, it) }
+                        ?: stringResource(R.string.saved_cv_failed),
+                    colors.errorContainer,
+                    colors.onErrorContainer
+                )
+        }
+    }
+}
+
+/** The row's one next step (see [SavedRow]); none while the CV is made or the ad is read. */
+@Composable
+private fun MainButton(
+    job: SavedJob,
+    marking: Boolean,
+    onMarkApplied: () -> Unit,
+    onMakeCv: () -> Unit,
+    onCheckCv: (Long) -> Unit,
+    onReadAgain: () -> Unit
+) {
+    val id = job.cv.tailoredId
+    when {
+        job.reading == Reading.FAILED -> FilledTonalButton(onClick = onReadAgain) {
+            Text(stringResource(R.string.saved_read_again))
+        }
+
+        job.reading == Reading.READING || job.stage != Stage.OPEN -> Unit
+
+        job.cv.stage == CvStage.READY && id != null -> Button(onClick = { onCheckCv(id) }) {
+            Text(stringResource(R.string.saved_check_cv))
+        }
+
+        job.markIsMain() -> FilledTonalButton(onClick = onMarkApplied, enabled = !marking) {
+            Text(stringResource(R.string.saved_mark_applied))
+        }
+
+        job.cv.stage == CvStage.NONE -> FilledTonalButton(onClick = onMakeCv) {
+            Text(stringResource(R.string.saved_make_cv))
+        }
+
+        job.cv.stage == CvStage.FAILED -> FilledTonalButton(onClick = onMakeCv) {
+            Text(stringResource(R.string.saved_try_again))
+        }
     }
 }
 
 /**
- * An added job's ⋮ button and its menu: Edit (opens [HeadingDialog]) and Remove (asks
- * first; not offered once the job was applied to: the server would refuse).
+ * The row's ⋮ and its menu: Mark applied (when it isn't the main button), View CV (once
+ * approved), and for an added job Edit (opens [HeadingDialog]) and Remove (asks first; not
+ * once applied: the server would refuse). Nothing at all when the menu would be empty.
  */
 @Composable
-private fun AddedMenu(
+private fun RowMenu(
     job: SavedJob,
+    marking: Boolean,
+    onMarkApplied: () -> Unit,
+    onCheckCv: (Long) -> Unit,
     onEditHeading: (String, String) -> Unit,
     onRemove: () -> Unit
 ) {
+    val mark = job.stage == Stage.OPEN && !job.markIsMain()
+    val cvId = job.cv.tailoredId.takeIf { job.cvDone() }
+    val remove = job.added && job.stage != Stage.APPLIED
     var open by remember { mutableStateOf(false) }
     // Saveable: turning the phone keeps a dialog open (each row keyed by its decision id).
     var editing by rememberSaveable { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
+    if (!mark && cvId == null && !job.added) return
     Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.size(24.dp)) {
+        IconButton(onClick = { open = true }) {
             Icon(
                 painterResource(R.drawable.ic_more_vert),
                 contentDescription = stringResource(R.string.saved_more)
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.saved_edit)) },
-                onClick = {
-                    open = false
-                    editing = true
-                }
-            )
-            if (job.stage != Stage.APPLIED) {
+            if (mark) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.saved_mark_applied)) },
+                    enabled = !marking,
+                    onClick = {
+                        open = false
+                        onMarkApplied()
+                    }
+                )
+            }
+            if (cvId != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.saved_view_cv)) },
+                    onClick = {
+                        open = false
+                        onCheckCv(cvId)
+                    }
+                )
+            }
+            if (job.added) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.saved_edit)) },
+                    onClick = {
+                        open = false
+                        editing = true
+                    }
+                )
+            }
+            if (remove) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.saved_remove)) },
                     onClick = {
@@ -239,90 +333,6 @@ private fun AddedMenu(
                 }
             }
         )
-    }
-}
-
-/** The CV's stage as a small icon with its words for TalkBack; nothing before a CV is asked for. */
-@Composable
-private fun CvIcon(cv: CvState) {
-    val (icon, tint) = when (cv.stage) {
-        CvStage.MAKING, CvStage.RENDERING ->
-            R.drawable.ic_schedule to MaterialTheme.colorScheme.onSurfaceVariant
-
-        CvStage.READY -> R.drawable.ic_cv_ready to MaterialTheme.colorScheme.primary
-
-        CvStage.APPROVED -> R.drawable.ic_check_circle to MaterialTheme.colorScheme.primary
-
-        CvStage.FAILED -> R.drawable.ic_error to MaterialTheme.colorScheme.error
-
-        CvStage.NONE, CvStage.SENT -> return
-    }
-    val description = when (cv.stage) {
-        CvStage.READY -> stringResource(R.string.saved_cv_ready)
-
-        CvStage.APPROVED -> stringResource(R.string.saved_cv_approved)
-
-        CvStage.FAILED -> cv.text?.let { stringResource(R.string.saved_cv_failed_why, it) }
-            ?: stringResource(R.string.saved_cv_failed)
-
-        else -> stringResource(R.string.saved_cv_making)
-    }
-    Icon(
-        painterResource(icon),
-        contentDescription = description,
-        modifier = Modifier.size(24.dp),
-        tint = tint
-    )
-}
-
-/** The CV's one action, by its stage; none while it is being made or drawn. */
-@Composable
-private fun CvButton(cv: CvState, onMakeCv: () -> Unit, onCheckCv: (Long) -> Unit) {
-    val id = cv.tailoredId
-    when {
-        cv.stage == CvStage.NONE -> TextButton(onClick = onMakeCv) {
-            Text(stringResource(R.string.saved_make_cv))
-        }
-
-        cv.stage == CvStage.FAILED -> TextButton(onClick = onMakeCv) {
-            Text(stringResource(R.string.saved_try_again))
-        }
-
-        cv.stage == CvStage.READY && id != null -> TextButton(onClick = { onCheckCv(id) }) {
-            Text(stringResource(R.string.saved_check_cv))
-        }
-
-        cv.stage == CvStage.APPROVED && id != null -> TextButton(onClick = { onCheckCv(id) }) {
-            Text(stringResource(R.string.saved_view_cv))
-        }
-    }
-}
-
-/** Where [job] stands: an "Applied 21 Oct" or "Ad closed" chip, or the "Mark applied" button. */
-@Composable
-private fun StageLine(job: SavedJob, marking: Boolean, onMarkApplied: () -> Unit) {
-    when (job.stage) {
-        Stage.APPLIED -> StageChip(
-            text = job.applied.orEmpty(),
-            container = MaterialTheme.colorScheme.surfaceContainerHigh,
-            content = MaterialTheme.colorScheme.onSurface,
-            icon = R.drawable.ic_check_circle
-        )
-
-        Stage.CLOSED -> StageChip(
-            text = stringResource(R.string.saved_closed),
-            container = JobFinderTheme.colors.warningContainer,
-            content = JobFinderTheme.colors.onWarningContainer
-        )
-
-        // No side padding: the button's text lines up with the title above it.
-        Stage.OPEN -> TextButton(
-            onClick = onMarkApplied,
-            enabled = !marking,
-            contentPadding = PaddingValues(horizontal = 0.dp)
-        ) {
-            Text(stringResource(R.string.saved_mark_applied))
-        }
     }
 }
 

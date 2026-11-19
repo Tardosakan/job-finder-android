@@ -68,6 +68,7 @@
     <string name="saved_try_again">Újra</string>
     <string name="saved_check_cv">Önéletrajz átnézése</string>
     <string name="saved_view_cv">Önéletrajz megnézése</string>
+    <string name="saved_cv_none">Még nincs önéletrajz</string>
     <string name="saved_cv_making">Készül az önéletrajz</string>
     <string name="saved_cv_ready">Ellenőrizendő önéletrajz</string>
     <string name="saved_cv_approved">Jóváhagyott önéletrajz</string>

@@ -63,6 +63,7 @@
     <string name="saved_try_again">Try again</string>
     <string name="saved_check_cv">Check CV</string>
     <string name="saved_view_cv">View CV</string>
+    <string name="saved_cv_none">No CV yet</string>
     <string name="saved_cv_making">CV being made</string>
     <string name="saved_cv_ready">CV ready to check</string>
     <string name="saved_cv_approved">CV approved</string>
