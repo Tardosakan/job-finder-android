@@ -3,29 +3,50 @@ package io.github.tardosakan.jobfinder.navigation
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.navigation3.runtime.NavKey
 
-/** How long a screen takes to slide in or out. */
-private const val SLIDE_MS = 300
+/** How long a change of screen takes (Material's shared axis: 300 ms). */
+private const val AXIS_MS = 300
+
+/** The leaving screen is gone by then; the new one fades in over the rest. */
+private const val AXIS_OUT_MS = 90
+
+/** How far the screens move: a short nudge (about 35 dp on a phone), not a whole width. */
+private fun nudge(width: Int): Int = width / 12
 
 /**
- * Opening a screen: it slides in from the right, over the one below, which moves a little
- * left. One spec for every screen, so they all move the same way.
+ * Opening a screen, as Google's own apps do it (Material's "shared axis X"): the new screen
+ * comes in a short way from the right as it fades in, the old one moves a little left as it
+ * fades out. One spec for every screen, so they all move the same way. Before 2026-11-19 a
+ * screen slid in its whole width (the author asked for motion "like well-known apps").
  */
-fun forwardSlide(): ContentTransform = slideInHorizontally(tween(SLIDE_MS)) { it } togetherWith
-    slideOutHorizontally(tween(SLIDE_MS)) { -it / 4 }
+fun forwardSlide(): ContentTransform = axis(forward = true)
 
 /**
- * Going back (the arrow, the system Back, or the back gesture): the screen slides out to the
- * right and the one below slides back in. The mirror of [forwardSlide].
+ * Going back (the arrow, the system Back, or the back gesture): the mirror of
+ * [forwardSlide], the screen fades out to the right and the one below comes back.
  */
-fun backSlide(): ContentTransform = slideInHorizontally(tween(SLIDE_MS)) { -it / 4 } togetherWith
-    slideOutHorizontally(tween(SLIDE_MS)) { it }
+fun backSlide(): ContentTransform = axis(forward = false)
+
+private fun axis(forward: Boolean): ContentTransform {
+    val sign = if (forward) 1 else -1
+    val enter =
+        slideInHorizontally(tween(AXIS_MS, easing = FastOutSlowInEasing)) { sign * nudge(it) } +
+            fadeIn(tween(AXIS_MS - AXIS_OUT_MS, AXIS_OUT_MS, LinearOutSlowInEasing))
+    val exit =
+        slideOutHorizontally(tween(AXIS_MS, easing = FastOutSlowInEasing)) { -sign * nudge(it) } +
+            fadeOut(tween(AXIS_OUT_MS, easing = FastOutLinearInEasing))
+    return enter togetherWith exit
+}
 
 /** How one screen gives way to the next. */
 enum class Motion {

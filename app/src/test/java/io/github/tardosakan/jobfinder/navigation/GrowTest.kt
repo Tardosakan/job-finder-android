@@ -43,4 +43,26 @@ class GrowTest {
     fun cornerIsSquareWhenDone() {
         assertEquals(0f, growCorner(40f, 28f, 1f), 0.01f)
     }
+
+    @Test
+    fun theContentFadesInOverTheFirstPart() {
+        // As Google's container transform: the screen's content shows early, not at the end.
+        assertEquals(0f, growAlpha(0f), 0.01f)
+        assertEquals(0.5f, growAlpha(0.15f), 0.01f)
+        assertEquals(1f, growAlpha(0.3f), 0.01f)
+        assertEquals(1f, growAlpha(1f), 0.01f)
+    }
+
+    @Test
+    fun theStartIsTheIconNotItsTouchTarget() {
+        // A 48 dp button (here 120 px) around a 24 dp icon (60 px): the grow starts at the icon.
+        val button = Rect(860f, 80f, 980f, 200f)
+        assertEquals(Rect(890f, 110f, 950f, 170f), iconRect(button, 60f))
+    }
+
+    @Test
+    fun anIconBiggerThanItsButtonKeepsTheButton() {
+        val button = Rect(0f, 0f, 100f, 100f)
+        assertEquals(button, iconRect(button, 140f))
+    }
 }

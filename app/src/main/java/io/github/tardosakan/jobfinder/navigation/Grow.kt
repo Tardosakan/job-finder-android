@@ -6,7 +6,12 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -25,10 +30,13 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -36,18 +44,45 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 
-/** How long Saved or Me takes to grow out of its icon (and to shrink back into it); 600 ms
- * felt slow once the start was gentle (the author, 2026-11-16). */
-const val GROW_MS = 450
+/** How long Saved or Me takes to grow out of its icon (and to shrink back into it). */
+const val GROW_MS = 400
 
 /**
- * Starts gently and speeds up to the end (a strong accelerate curve), opening and
- * closing alike. The author's pick after trying it on the phone (2026-11-16): first the
- * emphasized curve rushed the start, then the standard one felt better but should ramp up,
- * then the ramp should be stronger: the same gentle start, and the last quarter of the time
- * covers about 60 % of the way.
+ * Opening: Material 3's "emphasized decelerate", as Google's own apps open a screen from
+ * the thing that was tapped (a container transform): quick off the icon, settling gently
+ * into place. The author asked on 2026-11-19 for motion "like well-known apps", in place
+ * of the accelerating curve picked on 2026-11-16 (it landed hard at the end).
  */
-val GrowEasing: Easing = CubicBezierEasing(0.3f, 0.1f, 0.9f, 0.2f)
+val GrowOpenEasing: Easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+
+/** Closing: Material 3's "emphasized accelerate": leaves its place gently, then goes quickly. */
+val GrowCloseEasing: Easing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+
+/** By this share of the grow the screen's content has faded in fully. */
+private const val FADE_UNTIL = 0.3f
+
+/**
+ * How visible the growing screen is at [progress]: it fades in over the first 30 % (and
+ * out over the last 30 % of a shrink), so the icon turns into the screen instead of a
+ * cropped picture of it sliding out.
+ */
+fun growAlpha(progress: Float): Float = (progress / FADE_UNTIL).coerceIn(0f, 1f)
+
+/**
+ * The drawn icon inside its button: a square of [iconPx] in the middle of [button] (an
+ * icon button's touch target is 48 dp, wider than the icon). [button] itself when the icon
+ * is as big or bigger.
+ */
+fun iconRect(button: Rect, iconPx: Float): Rect {
+    if (iconPx >= minOf(button.width, button.height)) return button
+    val half = iconPx / 2f
+    return Rect(
+        button.center.x - half,
+        button.center.y - half,
+        button.center.x + half,
+        button.center.y + half
+    )
+}
 
 /** Up to this share of the grow the corners stay card-round; after it they square off. */
 private const val ROUND_UNTIL = 0.8f
@@ -87,6 +122,9 @@ private val GROW_SHADOW = 8.dp
 class IconOrigins {
     val origins = mutableStateMapOf<NavKey, Rect>()
     var motion by mutableStateOf(Motion.SLIDE)
+
+    /** Saved or Me is growing or shrinking: [TapGuard] keeps taps from the Feed meanwhile. */
+    var growing by mutableStateOf(false)
 }
 
 /** The app's [IconOrigins]; null outside `AppNav` (screen tests, previews): nothing grows. */
@@ -98,14 +136,35 @@ const val TOP_KEY = "jobfinder.topKey"
 /** The key of the screen on top of this scene, when its entry says it (see [TOP_KEY]). */
 fun Scene<*>.topKey(): NavKey? = entries.lastOrNull()?.metadata?.get(TOP_KEY) as? NavKey
 
-/** Notes where this icon is, so [key]'s screen can grow out of it. */
-fun Modifier.originOf(key: NavKey): Modifier = composed {
+/**
+ * Notes where this icon is, so [key]'s screen can grow out of it: the drawn icon of
+ * [iconSize] in the middle of the button this is on, not the button's whole touch target.
+ */
+fun Modifier.originOf(key: NavKey, iconSize: Dp): Modifier = composed {
     val origins = LocalIconOrigins.current
+    val iconPx = with(LocalDensity.current) { iconSize.toPx() }
     if (origins == null) {
         this
     } else {
-        onGloballyPositioned { origins.origins[key] = it.boundsInRoot() }
+        onGloballyPositioned { origins.origins[key] = iconRect(it.boundsInRoot(), iconPx) }
     }
+}
+
+/**
+ * Over the whole app while Saved or Me grows or shrinks: takes every tap, so none reaches
+ * the Feed showing beside the growing shape. Nothing outside `AppNav`.
+ */
+@Composable
+fun TapGuard() {
+    val origins = LocalIconOrigins.current ?: return
+    if (!origins.growing) return
+    Box(
+        Modifier.fillMaxSize().pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) awaitPointerEvent().changes.forEach { it.consume() }
+            }
+        }
+    )
 }
 
 /**
@@ -121,16 +180,25 @@ fun Modifier.growsFrom(key: NavKey): Modifier {
     val transition = LocalNavAnimatedContentScope.current.transition
     val progress by transition.animateFloat(
         transitionSpec = {
-            if (origins.motion == Motion.GROW) tween(GROW_MS, easing = GrowEasing) else snap()
+            when {
+                origins.motion != Motion.GROW -> snap()
+                targetState == EnterExitState.Visible -> tween(GROW_MS, easing = GrowOpenEasing)
+                else -> tween(GROW_MS, easing = GrowCloseEasing)
+            }
         },
         label = "grow"
     ) { if (it == EnterExitState.Visible) 1f else 0f }
     var place by remember { mutableStateOf(Offset.Zero) }
+    // Noted for TapGuard; read through derivedStateOf, so only the start and end recompose.
+    val growing by remember { derivedStateOf { origins.motion == Motion.GROW && progress < 1f } }
+    LaunchedEffect(growing) { origins.growing = growing }
+    DisposableEffect(Unit) { onDispose { origins.growing = false } }
     return this
         .onGloballyPositioned { place = it.positionInRoot() }
         .graphicsLayer {
             val growing = origins.motion == Motion.GROW && progress < 1f
             clip = growing
+            alpha = if (growing) growAlpha(progress) else 1f
             shadowElevation = if (growing) GROW_SHADOW.toPx() else 0f
             shape = if (growing) {
                 val origin = origins.origins[key]?.translate(-place)

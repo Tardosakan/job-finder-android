@@ -150,7 +150,7 @@ fun FeedScreen(
                     pluralStringResource(R.plurals.feed_to_decide, it.toDecide(), it.toDecide())
                 },
                 actions = {
-                    IconButton(onClick = onSaved, modifier = Modifier.originOf(SavedKey)) {
+                    IconButton(onClick = onSaved, modifier = Modifier.originOf(SavedKey, 24.dp)) {
                         Icon(
                             painterResource(R.drawable.ic_saved),
                             contentDescription = stringResource(R.string.saved_title)
@@ -159,7 +159,7 @@ fun FeedScreen(
                     MeButton(
                         run = status?.run,
                         onClick = onMe,
-                        modifier = Modifier.originOf(MeKey)
+                        modifier = Modifier.originOf(MeKey, 36.dp)
                     )
                 }
             )
