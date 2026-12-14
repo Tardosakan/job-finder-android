@@ -280,18 +280,13 @@ private fun Answers(fields: List<KitField>) {
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    // With a headline (the salary's net) only it shows; Copy still
+                    // copies the value (the gross, which forms ask for).
                     if (field.headline.isNotEmpty()) {
                         Text(field.headline, style = MaterialTheme.typography.titleMedium)
+                    } else {
+                        Text(field.value, style = MaterialTheme.typography.bodyMedium)
                     }
-                    Text(
-                        field.value,
-                        style =
-                            if (field.headline.isNotEmpty()) {
-                                MaterialTheme.typography.bodySmall
-                            } else {
-                                MaterialTheme.typography.bodyMedium
-                            }
-                    )
                     listOf(field.note, field.reference).filter { it.isNotEmpty() }.forEach {
                         Text(
                             it,
@@ -366,9 +361,9 @@ internal val sampleKit = ApplyKit(
             "salary",
             "Expected salary",
             "700 000 Ft bruttó/hó",
-            "Pályakezdő becslés a KSH-átlagból",
-            headline = "≈ 470 000 Ft nettó/hó",
-            reference = "KSH 2025, rendszergazda: 937 570 Ft (30 év alatt: 711 002 Ft)"
+            "Pályakezdő becslés",
+            headline = "≈ 570 000 Ft nettó/hó",
+            reference = "KSH átlag: ≈ 580 000 Ft nettó"
         )
     )
 )

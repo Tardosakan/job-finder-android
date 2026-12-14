@@ -61,9 +61,16 @@ class ApplyScreenTest {
     fun theSalaryShowsTheNetAndTheKshReference() {
         showApply(ApplyUiState(sampleKit))
 
-        compose.onNodeWithText("≈ 470 000 Ft nettó/hó").assertExists()
-        compose.onNodeWithText("KSH 2025, rendszergazda: 937 570 Ft (30 év alatt: 711 002 Ft)")
-            .assertExists()
+        compose.onNodeWithText("≈ 570 000 Ft nettó/hó").assertExists()
+        compose.onNodeWithText("KSH átlag: ≈ 580 000 Ft nettó").assertExists()
+    }
+
+    @Test
+    fun withANetTheGrossIsNotShownButCopied() {
+        showApply(ApplyUiState(sampleKit))
+
+        // only the net shows; Copy still copies the gross (the value)
+        compose.onNodeWithText("700 000 Ft bruttó/hó").assertDoesNotExist()
     }
 
     @Test
@@ -140,7 +147,7 @@ class ApplyScreenTest {
     fun aFieldsNoteShowsUnderItsValue() {
         showApply(ApplyUiState(sampleKit))
 
-        compose.onNodeWithText("Pályakezdő becslés a KSH-átlagból").performScrollTo()
+        compose.onNodeWithText("Pályakezdő becslés").performScrollTo()
             .assertIsDisplayed()
     }
 

@@ -26,7 +26,7 @@ enum class ApplyRoute(val wire: String) {
 
 /**
  * One answer to copy into a form: [label] is already in the account's language. [note] says
- * where a worked-out value comes from; [headline] is shown big above the value (the
+ * where a worked-out value comes from; [headline] is shown big in place of the value (the
  * salary's net), [reference] under the note (the salary's KSH figure); "" for none.
  */
 data class KitField(
