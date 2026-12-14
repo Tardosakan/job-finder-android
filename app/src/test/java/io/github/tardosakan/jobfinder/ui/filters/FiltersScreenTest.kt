@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
@@ -151,6 +152,16 @@ class FiltersScreenTest {
     @Test
     fun theYearsLineOnlyWithEntryOrJunior() {
         show()
+        seen(text(R.string.filters_max_years))
+    }
+
+    @Test
+    fun entryAndJuniorTogetherPressBothAndShowTheYears() {
+        show(form.copy(level = Level.ENTRY_JUNIOR))
+        seen(text(R.string.filters_level_junior))
+        compose.onNodeWithText(text(R.string.filters_level_entry)).assertIsSelected()
+        compose.onNodeWithText(text(R.string.filters_level_junior)).assertIsSelected()
+        compose.onNodeWithText(text(R.string.filters_level_medior)).assertIsNotSelected()
         seen(text(R.string.filters_max_years))
     }
 

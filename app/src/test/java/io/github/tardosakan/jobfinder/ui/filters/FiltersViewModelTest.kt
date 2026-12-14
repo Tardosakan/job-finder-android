@@ -171,7 +171,14 @@ class FiltersViewModelTest {
     @Test
     fun pickingALevel() = runTest(rule.dispatcher) {
         val viewModel = loaded()
+        // Junior is picked: Entry joins it; the years stay.
         viewModel.pickLevel(Level.ENTRY)
+        assertEquals(
+            FilterForm(level = Level.ENTRY_JUNIOR, maxYears = 3),
+            form(viewModel).levelOnly()
+        )
+        // Junior again: out of the pair, Entry stays.
+        viewModel.pickLevel(Level.JUNIOR)
         assertEquals(FilterForm(level = Level.ENTRY, maxYears = 3), form(viewModel).levelOnly())
         // Medior has no years line: the limit goes with it.
         viewModel.pickLevel(Level.MEDIOR)

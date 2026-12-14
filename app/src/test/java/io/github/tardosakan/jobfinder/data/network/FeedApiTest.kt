@@ -167,6 +167,12 @@ class FeedApiTest {
     }
 
     @Test
+    fun parsesEntryAndJuniorTogether() = runTest {
+        answer(FILTERS_JSON.replace("\"level\": \"junior\"", "\"level\": \"entry_junior\""))
+        assertEquals("entry_junior", api.filters().form.level)
+    }
+
+    @Test
     fun pickJobSendsTheIdAndJobListReadsTheList() = runTest {
         answer(
             """{"jobs": [{"id": "helpdesk", "name": "helpdesk", "field": "it"}], "max_jobs": 15}"""

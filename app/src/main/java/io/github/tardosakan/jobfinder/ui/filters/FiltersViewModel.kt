@@ -9,6 +9,7 @@ import io.github.tardosakan.jobfinder.data.problemText
 import io.github.tardosakan.jobfinder.model.FilterForm
 import io.github.tardosakan.jobfinder.model.Filters
 import io.github.tardosakan.jobfinder.model.Level
+import io.github.tardosakan.jobfinder.model.levelAfterTap
 import io.github.tardosakan.jobfinder.ui.feed.Problem
 import java.io.IOException
 import javax.inject.Inject
@@ -113,12 +114,12 @@ class FiltersViewModel @Inject constructor(
     }
 
     /**
-     * Picks [level]; the level already picked is unpicked (no level at all). Medior and
-     * Senior drop the years limit (the server would too).
+     * A tap on the [level] button ([levelAfterTap]: the picked one unpicks, Entry and Junior
+     * go together). Medior and Senior drop the years limit (the server would too).
      */
     fun pickLevel(level: Level) {
         val form = form() ?: return
-        val picked = level.takeIf { it != form.level }
+        val picked = levelAfterTap(form.level, level)
         val years = form.maxYears.takeIf { picked?.asksYears == true }
         saveForm(form.copy(level = picked, maxYears = years), FormSection.LEVEL)
     }

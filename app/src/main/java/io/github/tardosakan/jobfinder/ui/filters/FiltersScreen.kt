@@ -348,14 +348,14 @@ private fun RemoteOk(on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit)
     }
 }
 
-/** The four levels as chips, [level] picked; a tap calls [onPick] (the picked one unpicks). */
+/** The four levels as chips, [level] pressed (Entry+Junior presses both); a tap calls [onPick]. */
 @OptIn(ExperimentalLayoutApi::class) // FlowRow
 @Composable
 private fun Levels(level: Level?, enabled: Boolean, onPick: (Level) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Level.entries.forEach { choice ->
+        Level.buttons.forEach { choice ->
             FilterChip(
-                selected = choice == level,
+                selected = level?.presses(choice) == true,
                 onClick = { onPick(choice) },
                 enabled = enabled,
                 label = { Text(stringResource(levelRes(choice))) }
@@ -367,7 +367,7 @@ private fun Levels(level: Level?, enabled: Boolean, onPick: (Level) -> Unit) {
 @StringRes
 private fun levelRes(level: Level): Int = when (level) {
     Level.ENTRY -> R.string.filters_level_entry
-    Level.JUNIOR -> R.string.filters_level_junior
+    Level.JUNIOR, Level.ENTRY_JUNIOR -> R.string.filters_level_junior
     Level.MEDIOR -> R.string.filters_level_medior
     Level.SENIOR -> R.string.filters_level_senior
 }

@@ -509,6 +509,17 @@ class FeedRepositoryTest {
     }
 
     @Test
+    fun entryAndJuniorTogetherBothWays() = runTest {
+        val both = formDto.copy(level = "entry_junior")
+        val api = FakeFeedApi(filters = FiltersDto(0, "confirmed", both))
+        val repository = FeedRepository(api)
+        val filters = repository.filters()
+        assertEquals(Level.ENTRY_JUNIOR, filters.form.level)
+        repository.saveForm(filters.form)
+        assertEquals(listOf(both), api.savedForms)
+    }
+
+    @Test
     fun saveFormSendsTheFormAndKeepsTheAnswer() = runTest {
         val api = FakeFeedApi(filters = FiltersDto(0, "empty", formDto))
         val repository = FeedRepository(api)
