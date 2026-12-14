@@ -8,6 +8,8 @@ import kotlinx.serialization.Serializable
 data class SettingsDto(
     @SerialName("cv_after_like") val cvAfterLike: Boolean,
     @SerialName("pay_period") val payPeriod: String,
+    // Whether a new CV with no red mark is approved by itself; false from an older server.
+    @SerialName("auto_approve_cv") val autoApproveCv: Boolean = false,
     // "hu" or "en": the account's language (schema 20); null from an older server.
     val language: String? = null,
     // The apply details (Settings → Apply details); "" when not filled or from an older server.
@@ -29,6 +31,10 @@ data class LanguageInDto(val language: String)
 /** Whether a like (Interested) starts a CV at once (only this field). */
 @Serializable
 data class CvAfterLikeInDto(@SerialName("cv_after_like") val cvAfterLike: Boolean)
+
+/** Whether a new CV with no red mark is approved by itself (only this field). */
+@Serializable
+data class AutoApproveCvInDto(@SerialName("auto_approve_cv") val autoApproveCv: Boolean)
 
 /** The pay choice to save: `"hour"`, `"week"`, `"month"` or `"year"` (only this field). */
 @Serializable

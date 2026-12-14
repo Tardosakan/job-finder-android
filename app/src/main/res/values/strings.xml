@@ -263,6 +263,8 @@
     <string name="me_cv_for_jobs">CVs for jobs</string>
     <string name="me_cv_auto">Make a CV automatically for saved jobs</string>
     <string name="me_cv_auto_sub">Yes: every job you mark Interested gets a CV at once (costs AI money). No: the job is only saved; tap Make CV on it when you want one.</string>
+    <string name="me_auto_approve">Approve CVs automatically</string>
+    <string name="me_auto_approve_sub">On: a new CV with no red mark is approved at once, yellow marks included, and is ready to apply with. A CV with a red mark (something not in your CV) still waits for you.</string>
     <string name="me_yes">Yes</string>
     <string name="me_no">No</string>
     <string name="me_language">Language</string>

@@ -17,7 +17,7 @@ import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 
 /**
- * Settings → CVs for jobs: whether a job marked Interested gets a CV at once.
+ * A Yes | No of Settings → CVs for jobs (the automatic CV, the automatic approval).
  *
  * @property on Yes or No; `null` until it has loaded (or when it can't).
  * @property notSaved the last choice didn't reach the server and was put back.
@@ -30,13 +30,16 @@ data class CvAutoUiState(
 )
 
 /**
- * The automatic CV, kept on the server (the web's Settings shows the same). Works as Pay:
- * a tap shows at once, the save runs behind it, a failure puts back what the server has.
+ * A Yes | No kept on the server (the web's Settings shows the same). Works as Pay: a tap
+ * shows at once, the save runs behind it, a failure puts back what the server has. [read]
+ * and [write] reach the server; [what] names the setting in the error log.
  */
-@HiltViewModel
-class CvAutoViewModel @Inject constructor(
+abstract class ServerSwitchViewModel(
     private val repository: FeedRepository?,
-    private val errorLog: ErrorLog = ErrorLog { _, _ -> }
+    private val errorLog: ErrorLog,
+    private val what: String,
+    private val read: suspend FeedRepository.() -> Boolean,
+    private val write: suspend FeedRepository.(Boolean) -> Boolean
 ) : ViewModel() {
     private val state = MutableStateFlow(CvAutoUiState(unreachable = repository == null))
     val uiState: StateFlow<CvAutoUiState> = state.asStateFlow()
@@ -52,12 +55,12 @@ class CvAutoViewModel @Inject constructor(
 
     /** Reads the choice from the server (Settings opening: it may have changed on the web). */
     fun load() {
-        if (repository == null) return
+        val repository = repository ?: return
         viewModelScope.launch {
-            attempt("Couldn't load the CV setting", onFail = {
+            attempt("Couldn't load $what", onFail = {
                 state.value = CvAutoUiState(unreachable = true)
             }) {
-                val on = repository.cvAfterLike()
+                val on = repository.read()
                 onServer = on
                 state.value = CvAutoUiState(on)
             }
@@ -66,15 +69,16 @@ class CvAutoViewModel @Inject constructor(
 
     /** Shows [on] at once and saves it. The same choice again does nothing. */
     fun choose(on: Boolean) {
-        if (repository == null || on == state.value.on) return
+        val repository = repository ?: return
+        if (on == state.value.on) return
         state.value = CvAutoUiState(on)
         val ticket = ++latest
         viewModelScope.launch {
             saves.withLock {
-                attempt("Couldn't save the CV setting", onFail = {
+                attempt("Couldn't save $what", onFail = {
                     if (ticket == latest) state.value = CvAutoUiState(onServer, notSaved = true)
                 }) {
-                    val saved = repository.setCvAfterLike(on)
+                    val saved = repository.write(on)
                     onServer = saved
                     if (ticket == latest) state.value = CvAutoUiState(saved)
                 }
@@ -97,3 +101,32 @@ class CvAutoViewModel @Inject constructor(
         }
     }
 }
+
+/** Settings → CVs for jobs: whether a job marked Interested gets a CV at once. */
+@HiltViewModel
+class CvAutoViewModel @Inject constructor(
+    repository: FeedRepository?,
+    errorLog: ErrorLog = ErrorLog { _, _ -> }
+) : ServerSwitchViewModel(
+    repository,
+    errorLog,
+    "the CV setting",
+    read = { cvAfterLike() },
+    write = { setCvAfterLike(it) }
+)
+
+/**
+ * Settings → CVs for jobs: whether the server approves a new CV by itself when it has no red
+ * mark (a CV with a red mark still waits for the user).
+ */
+@HiltViewModel
+class AutoApproveViewModel @Inject constructor(
+    repository: FeedRepository?,
+    errorLog: ErrorLog = ErrorLog { _, _ -> }
+) : ServerSwitchViewModel(
+    repository,
+    errorLog,
+    "the auto-approve setting",
+    read = { autoApproveCv() },
+    write = { setAutoApproveCv(it) }
+)

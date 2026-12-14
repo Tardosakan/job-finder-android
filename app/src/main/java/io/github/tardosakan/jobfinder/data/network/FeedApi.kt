@@ -62,6 +62,14 @@ interface FeedApi {
     suspend fun saveCvAfterLike(@Body body: CvAfterLikeInDto): SettingsDto
 
     /**
+     * Saves whether a new CV with no red mark is approved by itself (only that field).
+     *
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @POST("api/settings")
+    suspend fun saveAutoApproveCv(@Body body: AutoApproveCvInDto): SettingsDto
+
+    /**
      * Saves the three apply details (only those fields).
      *
      * @throws retrofit2.HttpException 422 when one is longer than 200 characters.

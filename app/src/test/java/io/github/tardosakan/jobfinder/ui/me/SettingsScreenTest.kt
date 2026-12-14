@@ -38,6 +38,7 @@ class SettingsScreenTest {
         pay: PayUiState = PayUiState(PayPeriod.MONTH),
         language: LanguageUiState = LanguageUiState("hu"),
         cvAuto: CvAutoUiState = CvAutoUiState(true),
+        autoApprove: CvAutoUiState = CvAutoUiState(true),
         applyDetails: ApplyDetailsUiState =
             ApplyDetailsUiState(ApplyDetails(salary = "650 000 Ft"), loaded = true)
     ) {
@@ -49,6 +50,8 @@ class SettingsScreenTest {
                 onApplied = { calls += "applied $it" },
                 cvAuto = cvAuto,
                 onCvAuto = { calls += "cvAuto $it" },
+                autoApprove = autoApprove,
+                onAutoApprove = { calls += "autoApprove $it" },
                 pay = pay,
                 onPay = { calls += "pay $it" },
                 language = language,
@@ -162,14 +165,39 @@ class SettingsScreenTest {
 
         compose.onNodeWithText(text(R.string.me_cv_auto)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(text(R.string.me_cv_auto_sub)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.me_no)).performScrollTo().performClick()
+        // The first No is the automatic CV's, the second the automatic approval's.
+        compose.onAllNodesWithText(text(R.string.me_no))[0].performScrollTo().performClick()
 
         assertEquals(listOf("cvAuto false"), calls)
     }
 
     @Test
-    fun theCvSwitchWithNoAnswerShowsNoChoices() {
-        showSettings(cvAuto = CvAutoUiState(unreachable = true))
+    fun theApproveSwitchShowsYesNoAndItsMeaning() {
+        showSettings(autoApprove = CvAutoUiState(false))
+
+        compose.onNodeWithText(text(R.string.me_auto_approve)).performScrollTo()
+            .assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.me_auto_approve_sub)).performScrollTo()
+            .assertIsDisplayed()
+        compose.onAllNodesWithText(text(R.string.me_yes))[1].performScrollTo().performClick()
+
+        assertEquals(listOf("autoApprove true"), calls)
+    }
+
+    @Test
+    fun aFailedApproveSaveSaysSo() {
+        showSettings(autoApprove = CvAutoUiState(true, notSaved = true))
+
+        compose.onAllNodesWithText(text(R.string.pay_not_saved))[0].performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun theCvSwitchesWithNoAnswerShowNoChoices() {
+        showSettings(
+            cvAuto = CvAutoUiState(unreachable = true),
+            autoApprove = CvAutoUiState(unreachable = true)
+        )
 
         compose.onNodeWithText(text(R.string.me_yes)).assertDoesNotExist()
     }
@@ -208,6 +236,8 @@ class SettingsScreenTest {
                 onApplied = {},
                 cvAuto = CvAutoUiState(true),
                 onCvAuto = {},
+                autoApprove = CvAutoUiState(false),
+                onAutoApprove = {},
                 pay = PayUiState(PayPeriod.MONTH),
                 onPay = {},
                 language = LanguageUiState("en"),

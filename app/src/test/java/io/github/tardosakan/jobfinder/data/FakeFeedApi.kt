@@ -5,6 +5,7 @@ import io.github.tardosakan.jobfinder.data.network.AddedOutDto
 import io.github.tardosakan.jobfinder.data.network.AppliedDto
 import io.github.tardosakan.jobfinder.data.network.ApplyDetailsInDto
 import io.github.tardosakan.jobfinder.data.network.ApplyKitDto
+import io.github.tardosakan.jobfinder.data.network.AutoApproveCvInDto
 import io.github.tardosakan.jobfinder.data.network.CvAfterLikeInDto
 import io.github.tardosakan.jobfinder.data.network.DecisionDto
 import io.github.tardosakan.jobfinder.data.network.DecisionInDto
@@ -76,6 +77,7 @@ internal class FakeFeedApi(
     val savedPays = mutableListOf<String>()
     val savedLanguages = mutableListOf<String>()
     val savedCvAfterLike = mutableListOf<Boolean>()
+    val savedAutoApproveCv = mutableListOf<Boolean>()
 
     // Holds a settings GET (a slow load), apart from [settingsGate], which holds saves.
     var settingsLoadGate: CompletableDeferred<Unit>? = null
@@ -235,6 +237,15 @@ internal class FakeFeedApi(
         settingsError?.let { throw it }
         savedCvAfterLike += body.cvAfterLike
         return checkNotNull(settings).copy(cvAfterLike = body.cvAfterLike).also { settings = it }
+    }
+
+    override suspend fun saveAutoApproveCv(body: AutoApproveCvInDto): SettingsDto {
+        settingsGate?.await()
+        settingsError?.let { throw it }
+        savedAutoApproveCv += body.autoApproveCv
+        return checkNotNull(settings)
+            .copy(autoApproveCv = body.autoApproveCv)
+            .also { settings = it }
     }
 
     override suspend fun saveApplyDetails(body: ApplyDetailsInDto): SettingsDto {

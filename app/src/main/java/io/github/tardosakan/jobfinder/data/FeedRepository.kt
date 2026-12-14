@@ -3,6 +3,7 @@ package io.github.tardosakan.jobfinder.data
 import io.github.tardosakan.jobfinder.data.network.AddedInDto
 import io.github.tardosakan.jobfinder.data.network.ApplyDetailsInDto
 import io.github.tardosakan.jobfinder.data.network.ApplyKitDto
+import io.github.tardosakan.jobfinder.data.network.AutoApproveCvInDto
 import io.github.tardosakan.jobfinder.data.network.CvAfterLikeInDto
 import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FactDto
@@ -119,6 +120,13 @@ class FeedRepository(private val api: FeedApi) {
     /** Saves [on]; the answer is what the server now has. */
     suspend fun setCvAfterLike(on: Boolean): Boolean =
         api.saveCvAfterLike(CvAfterLikeInDto(on)).cvAfterLike
+
+    /** Whether the server approves a new CV with no red mark by itself. */
+    suspend fun autoApproveCv(): Boolean = api.settings().autoApproveCv
+
+    /** Saves [on]; the answer is what the server now has. */
+    suspend fun setAutoApproveCv(on: Boolean): Boolean =
+        api.saveAutoApproveCv(AutoApproveCvInDto(on)).autoApproveCv
 
     /** How the profile wants pay shown. */
     suspend fun payPeriod(): PayPeriod = PayPeriod.of(api.settings().payPeriod)

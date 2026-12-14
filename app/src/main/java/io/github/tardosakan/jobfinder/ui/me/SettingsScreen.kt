@@ -54,7 +54,8 @@ import java.time.format.FormatStyle
 
 /**
  * Settings with the app's shared [settingsViewModel] (the notification switches, kept on the
- * phone), [cvAutoViewModel] (the automatic CV, kept on the server), [payViewModel] (the pay
+ * phone), [cvAutoViewModel] (the automatic CV, kept on the server), [autoApproveViewModel]
+ * (the automatic approval, kept on the server), [payViewModel] (the pay
  * choice, kept on the server), [languageViewModel] (the account's language) and
  * [applyDetailsViewModel] (the apply details, kept on the server). [onPayChanged] and [onLanguageChanged] run once a new choice is
  * saved. Back calls [onBack].
@@ -63,6 +64,7 @@ import java.time.format.FormatStyle
 fun SettingsRoute(
     settingsViewModel: SettingsViewModel,
     cvAutoViewModel: CvAutoViewModel,
+    autoApproveViewModel: AutoApproveViewModel,
     payViewModel: PayViewModel,
     languageViewModel: LanguageViewModel,
     applyDetailsViewModel: ApplyDetailsViewModel,
@@ -72,6 +74,7 @@ fun SettingsRoute(
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val cvAuto by cvAutoViewModel.uiState.collectAsStateWithLifecycle()
+    val autoApprove by autoApproveViewModel.uiState.collectAsStateWithLifecycle()
     val pay by payViewModel.uiState.collectAsStateWithLifecycle()
     val language by languageViewModel.uiState.collectAsStateWithLifecycle()
     val applyDetails by applyDetailsViewModel.uiState.collectAsStateWithLifecycle()
@@ -82,6 +85,8 @@ fun SettingsRoute(
         onApplied = settingsViewModel::setApplied,
         cvAuto = cvAuto,
         onCvAuto = cvAutoViewModel::choose,
+        autoApprove = autoApprove,
+        onAutoApprove = autoApproveViewModel::choose,
         pay = pay,
         onPay = { payViewModel.choose(it, onPayChanged) },
         language = language,
@@ -100,7 +105,8 @@ fun SettingsRoute(
  * Settings, opened from Me: the top bar (Back for [onBack], "Settings"); Notifications with
  * the Morning notification's On | Off ([morning]; a tap calls [onMorning]) and the Applied
  * notification's ([applied], [onApplied]); then CVs for jobs: the automatic CV's Yes | No
- * ([cvAuto]; a tap calls [onCvAuto]) with what each means, and "Not saved"; then Pay: "Show pay as" with
+ * ([cvAuto]; a tap calls [onCvAuto]) and the automatic approval's ([autoApprove],
+ * [onAutoApprove]), each with what it means and "Not saved"; then Pay: "Show pay as" with
  * Hour | Week | Month | Year ([pay]; a tap calls [onPay]), the note under it, and "Not saved"
  * after a failed save. With no answer from the server, a line says so instead of the choices.
  * Then Language: Magyar | English ([language]; a tap calls [onLanguage] with "hu" or "en"),
@@ -119,6 +125,8 @@ fun SettingsScreen(
     onApplied: (Boolean) -> Unit,
     cvAuto: CvAutoUiState,
     onCvAuto: (Boolean) -> Unit,
+    autoApprove: CvAutoUiState,
+    onAutoApprove: (Boolean) -> Unit,
     pay: PayUiState,
     onPay: (PayPeriod) -> Unit,
     language: LanguageUiState,
@@ -153,32 +161,13 @@ fun SettingsScreen(
             }
             SectionLabel(R.string.me_cv_for_jobs)
             SettingsCard {
-                Text(
-                    stringResource(R.string.me_cv_auto),
-                    style = MaterialTheme.typography.bodyMedium
+                ServerYesNo(R.string.me_cv_auto, R.string.me_cv_auto_sub, cvAuto, onCvAuto)
+                ServerYesNo(
+                    R.string.me_auto_approve,
+                    R.string.me_auto_approve_sub,
+                    autoApprove,
+                    onAutoApprove
                 )
-                val on = cvAuto.on
-                if (on == null) {
-                    if (cvAuto.unreachable) Muted(R.string.pay_unreachable)
-                } else {
-                    ChoiceSwitch(
-                        choices = listOf(true, false),
-                        selected = on,
-                        icon = { if (it) R.drawable.ic_check else R.drawable.ic_close },
-                        label = {
-                            if (it) {
-                                stringResource(
-                                    R.string.me_yes
-                                )
-                            } else {
-                                stringResource(R.string.me_no)
-                            }
-                        },
-                        onSelect = onCvAuto
-                    )
-                }
-                Muted(R.string.me_cv_auto_sub)
-                if (cvAuto.notSaved) NotSaved()
             }
             SectionLabel(R.string.pay_title)
             SettingsCard {
@@ -473,6 +462,37 @@ private fun OnOff(@StringRes name: Int, on: Boolean, onSelect: (Boolean) -> Unit
     )
 }
 
+/**
+ * A Yes | No kept on the server: its [label], the switch ([state]; a tap calls [onSelect]),
+ * what it means ([hint]) and "Not saved". With no answer from the server, a line says so
+ * instead of the switch.
+ */
+@Composable
+private fun ServerYesNo(
+    @StringRes label: Int,
+    @StringRes hint: Int,
+    state: CvAutoUiState,
+    onSelect: (Boolean) -> Unit
+) {
+    Text(stringResource(label), style = MaterialTheme.typography.bodyMedium)
+    val on = state.on
+    if (on == null) {
+        if (state.unreachable) Muted(R.string.pay_unreachable)
+    } else {
+        ChoiceSwitch(
+            choices = listOf(true, false),
+            selected = on,
+            icon = { if (it) R.drawable.ic_check else R.drawable.ic_close },
+            label = {
+                if (it) stringResource(R.string.me_yes) else stringResource(R.string.me_no)
+            },
+            onSelect = onSelect
+        )
+    }
+    Muted(hint)
+    if (state.notSaved) NotSaved()
+}
+
 @Preview(name = "Settings", showSystemUi = true)
 @Composable
 private fun SettingsScreenPreview() {
@@ -485,6 +505,8 @@ private fun SettingsScreenPreview() {
                 onApplied = {},
                 cvAuto = CvAutoUiState(false),
                 onCvAuto = {},
+                autoApprove = CvAutoUiState(true),
+                onAutoApprove = {},
                 pay = PayUiState(PayPeriod.MONTH),
                 onPay = {},
                 language = LanguageUiState("en"),

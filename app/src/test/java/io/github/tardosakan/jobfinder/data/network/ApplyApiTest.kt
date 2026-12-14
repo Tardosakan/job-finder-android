@@ -187,6 +187,24 @@ class ApplyApiTest {
         assertEquals("", settings.applySalary)
         assertEquals("", settings.applySignOff)
         assertEquals(ApplyDetails(), settings.toApplyDetails())
+        assertFalse(settings.autoApproveCv) // no auto_approve_cv: off
+    }
+
+    @Test
+    fun settingsParseTheAutomaticApproval() = runTest {
+        answer("""{"cv_after_like": false, "pay_period": "month", "auto_approve_cv": true}""")
+        assertTrue(api.settings().autoApproveCv)
+    }
+
+    @Test
+    fun theAutomaticApprovalSendsOnlyItsField() = runTest {
+        answer("""{"cv_after_like": true, "pay_period": "month", "auto_approve_cv": true}""")
+        val answer = api.saveAutoApproveCv(AutoApproveCvInDto(true))
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/settings", request.target)
+        assertEquals("""{"auto_approve_cv":true}""", request.body!!.utf8())
+        assertTrue(answer.autoApproveCv)
     }
 
     @Test

@@ -265,6 +265,8 @@
     <string name="me_cv_for_jobs">Önéletrajzok az állásokhoz</string>
     <string name="me_cv_auto">Automatikus önéletrajz a mentett állásokhoz</string>
     <string name="me_cv_auto_sub">Igen: minden Érdekel-nek jelölt álláshoz rögtön önéletrajz készül (AI-költség). Nem: az állás csak mentődik; az Önéletrajz készítése gombbal kérhetsz hozzá egyet.</string>
+    <string name="me_auto_approve">Önéletrajzok automatikus jóváhagyása</string>
+    <string name="me_auto_approve_sub">Bekapcsolva: a piros jelölés nélküli új önéletrajz rögtön jóváhagyott lesz, a sárga jelölésekkel együtt, és jelentkezhetsz vele. A piros jelölésű (ami nincs a saját önéletrajzodban) továbbra is rád vár.</string>
     <string name="me_yes">Igen</string>
     <string name="me_no">Nem</string>
     <string name="me_language">Nyelv</string>

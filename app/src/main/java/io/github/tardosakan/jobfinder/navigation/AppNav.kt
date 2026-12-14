@@ -52,6 +52,7 @@ import io.github.tardosakan.jobfinder.ui.feed.canDecide
 import io.github.tardosakan.jobfinder.ui.filters.FiltersRoute
 import io.github.tardosakan.jobfinder.ui.filters.FiltersViewModel
 import io.github.tardosakan.jobfinder.ui.me.ApplyDetailsViewModel
+import io.github.tardosakan.jobfinder.ui.me.AutoApproveViewModel
 import io.github.tardosakan.jobfinder.ui.me.CvAutoViewModel
 import io.github.tardosakan.jobfinder.ui.me.LanguageViewModel
 import io.github.tardosakan.jobfinder.ui.me.MeRoute
@@ -100,6 +101,8 @@ fun AppNav(
     val language: LanguageViewModel = hiltViewModel()
     // Out here as well, so a save outlives Settings as Pay's does.
     val cvAuto: CvAutoViewModel = hiltViewModel()
+    // Out here as well, so a save outlives Settings as Pay's does.
+    val autoApprove: AutoApproveViewModel = hiltViewModel()
     // Out here as well, so a save outlives Settings as Pay's does.
     val applyDetails: ApplyDetailsViewModel = hiltViewModel()
     // A new language: the server's own words (salaries, ages, reasons, the run) follow it.
@@ -308,12 +311,14 @@ fun AppNav(
                                 LaunchedEffect(Unit) {
                                     pay.load()
                                     cvAuto.load()
+                                    autoApprove.load()
                                     applyDetails.load()
                                     language.load(reloadWords)
                                 }
                                 SettingsRoute(
                                     settings,
                                     cvAuto,
+                                    autoApprove,
                                     pay,
                                     language,
                                     applyDetails,
