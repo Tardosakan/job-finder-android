@@ -312,4 +312,19 @@
     <string name="apply_sign_off">Sor a neved alatt a jelentkező e-mailekben</string>
     <string name="apply_save">Mentés</string>
     <string name="apply_saved">Mentve</string>
+    <string name="apply_salary_suggest">Állásonként javasolt</string>
+    <string name="apply_salary_fixed">Mindig a saját összegem</string>
+    <string name="apply_salary_hint">Állásonként: a hirdetés sávjának felső része, vagy a legtöbb hasonló hirdetésnél magasabb. Kevés adatnál a saját összeged.</string>
+    <string name="apply_salary_figure">Saját összeg</string>
+    <string name="apply_start_now">Azonnal</string>
+    <string name="apply_start_notice">Felmondási idő</string>
+    <string name="apply_start_date">Egy naptól</string>
+    <string name="apply_start_text">Saját szöveg</string>
+    <string name="apply_start_hint">Állásonként kiszámolva, a hirdetés nyelvén, a valódi dátummal.</string>
+    <string name="apply_start_weeks">Felmondási idő (hét)</string>
+    <string name="apply_start_weeks_bad">0 és 26 hét között</string>
+    <string name="apply_start_first_day">Első nap</string>
+    <string name="apply_start_pick_day">Válassz napot</string>
+    <string name="apply_date_ok">OK</string>
+    <string name="apply_date_cancel">Mégse</string>
 </resources>

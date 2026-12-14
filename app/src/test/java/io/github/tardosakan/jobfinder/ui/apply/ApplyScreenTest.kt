@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.model.ApplyRoute
+import io.github.tardosakan.jobfinder.model.KitField
 import io.github.tardosakan.jobfinder.ui.feed.Problem
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
@@ -124,6 +125,24 @@ class ApplyScreenTest {
         compose.onNodeWithText(text(R.string.apply_answers)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Phone").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("+36 30 123 4567").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aFieldsNoteShowsUnderItsValue() {
+        showApply(ApplyUiState(sampleKit))
+
+        compose.onNodeWithText("Above most of 6 similar ads (top quarter)").performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun startDateIsAnAnswerWithItsOwnCopy() {
+        val day = KitField("start_date", "Kezdés dátuma", "2026.12.15.")
+        showApply(ApplyUiState(sampleKit.copy(fields = sampleKit.fields + day)))
+
+        compose.onNodeWithText("2026.12.15.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(R.string.apply_copy_field, "Kezdés dátuma"))
+            .performScrollTo().assertIsDisplayed()
     }
 
     @Test

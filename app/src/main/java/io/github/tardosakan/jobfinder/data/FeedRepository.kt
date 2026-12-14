@@ -29,6 +29,7 @@ import io.github.tardosakan.jobfinder.model.ApplyKit
 import io.github.tardosakan.jobfinder.model.ApplyRoute
 import io.github.tardosakan.jobfinder.model.CvStage
 import io.github.tardosakan.jobfinder.model.CvState
+import io.github.tardosakan.jobfinder.model.DEFAULT_NOTICE_WEEKS
 import io.github.tardosakan.jobfinder.model.DistanceBand
 import io.github.tardosakan.jobfinder.model.Fact
 import io.github.tardosakan.jobfinder.model.Feed
@@ -39,6 +40,7 @@ import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
 import io.github.tardosakan.jobfinder.model.KitField
 import io.github.tardosakan.jobfinder.model.Level
+import io.github.tardosakan.jobfinder.model.MAX_NOTICE_WEEKS
 import io.github.tardosakan.jobfinder.model.NextRun
 import io.github.tardosakan.jobfinder.model.PayPeriod
 import io.github.tardosakan.jobfinder.model.Reading
@@ -46,11 +48,14 @@ import io.github.tardosakan.jobfinder.model.Reason
 import io.github.tardosakan.jobfinder.model.Requirement
 import io.github.tardosakan.jobfinder.model.RunLevel
 import io.github.tardosakan.jobfinder.model.RunStatus
+import io.github.tardosakan.jobfinder.model.SalaryMode
 import io.github.tardosakan.jobfinder.model.SavedJob
 import io.github.tardosakan.jobfinder.model.Stage
+import io.github.tardosakan.jobfinder.model.StartMode
 import io.github.tardosakan.jobfinder.model.Status
 import io.github.tardosakan.jobfinder.model.Swipe
 import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -127,7 +132,7 @@ class FeedRepository(private val api: FeedApi) {
 
     /** Saves [details]; the answer is what the server now has. */
     suspend fun setApplyDetails(details: ApplyDetails): ApplyDetails = api
-        .saveApplyDetails(ApplyDetailsInDto(details.salary, details.start, details.signOff))
+        .saveApplyDetails(details.toInDto())
         .toApplyDetails()
 
     /** One job in full; a 404 `HttpException` when it is no longer in the feed. */
@@ -253,10 +258,40 @@ fun ApplyKitDto.toApplyKit(): ApplyKit = ApplyKit(
     body = body,
     tailoredId = tailoredId,
     pdfName = pdfName,
-    fields = fields.map { KitField(it.key, it.label, it.value) }
+    fields = fields.map { KitField(it.key, it.label, it.value, it.note) }
 )
 
-fun SettingsDto.toApplyDetails(): ApplyDetails = ApplyDetails(applySalary, applyStart, applySignOff)
+/**
+ * The apply details as the app's own [ApplyDetails]: an unknown mode is the default one,
+ * weeks out of 0..[MAX_NOTICE_WEEKS] are [DEFAULT_NOTICE_WEEKS], and a day that isn't
+ * `YYYY-MM-DD` is none.
+ */
+fun SettingsDto.toApplyDetails(): ApplyDetails = ApplyDetails(
+    salary = applySalary,
+    start = applyStart,
+    signOff = applySignOff,
+    salaryMode = SalaryMode.of(applySalaryMode),
+    startMode = StartMode.of(applyStartMode),
+    startWeeks = applyStartWeeks.takeIf { it in 0..MAX_NOTICE_WEEKS } ?: DEFAULT_NOTICE_WEEKS,
+    startDate = applyStartDate?.let {
+        try {
+            LocalDate.parse(it)
+        } catch (_: DateTimeParseException) {
+            null
+        }
+    }
+)
+
+/** [details] as the body of `POST /api/settings` (every apply field). */
+fun ApplyDetails.toInDto(): ApplyDetailsInDto = ApplyDetailsInDto(
+    salary = salary,
+    start = start,
+    signOff = signOff,
+    salaryMode = salaryMode.wire,
+    startMode = startMode.wire,
+    startWeeks = startWeeks,
+    startDate = startDate?.toString()
+)
 
 /** A saved job's CV as the app's own [CvState]; a stage the app doesn't know is [CvStage.NONE]. */
 fun SavedCvDto.toCvState(): CvState = CvState(

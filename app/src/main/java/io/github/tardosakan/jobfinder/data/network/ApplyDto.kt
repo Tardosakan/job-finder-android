@@ -29,9 +29,13 @@ data class ApplyKitDto(
     val fields: List<KitFieldDto> = emptyList()
 )
 
-/** One answer of the kit (`KitFieldOut`): [key] is `name`, `email`, `phone`, `salary`, … */
+/**
+ * One answer of the kit (`KitFieldOut`): [key] is `name`, `email`, `phone`, `salary`,
+ * `start`, `start_date`, … [note] says where a worked-out value comes from; "" for none
+ * (and from an older server).
+ */
 @Serializable
-data class KitFieldDto(val key: String, val label: String, val value: String)
+data class KitFieldDto(val key: String, val label: String, val value: String, val note: String = "")
 
 /**
  * `POST /api/decisions/{id}/route`'s body. [route] `null` lets the app pick again; it is
@@ -41,10 +45,18 @@ data class KitFieldDto(val key: String, val label: String, val value: String)
 @Serializable
 data class RouteInDto(val route: String?)
 
-/** The three apply details to save (only these fields: the server leaves the others alone). */
+/**
+ * The apply details to save (only these fields: the server leaves the others alone).
+ * [startMode] and [salaryMode] are the server's words; [startDate] is `"YYYY-MM-DD"`, and
+ * `null` leaves the saved day as it is.
+ */
 @Serializable
 data class ApplyDetailsInDto(
     @SerialName("apply_salary") val salary: String,
     @SerialName("apply_start") val start: String,
-    @SerialName("apply_sign_off") val signOff: String
+    @SerialName("apply_sign_off") val signOff: String,
+    @SerialName("apply_salary_mode") val salaryMode: String,
+    @SerialName("apply_start_mode") val startMode: String,
+    @SerialName("apply_start_weeks") val startWeeks: Int,
+    @SerialName("apply_start_date") val startDate: String?
 )

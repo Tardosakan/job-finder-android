@@ -13,7 +13,13 @@ data class SettingsDto(
     // The apply details (Settings → Apply details); "" when not filled or from an older server.
     @SerialName("apply_salary") val applySalary: String = "",
     @SerialName("apply_start") val applyStart: String = "",
-    @SerialName("apply_sign_off") val applySignOff: String = ""
+    @SerialName("apply_sign_off") val applySignOff: String = "",
+    // How the kit's salary and start are worked out; the defaults are an older server's.
+    @SerialName("apply_salary_mode") val applySalaryMode: String = "suggest",
+    @SerialName("apply_start_mode") val applyStartMode: String = "text",
+    @SerialName("apply_start_weeks") val applyStartWeeks: Int = 2,
+    // "YYYY-MM-DD", or null when no day was picked.
+    @SerialName("apply_start_date") val applyStartDate: String? = null
 )
 
 /** The language to save: `"hu"` or `"en"` (only this field). */

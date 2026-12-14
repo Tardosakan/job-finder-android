@@ -1,5 +1,9 @@
 package io.github.tardosakan.jobfinder.ui.me
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -12,8 +16,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.model.ApplyDetails
 import io.github.tardosakan.jobfinder.model.PayPeriod
+import io.github.tardosakan.jobfinder.model.StartMode
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -50,6 +56,9 @@ class SettingsScreenTest {
                 onBack = { calls += "back" },
                 applyDetails = applyDetails,
                 onApplyDetail = { detail, value -> calls += "detail $detail $value" },
+                onSalaryMode = { calls += "salary $it" },
+                onStartMode = { calls += "start $it" },
+                onStartDate = { calls += "date $it" },
                 onSaveApplyDetails = { calls += "save details" }
             )
         }
@@ -176,6 +185,94 @@ class SettingsScreenTest {
         compose.onNodeWithText(text(R.string.apply_save)).performScrollTo().performClick()
 
         assertEquals(listOf("detail SIGN_OFF Minta Péter", "save details"), calls)
+    }
+
+    @Test
+    fun aModeTapSaysWhich() {
+        showSettings()
+
+        compose.onNodeWithText(text(R.string.apply_salary_fixed)).performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.apply_start_notice)).performScrollTo().performClick()
+
+        assertEquals(listOf("salary FIXED", "start NOTICE"), calls)
+    }
+
+    @Test
+    fun eachStartModeShowsOnlyItsBox() {
+        var mode by mutableStateOf(StartMode.TEXT)
+        compose.setScreen {
+            SettingsScreen(
+                morning = true,
+                onMorning = {},
+                applied = true,
+                onApplied = {},
+                cvAuto = CvAutoUiState(true),
+                onCvAuto = {},
+                pay = PayUiState(PayPeriod.MONTH),
+                onPay = {},
+                language = LanguageUiState("en"),
+                onLanguage = {},
+                onBack = {},
+                applyDetails = ApplyDetailsUiState(
+                    ApplyDetails(startMode = mode, startDate = LocalDate.of(2027, 1, 4)),
+                    loaded = true
+                )
+            )
+        }
+        val words = text(R.string.apply_start_text)
+        val weeks = text(R.string.apply_start_weeks)
+        val firstDay = text(R.string.apply_start_first_day)
+        // The words box's label, besides the choice's own "My own words".
+        compose.onAllNodesWithText(words).assertCountEquals(2)
+        compose.onNodeWithText(weeks).assertDoesNotExist()
+
+        mode = StartMode.NOTICE
+        compose.onNodeWithText(weeks).performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText(words).assertCountEquals(1)
+        compose.onNodeWithText(firstDay).assertDoesNotExist()
+
+        mode = StartMode.DATE
+        compose.onNodeWithText(firstDay).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(weeks).assertDoesNotExist()
+        // The picked day shows on the button that opens the calendar.
+        compose.onNodeWithText(text(R.string.apply_start_pick_day)).assertDoesNotExist()
+
+        mode = StartMode.NOW
+        compose.onNodeWithText(firstDay).assertDoesNotExist()
+        compose.onNodeWithText(weeks).assertDoesNotExist()
+        compose.onAllNodesWithText(words).assertCountEquals(1)
+    }
+
+    @Test
+    fun noDayYetOffersToPickOneAndOpensTheCalendar() {
+        showSettings(
+            applyDetails = ApplyDetailsUiState(
+                ApplyDetails(startMode = StartMode.DATE),
+                loaded = true
+            )
+        )
+
+        compose.onNodeWithText(text(R.string.apply_start_pick_day)).performScrollTo()
+            .performClick()
+
+        compose.onNodeWithText(text(R.string.apply_date_ok)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.apply_date_cancel)).performClick()
+        compose.onNodeWithText(text(R.string.apply_date_ok)).assertDoesNotExist()
+    }
+
+    @Test
+    fun badWeeksSaySo() {
+        showSettings(
+            applyDetails = ApplyDetailsUiState(
+                ApplyDetails(startMode = StartMode.NOTICE),
+                weeks = "30",
+                badWeeks = true,
+                loaded = true
+            )
+        )
+
+        compose.onNodeWithText(text(R.string.apply_start_weeks_bad)).performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test

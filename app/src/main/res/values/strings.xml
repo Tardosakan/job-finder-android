@@ -314,4 +314,19 @@
     <string name="apply_sign_off">Line under your name in apply emails</string>
     <string name="apply_save">Save</string>
     <string name="apply_saved">Saved</string>
+    <string name="apply_salary_suggest">Suggest per job</string>
+    <string name="apply_salary_fixed">Always my figure</string>
+    <string name="apply_salary_hint">Per job: near the top of the ad\'s own range, or above most similar ads. Your figure is used when there is too little data.</string>
+    <string name="apply_salary_figure">Your figure</string>
+    <string name="apply_start_now">Now</string>
+    <string name="apply_start_notice">Notice</string>
+    <string name="apply_start_date">From a date</string>
+    <string name="apply_start_text">My own words</string>
+    <string name="apply_start_hint">Worked out per job, in the ad\'s language, with the real date.</string>
+    <string name="apply_start_weeks">Weeks of notice</string>
+    <string name="apply_start_weeks_bad">0 to 26 weeks</string>
+    <string name="apply_start_first_day">First day</string>
+    <string name="apply_start_pick_day">Pick a day</string>
+    <string name="apply_date_ok">OK</string>
+    <string name="apply_date_cancel">Cancel</string>
 </resources>

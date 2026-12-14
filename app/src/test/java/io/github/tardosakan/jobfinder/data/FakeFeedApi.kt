@@ -242,7 +242,15 @@ internal class FakeFeedApi(
         settingsError?.let { throw it }
         savedApplyDetails += body
         return checkNotNull(settings)
-            .copy(applySalary = body.salary, applyStart = body.start, applySignOff = body.signOff)
+            .copy(
+                applySalary = body.salary,
+                applyStart = body.start,
+                applySignOff = body.signOff,
+                applySalaryMode = body.salaryMode,
+                applyStartMode = body.startMode,
+                applyStartWeeks = body.startWeeks,
+                applyStartDate = body.startDate ?: checkNotNull(settings).applyStartDate
+            )
             .also { settings = it }
     }
 

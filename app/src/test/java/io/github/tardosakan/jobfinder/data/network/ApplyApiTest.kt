@@ -1,9 +1,15 @@
 package io.github.tardosakan.jobfinder.data.network
 
+import io.github.tardosakan.jobfinder.data.toApplyDetails
 import io.github.tardosakan.jobfinder.data.toApplyKit
+import io.github.tardosakan.jobfinder.data.toInDto
 import io.github.tardosakan.jobfinder.data.toSavedJob
+import io.github.tardosakan.jobfinder.model.ApplyDetails
 import io.github.tardosakan.jobfinder.model.ApplyRoute
 import io.github.tardosakan.jobfinder.model.KitField
+import io.github.tardosakan.jobfinder.model.SalaryMode
+import io.github.tardosakan.jobfinder.model.StartMode
+import java.time.LocalDate
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -56,7 +62,12 @@ class ApplyApiTest {
         assertEquals(
             listOf(
                 KitField("name", "Név", "Minta Péter"),
-                KitField("salary", "Bérigény", "650 000 Ft")
+                KitField(
+                    "salary",
+                    "Bérigény",
+                    "650 000 Ft",
+                    "6 hasonló hirdetés többségénél magasabb"
+                )
             ),
             kit.fields
         )
@@ -127,28 +138,71 @@ class ApplyApiTest {
     }
 
     @Test
-    fun applyDetailsSendOnlyTheirThreeFields() = runTest {
-        answer(
-            """
-            {"cv_after_like": true, "pay_period": "month", "language": "hu",
-             "apply_salary": "650 000 Ft", "apply_start": "2 hét", "apply_sign_off": ""}
-            """.trimIndent()
+    fun aFieldWithNoNoteHasAnEmptyOne() {
+        // An older server sends no note.
+        val dto = apiJson.decodeFromString<KitFieldDto>(
+            """{"key": "start_date", "label": "Kezdés", "value": "2026.12.15."}"""
         )
-        val answer = api.saveApplyDetails(ApplyDetailsInDto("650 000 Ft", "2 hét", ""))
-        assertEquals(
-            """{"apply_salary":"650 000 Ft","apply_start":"2 hét","apply_sign_off":""}""",
-            server.takeRequest().body!!.utf8()
-        )
-        assertEquals("650 000 Ft", answer.applySalary)
-        assertEquals("2 hét", answer.applyStart)
+        assertEquals("", dto.note)
     }
 
     @Test
-    fun settingsFromAnOlderServerHaveEmptyDetails() = runTest {
+    fun applyDetailsSendOnlyTheirFields() = runTest {
+        answer(
+            """
+            {"cv_after_like": true, "pay_period": "month", "language": "hu",
+             "apply_salary": "650 000 Ft", "apply_start": "2 hét", "apply_sign_off": "",
+             "apply_salary_mode": "fixed", "apply_start_mode": "date",
+             "apply_start_weeks": 4, "apply_start_date": "2027-01-04"}
+            """.trimIndent()
+        )
+        val sent = ApplyDetails(
+            salary = "650 000 Ft",
+            start = "2 hét",
+            salaryMode = SalaryMode.FIXED,
+            startMode = StartMode.DATE,
+            startWeeks = 4,
+            startDate = LocalDate.of(2027, 1, 4)
+        )
+        val answer = api.saveApplyDetails(sent.toInDto()).toApplyDetails()
+        assertEquals(
+            """{"apply_salary":"650 000 Ft","apply_start":"2 hét","apply_sign_off":"",""" +
+                """"apply_salary_mode":"fixed","apply_start_mode":"date",""" +
+                """"apply_start_weeks":4,"apply_start_date":"2027-01-04"}""",
+            server.takeRequest().body!!.utf8()
+        )
+        assertEquals(sent, answer)
+    }
+
+    @Test
+    fun noDaySendsNullSoTheServerKeepsItsOwn() {
+        val body = apiJson.encodeToString(ApplyDetails().toInDto())
+        assertTrue(body, body.endsWith(""""apply_start_weeks":2,"apply_start_date":null}"""))
+    }
+
+    @Test
+    fun settingsFromAnOlderServerHaveEmptyDetailsAndTheDefaults() = runTest {
         answer("""{"cv_after_like": false, "pay_period": "month", "language": "en"}""")
         val settings = api.settings()
         assertEquals("", settings.applySalary)
         assertEquals("", settings.applySignOff)
+        assertEquals(ApplyDetails(), settings.toApplyDetails())
+    }
+
+    @Test
+    fun unknownModesAndBadValuesFallBackToTheDefaults() {
+        val details = SettingsDto(
+            cvAfterLike = false,
+            payPeriod = "month",
+            applySalaryMode = "auction",
+            applyStartMode = "someday",
+            applyStartWeeks = 99,
+            applyStartDate = "next spring"
+        ).toApplyDetails()
+        assertEquals(SalaryMode.SUGGEST, details.salaryMode)
+        assertEquals(StartMode.TEXT, details.startMode)
+        assertEquals(2, details.startWeeks)
+        assertNull(details.startDate)
     }
 
     private companion object {
@@ -160,7 +214,8 @@ class ApplyApiTest {
              "tailored_id": 5, "pdf_name": "CV_Minta_Kft_Rendszergazda.pdf",
              "pdf_url": "/cv/tailored/5/pdf",
              "fields": [{"key": "name", "label": "Név", "value": "Minta Péter"},
-                        {"key": "salary", "label": "Bérigény", "value": "650 000 Ft"}]}
+                        {"key": "salary", "label": "Bérigény", "value": "650 000 Ft",
+                         "note": "6 hasonló hirdetés többségénél magasabb"}]}
             """.trimIndent()
     }
 }

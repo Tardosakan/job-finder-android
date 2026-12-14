@@ -11,28 +11,46 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.model.PayPeriod
+import io.github.tardosakan.jobfinder.model.SalaryMode
+import io.github.tardosakan.jobfinder.model.StartMode
 import io.github.tardosakan.jobfinder.ui.ChoiceSwitch
 import io.github.tardosakan.jobfinder.ui.SettingsViewModel
 import io.github.tardosakan.jobfinder.ui.TopBar
 import io.github.tardosakan.jobfinder.ui.aboveKeyboard
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /**
  * Settings with the app's shared [settingsViewModel] (the notification switches, kept on the
@@ -71,6 +89,9 @@ fun SettingsRoute(
         onBack = onBack,
         applyDetails = applyDetails,
         onApplyDetail = applyDetailsViewModel::type,
+        onSalaryMode = applyDetailsViewModel::chooseSalaryMode,
+        onStartMode = applyDetailsViewModel::chooseStartMode,
+        onStartDate = applyDetailsViewModel::pickDate,
         onSaveApplyDetails = applyDetailsViewModel::save
     )
 }
@@ -83,8 +104,11 @@ fun SettingsRoute(
  * Hour | Week | Month | Year ([pay]; a tap calls [onPay]), the note under it, and "Not saved"
  * after a failed save. With no answer from the server, a line says so instead of the choices.
  * Then Language: Magyar | English ([language]; a tap calls [onLanguage] with "hu" or "en"),
- * and "Not saved" when the account didn't get it. Last, Apply details: three boxes
- * ([applyDetails]; typing gives the box and its text to [onApplyDetail]) and Save
+ * and "Not saved" when the account didn't get it. Last, Apply details ([applyDetails]):
+ * Expected salary's Suggest per job | Always my figure ([onSalaryMode]) and its box; Earliest
+ * start's Now | Notice | From a date | My own words ([onStartMode]) and the one box that mode
+ * needs (weeks, a day picked in a calendar for [onStartDate], or the words); the line under
+ * the name. Typing gives the box and its text to [onApplyDetail]; Save
  * ([onSaveApplyDetails]), then "Saved" or "Not saved".
  */
 @Composable
@@ -103,6 +127,9 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     applyDetails: ApplyDetailsUiState = ApplyDetailsUiState(),
     onApplyDetail: (ApplyDetail, String) -> Unit = { _, _ -> },
+    onSalaryMode: (SalaryMode) -> Unit = {},
+    onStartMode: (StartMode) -> Unit = {},
+    onStartDate: (LocalDate) -> Unit = {},
     onSaveApplyDetails: () -> Unit = {}
 ) {
     Scaffold(
@@ -198,16 +225,28 @@ fun SettingsScreen(
                 if (language.notSaved) NotSaved()
             }
             SectionLabel(R.string.apply_details)
-            SettingsCard { ApplyDetailsPart(applyDetails, onApplyDetail, onSaveApplyDetails) }
+            SettingsCard {
+                ApplyDetailsPart(
+                    state = applyDetails,
+                    onType = onApplyDetail,
+                    onSalaryMode = onSalaryMode,
+                    onStartMode = onStartMode,
+                    onStartDate = onStartDate,
+                    onSave = onSaveApplyDetails
+                )
+            }
         }
     }
 }
 
-/** The three apply-detail boxes, Save, and how the last save went. */
+/** The apply details: salary and start with their modes, the sign-off, Save, how it went. */
 @Composable
 private fun ApplyDetailsPart(
     state: ApplyDetailsUiState,
     onType: (ApplyDetail, String) -> Unit,
+    onSalaryMode: (SalaryMode) -> Unit,
+    onStartMode: (StartMode) -> Unit,
+    onStartDate: (LocalDate) -> Unit,
     onSave: () -> Unit
 ) {
     Muted(R.string.apply_details_sub)
@@ -216,8 +255,41 @@ private fun ApplyDetailsPart(
         return
     }
     val details = state.details
-    DetailBox(R.string.apply_salary, details.salary) { onType(ApplyDetail.SALARY, it) }
-    DetailBox(R.string.apply_start, details.start) { onType(ApplyDetail.START, it) }
+    Text(stringResource(R.string.apply_salary), style = MaterialTheme.typography.bodyMedium)
+    ChoiceSwitch(
+        choices = SalaryMode.entries,
+        selected = details.salaryMode,
+        icon = { null },
+        label = { stringResource(it.label()) },
+        onSelect = onSalaryMode,
+        modifier = Modifier.fillMaxWidth()
+    )
+    Muted(R.string.apply_salary_hint)
+    // Always shown: Suggest falls back on it when there's too little data.
+    DetailBox(R.string.apply_salary_figure, details.salary) { onType(ApplyDetail.SALARY, it) }
+    Text(stringResource(R.string.apply_start), style = MaterialTheme.typography.bodyMedium)
+    ChoiceSwitch(
+        choices = StartMode.entries,
+        selected = details.startMode,
+        icon = { null },
+        label = { stringResource(it.label()) },
+        onSelect = onStartMode,
+        modifier = Modifier.fillMaxWidth()
+    )
+    Muted(R.string.apply_start_hint)
+    when (details.startMode) {
+        StartMode.NOW -> Unit
+
+        StartMode.NOTICE -> WeeksBox(state.weeks, state.badWeeks) {
+            onType(ApplyDetail.WEEKS, it)
+        }
+
+        StartMode.DATE -> DayPicker(details.startDate, onStartDate)
+
+        StartMode.TEXT -> DetailBox(R.string.apply_start_text, details.start) {
+            onType(ApplyDetail.START, it)
+        }
+    }
     DetailBox(R.string.apply_sign_off, details.signOff) { onType(ApplyDetail.SIGN_OFF, it) }
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -247,6 +319,89 @@ private fun DetailBox(@StringRes label: Int, value: String, onValue: (String) ->
         singleLine = true,
         modifier = Modifier.fillMaxWidth()
     )
+}
+
+/** The weeks-of-notice box: digits only; [bad] (out of 0..26) shows under it in red. */
+@Composable
+private fun WeeksBox(text: String, bad: Boolean, onValue: (String) -> Unit) {
+    OutlinedTextField(
+        value = text,
+        onValueChange = onValue,
+        label = { Text(stringResource(R.string.apply_start_weeks)) },
+        singleLine = true,
+        isError = bad,
+        supportingText =
+            if (bad) {
+                { Text(stringResource(R.string.apply_start_weeks_bad)) }
+            } else {
+                null
+            },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+/**
+ * "First day" and the picked [day] (or "Pick a day") on a button that opens Material's
+ * calendar; its OK gives the day to [onPick].
+ */
+@OptIn(ExperimentalMaterial3Api::class) // DatePicker
+@Composable
+private fun DayPicker(day: LocalDate?, onPick: (LocalDate) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Text(
+        stringResource(R.string.apply_start_first_day),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            day?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))
+                ?: stringResource(R.string.apply_start_pick_day)
+        )
+    }
+    if (!open) return
+    // The calendar counts in milliseconds since 1970 at UTC midnight.
+    val pickerState = rememberDatePickerState(
+        initialSelectedDateMillis = day?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
+    )
+    DatePickerDialog(
+        onDismissRequest = { open = false },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    pickerState.selectedDateMillis?.let {
+                        onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
+                    }
+                    open = false
+                },
+                enabled = pickerState.selectedDateMillis != null
+            ) {
+                Text(stringResource(R.string.apply_date_ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { open = false }) {
+                Text(stringResource(R.string.apply_date_cancel))
+            }
+        }
+    ) {
+        DatePicker(state = pickerState)
+    }
+}
+
+@StringRes
+private fun SalaryMode.label(): Int = when (this) {
+    SalaryMode.SUGGEST -> R.string.apply_salary_suggest
+    SalaryMode.FIXED -> R.string.apply_salary_fixed
+}
+
+@StringRes
+private fun StartMode.label(): Int = when (this) {
+    StartMode.NOW -> R.string.apply_start_now
+    StartMode.NOTICE -> R.string.apply_start_notice
+    StartMode.DATE -> R.string.apply_start_date
+    StartMode.TEXT -> R.string.apply_start_text
 }
 
 @StringRes

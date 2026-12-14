@@ -281,6 +281,13 @@ private fun Answers(fields: List<KitField>) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(field.value, style = MaterialTheme.typography.bodyMedium)
+                    if (field.note.isNotEmpty()) {
+                        Text(
+                            field.note,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 val copyLabel = stringResource(R.string.apply_copy_field, field.label)
                 TextButton(
@@ -344,7 +351,12 @@ internal val sampleKit = ApplyKit(
     fields = listOf(
         KitField("name", "Name", "Minta Péter"),
         KitField("phone", "Phone", "+36 30 123 4567"),
-        KitField("salary", "Expected salary", "650 000 Ft")
+        KitField(
+            "salary",
+            "Expected salary",
+            "650 000 Ft",
+            "Above most of 6 similar ads (top quarter)"
+        )
     )
 )
 
