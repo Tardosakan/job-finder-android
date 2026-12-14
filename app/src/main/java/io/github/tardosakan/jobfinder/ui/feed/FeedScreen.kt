@@ -415,7 +415,7 @@ private fun PreviewFeed(
 @Preview(name = "Feed", showSystemUi = true)
 @Composable
 private fun FeedScreenPreview() {
-    PreviewFeed(FeedUiState.Ready(sampleJobs))
+    PreviewFeed(FeedUiState.Ready(listOf(fullJob) + sampleJobs.drop(1)))
 }
 
 @Preview(name = "List", showSystemUi = true)
@@ -427,7 +427,7 @@ private fun FeedScreenListPreview() {
 @Preview(name = "Dark", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun FeedScreenDarkPreview() {
-    PreviewFeed(FeedUiState.Ready(sampleJobs))
+    PreviewFeed(FeedUiState.Ready(listOf(fullJob) + sampleJobs.drop(1)))
 }
 
 @Preview(name = "Empty, filters hide some")

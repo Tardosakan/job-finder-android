@@ -214,8 +214,8 @@ private fun Foot(job: Job, modifier: Modifier = Modifier) {
     }
 }
 
-/** A made-up job with everything the card can show. */
-private val fullJob =
+/** A made-up job with everything the card can show (also the Feed previews' top card). */
+internal val fullJob =
     sampleJobs.first().copy(
         company = "Minta Kft.",
         posted = "2 days ago",
