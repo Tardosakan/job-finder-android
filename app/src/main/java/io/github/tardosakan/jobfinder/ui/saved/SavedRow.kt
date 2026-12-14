@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.R
+import io.github.tardosakan.jobfinder.model.ApplyRoute
 import io.github.tardosakan.jobfinder.model.CvStage
 import io.github.tardosakan.jobfinder.model.CvState
 import io.github.tardosakan.jobfinder.model.Reading
@@ -52,11 +53,12 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
  *
  * The status: where the job stands (applied, ad closed, the ad being read or unread) or,
  * for an open job, its CV's stage. The main button is the next step: Check CV ([onCheckCv]
- * with the CV's id), Mark applied once the CV is approved ([onMarkApplied]; while
- * [marking], it waits, disabled), Make CV or Try again ([onMakeCv]), or Try again after a
- * failed read ([onReadAgain]). Under ⋮: Mark applied when it isn't the main button, View
- * CV, and for a job added by hand Edit ([onEditHeading], from [HeadingDialog]) and Remove
- * ([onRemove], after a confirm; not for an applied job). No ⋮ when there is nothing in it.
+ * with the CV's id), Apply once the CV is approved ([onApply]: the Apply screen), Make CV
+ * or Try again ([onMakeCv]), or Try again after a failed read ([onReadAgain]). Under ⋮:
+ * Mark applied for every open job ([onMarkApplied]; while [marking], it waits, disabled),
+ * View CV, and for a job added by hand Edit ([onEditHeading], from [HeadingDialog]) and
+ * Remove ([onRemove], after a confirm; not for an applied job). No ⋮ when there is nothing
+ * in it.
  */
 @Composable
 fun SavedRow(
@@ -69,7 +71,8 @@ fun SavedRow(
     modifier: Modifier = Modifier,
     onReadAgain: () -> Unit = {},
     onEditHeading: (String, String) -> Unit = { _, _ -> },
-    onRemove: () -> Unit = {}
+    onRemove: () -> Unit = {},
+    onApply: () -> Unit = {}
 ) {
     Row(
         modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
@@ -99,16 +102,13 @@ fun SavedRow(
             }
             StatusLabel(job)
         }
-        MainButton(job, marking, onMarkApplied, onMakeCv, onCheckCv, onReadAgain)
+        MainButton(job, onApply, onMakeCv, onCheckCv, onReadAgain)
         RowMenu(job, marking, onMarkApplied, onCheckCv, onEditHeading, onRemove)
     }
 }
 
-/** The CV is approved (or sent): its next step is marking the job applied. */
+/** The CV is approved (or sent): its next step is applying. */
 private fun SavedJob.cvDone(): Boolean = cv.stage == CvStage.APPROVED || cv.stage == CvStage.SENT
-
-/** Mark applied is the main button: an open job, read, with its CV approved. */
-private fun SavedJob.markIsMain(): Boolean = stage == Stage.OPEN && reading == null && cvDone()
 
 /** The small "Added" tag before an added job's meta line. */
 @Composable
@@ -203,8 +203,7 @@ private fun StatusLabel(job: SavedJob) {
 @Composable
 private fun MainButton(
     job: SavedJob,
-    marking: Boolean,
-    onMarkApplied: () -> Unit,
+    onApply: () -> Unit,
     onMakeCv: () -> Unit,
     onCheckCv: (Long) -> Unit,
     onReadAgain: () -> Unit
@@ -221,8 +220,8 @@ private fun MainButton(
             Text(stringResource(R.string.saved_check_cv))
         }
 
-        job.markIsMain() -> FilledTonalButton(onClick = onMarkApplied, enabled = !marking) {
-            Text(stringResource(R.string.saved_mark_applied))
+        job.readyToApply() -> Button(onClick = onApply) {
+            Text(stringResource(R.string.apply_title))
         }
 
         job.cv.stage == CvStage.NONE -> FilledTonalButton(onClick = onMakeCv) {
@@ -236,7 +235,8 @@ private fun MainButton(
 }
 
 /**
- * The row's ⋮ and its menu: Mark applied (when it isn't the main button), View CV (once
+ * The row's ⋮ and its menu: Mark applied (any open job: Apply's own screen asks too, but
+ * an application sent another way is marked here), View CV (once
  * approved), and for an added job Edit (opens [HeadingDialog]) and Remove (asks first; not
  * once applied: the server would refuse). Nothing at all when the menu would be empty.
  */
@@ -249,7 +249,7 @@ private fun RowMenu(
     onEditHeading: (String, String) -> Unit,
     onRemove: () -> Unit
 ) {
-    val mark = job.stage == Stage.OPEN && !job.markIsMain()
+    val mark = job.stage == Stage.OPEN
     val cvId = job.cv.tailoredId.takeIf { job.cvDone() }
     val remove = job.added && job.stage != Stage.APPLIED
     var open by remember { mutableStateOf(false) }
@@ -367,6 +367,18 @@ private fun StageChip(
 
 /** Made-up saved jobs for the previews: one per stage, and two added by hand. */
 internal val sampleSaved = listOf(
+    SavedJob(
+        6,
+        16,
+        "Rendszergazda",
+        "Minta Kft. · Saved 25 Oct",
+        3,
+        Stage.OPEN,
+        null,
+        "https://example.com/16",
+        CvState(CvStage.APPROVED, tailoredId = 8),
+        route = ApplyRoute.EMAIL
+    ),
     SavedJob(
         5,
         15,

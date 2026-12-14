@@ -5,6 +5,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- "CV ready" notifications (asked once on Android 13+). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Apply's CV in Downloads: only Android 8 and 9 need it (later ones use MediaStore). -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
 
     <application
         android:name=".JobFinderApp"
@@ -41,6 +45,17 @@
             <intent-filter>
                 <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
+        </provider>
+
+        <!-- Apply's CV for the mail app: a content:// address it may read, nothing more. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="io.github.tardosakan.jobfinder.apply"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/apply_paths" />
         </provider>
 
         <!-- Before Android 13, AppCompat keeps the app's own language itself. -->

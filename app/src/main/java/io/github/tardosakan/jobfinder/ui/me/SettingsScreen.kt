@@ -5,18 +5,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -27,12 +31,14 @@ import io.github.tardosakan.jobfinder.model.PayPeriod
 import io.github.tardosakan.jobfinder.ui.ChoiceSwitch
 import io.github.tardosakan.jobfinder.ui.SettingsViewModel
 import io.github.tardosakan.jobfinder.ui.TopBar
+import io.github.tardosakan.jobfinder.ui.aboveKeyboard
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 
 /**
  * Settings with the app's shared [settingsViewModel] (the notification switches, kept on the
  * phone), [cvAutoViewModel] (the automatic CV, kept on the server), [payViewModel] (the pay
- * choice, kept on the server) and [languageViewModel] (the account's language). [onPayChanged] and [onLanguageChanged] run once a new choice is
+ * choice, kept on the server), [languageViewModel] (the account's language) and
+ * [applyDetailsViewModel] (the apply details, kept on the server). [onPayChanged] and [onLanguageChanged] run once a new choice is
  * saved. Back calls [onBack].
  */
 @Composable
@@ -41,6 +47,7 @@ fun SettingsRoute(
     cvAutoViewModel: CvAutoViewModel,
     payViewModel: PayViewModel,
     languageViewModel: LanguageViewModel,
+    applyDetailsViewModel: ApplyDetailsViewModel,
     onPayChanged: () -> Unit,
     onLanguageChanged: () -> Unit,
     onBack: () -> Unit
@@ -49,6 +56,7 @@ fun SettingsRoute(
     val cvAuto by cvAutoViewModel.uiState.collectAsStateWithLifecycle()
     val pay by payViewModel.uiState.collectAsStateWithLifecycle()
     val language by languageViewModel.uiState.collectAsStateWithLifecycle()
+    val applyDetails by applyDetailsViewModel.uiState.collectAsStateWithLifecycle()
     SettingsScreen(
         morning = settings?.morning ?: true,
         onMorning = settingsViewModel::setMorning,
@@ -60,7 +68,10 @@ fun SettingsRoute(
         onPay = { payViewModel.choose(it, onPayChanged) },
         language = language,
         onLanguage = { languageViewModel.choose(it, onLanguageChanged) },
-        onBack = onBack
+        onBack = onBack,
+        applyDetails = applyDetails,
+        onApplyDetail = applyDetailsViewModel::type,
+        onSaveApplyDetails = applyDetailsViewModel::save
     )
 }
 
@@ -71,8 +82,10 @@ fun SettingsRoute(
  * ([cvAuto]; a tap calls [onCvAuto]) with what each means, and "Not saved"; then Pay: "Show pay as" with
  * Hour | Week | Month | Year ([pay]; a tap calls [onPay]), the note under it, and "Not saved"
  * after a failed save. With no answer from the server, a line says so instead of the choices.
- * Last, Language: Magyar | English ([language]; a tap calls [onLanguage] with "hu" or "en"),
- * and "Not saved" when the account didn't get it.
+ * Then Language: Magyar | English ([language]; a tap calls [onLanguage] with "hu" or "en"),
+ * and "Not saved" when the account didn't get it. Last, Apply details: three boxes
+ * ([applyDetails]; typing gives the box and its text to [onApplyDetail]) and Save
+ * ([onSaveApplyDetails]), then "Saved" or "Not saved".
  */
 @Composable
 fun SettingsScreen(
@@ -87,7 +100,10 @@ fun SettingsScreen(
     language: LanguageUiState,
     onLanguage: (String) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    applyDetails: ApplyDetailsUiState = ApplyDetailsUiState(),
+    onApplyDetail: (ApplyDetail, String) -> Unit = { _, _ -> },
+    onSaveApplyDetails: () -> Unit = {}
 ) {
     Scaffold(
         modifier = modifier,
@@ -97,8 +113,9 @@ fun SettingsScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
                     .padding(contentPadding)
+                    .aboveKeyboard(contentPadding)
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -180,8 +197,56 @@ fun SettingsScreen(
                 )
                 if (language.notSaved) NotSaved()
             }
+            SectionLabel(R.string.apply_details)
+            SettingsCard { ApplyDetailsPart(applyDetails, onApplyDetail, onSaveApplyDetails) }
         }
     }
+}
+
+/** The three apply-detail boxes, Save, and how the last save went. */
+@Composable
+private fun ApplyDetailsPart(
+    state: ApplyDetailsUiState,
+    onType: (ApplyDetail, String) -> Unit,
+    onSave: () -> Unit
+) {
+    Muted(R.string.apply_details_sub)
+    if (!state.loaded) {
+        if (state.unreachable) Muted(R.string.pay_unreachable)
+        return
+    }
+    val details = state.details
+    DetailBox(R.string.apply_salary, details.salary) { onType(ApplyDetail.SALARY, it) }
+    DetailBox(R.string.apply_start, details.start) { onType(ApplyDetail.START, it) }
+    DetailBox(R.string.apply_sign_off, details.signOff) { onType(ApplyDetail.SIGN_OFF, it) }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Button(onClick = onSave, enabled = !state.saving) {
+            Text(stringResource(R.string.apply_save))
+        }
+        if (state.saved) {
+            Text(
+                stringResource(R.string.apply_saved),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (state.notSaved) NotSaved()
+    }
+}
+
+/** One apply detail's box, its [label] above the text. */
+@Composable
+private fun DetailBox(@StringRes label: Int, value: String, onValue: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValue,
+        label = { Text(stringResource(label)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 @StringRes

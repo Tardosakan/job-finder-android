@@ -19,6 +19,8 @@ import io.github.tardosakan.jobfinder.data.CvSeenStore
 import io.github.tardosakan.jobfinder.data.FeedRepository
 import io.github.tardosakan.jobfinder.data.cvRepositoryFor
 import io.github.tardosakan.jobfinder.data.repositoryFor
+import io.github.tardosakan.jobfinder.files.AndroidApplyFiles
+import io.github.tardosakan.jobfinder.files.ApplyFiles
 import io.github.tardosakan.jobfinder.ui.me.AndroidAppLanguage
 import io.github.tardosakan.jobfinder.ui.me.AppLanguage
 import io.github.tardosakan.jobfinder.work.AndroidNotices
@@ -60,6 +62,10 @@ object AppModule {
     /** The looks' posts and checks: the real Android ones. */
     @Provides
     fun notices(real: AndroidNotices): Notices = real
+
+    /** Apply's PDF copies: the real cache and Downloads. */
+    @Provides
+    fun applyFiles(real: AndroidApplyFiles): ApplyFiles = real
 
     /** The app's language: Android's per-app language through AppCompat. */
     @Provides

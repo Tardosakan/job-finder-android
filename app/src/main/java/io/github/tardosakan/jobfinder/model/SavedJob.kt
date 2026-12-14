@@ -22,6 +22,7 @@ enum class Reading { READING, FAILED }
  * @property added pasted by hand ("Add a job"): it has the ⋮ menu (Edit, Remove).
  * @property reading for an added job, while the worker reads it or after that failed;
  *   `null` once read (and for every found job).
+ * @property route how Apply sends it (the apply queue's order).
  */
 data class SavedJob(
     val decisionId: Long,
@@ -36,5 +37,6 @@ data class SavedJob(
     val appliedBy: String? = null,
     val company: String? = null,
     val added: Boolean = false,
-    val reading: Reading? = null
+    val reading: Reading? = null,
+    val route: ApplyRoute = ApplyRoute.FORM
 )

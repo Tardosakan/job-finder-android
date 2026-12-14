@@ -3,6 +3,8 @@ package io.github.tardosakan.jobfinder.data
 import io.github.tardosakan.jobfinder.data.network.AddedInDto
 import io.github.tardosakan.jobfinder.data.network.AddedOutDto
 import io.github.tardosakan.jobfinder.data.network.AppliedDto
+import io.github.tardosakan.jobfinder.data.network.ApplyDetailsInDto
+import io.github.tardosakan.jobfinder.data.network.ApplyKitDto
 import io.github.tardosakan.jobfinder.data.network.CvAfterLikeInDto
 import io.github.tardosakan.jobfinder.data.network.DecisionDto
 import io.github.tardosakan.jobfinder.data.network.DecisionInDto
@@ -19,6 +21,7 @@ import io.github.tardosakan.jobfinder.data.network.JobPickInDto
 import io.github.tardosakan.jobfinder.data.network.LanguageInDto
 import io.github.tardosakan.jobfinder.data.network.MyJobsDto
 import io.github.tardosakan.jobfinder.data.network.PayInDto
+import io.github.tardosakan.jobfinder.data.network.RouteInDto
 import io.github.tardosakan.jobfinder.data.network.SavedDto
 import io.github.tardosakan.jobfinder.data.network.SettingsDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
@@ -103,6 +106,13 @@ internal class FakeFeedApi(
     var addGate: CompletableDeferred<Unit>? = null
     var addedError: Exception? = null
     var savedGate: CompletableDeferred<Unit>? = null // a slow Saved load
+
+    // Apply: [kit] answers the kit and a route change (with the new route, `chosen` when one
+    // was sent); [kitError] fails both; [routes] holds what was sent (null: the app picks).
+    var kit: ApplyKitDto? = null
+    var kitError: Exception? = null
+    val routes = mutableListOf<String?>()
+    val savedApplyDetails = mutableListOf<ApplyDetailsInDto>()
 
     override suspend fun feed(sort: String): FeedDto {
         sorts += sort
@@ -225,6 +235,28 @@ internal class FakeFeedApi(
         settingsError?.let { throw it }
         savedCvAfterLike += body.cvAfterLike
         return checkNotNull(settings).copy(cvAfterLike = body.cvAfterLike).also { settings = it }
+    }
+
+    override suspend fun saveApplyDetails(body: ApplyDetailsInDto): SettingsDto {
+        settingsGate?.await()
+        settingsError?.let { throw it }
+        savedApplyDetails += body
+        return checkNotNull(settings)
+            .copy(applySalary = body.salary, applyStart = body.start, applySignOff = body.signOff)
+            .also { settings = it }
+    }
+
+    override suspend fun applyKit(decisionId: Long): ApplyKitDto {
+        kitError?.let { throw it }
+        return checkNotNull(kit)
+    }
+
+    override suspend fun route(decisionId: Long, body: RouteInDto): ApplyKitDto {
+        routes += body.route
+        kitError?.let { throw it }
+        val now = checkNotNull(kit)
+        return now.copy(route = body.route ?: "form", chosen = body.route != null)
+            .also { kit = it }
     }
 
     override suspend fun searches(): MyJobsDto {

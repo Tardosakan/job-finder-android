@@ -32,6 +32,7 @@ import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
 import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,7 +85,8 @@ class SavedScreenTest {
                 onAdd = { calls += "add" },
                 onReadAgain = { calls += "read $it" },
                 onEditHeading = { id, title, company -> calls += "edit $id $title|$company" },
-                onRemove = { calls += "remove $it" }
+                onRemove = { calls += "remove $it" },
+                onApply = { calls += "apply ${it.decisionId}" }
             )
         }
     }
@@ -239,13 +241,34 @@ class SavedScreenTest {
     }
 
     @Test
-    fun anApprovedCvMakesMarkAppliedTheMainButton() {
-        // The next step once the CV is approved is sending it, then marking it applied.
+    fun anApprovedCvMakesApplyTheMainButton() {
+        // One-tap apply (2026-12-14): the next step once the CV is approved is the Apply
+        // screen; Mark applied stays under ⋮.
         showSaved(SavedUiState.Ready(listOf(withCv(CvStage.APPROVED))))
 
+        compose.onNodeWithText(text(R.string.apply_title)).performClick()
+        compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
         compose.onNodeWithText(text(R.string.saved_mark_applied)).performClick()
 
-        assertEquals(listOf("applied ${open.decisionId}"), calls)
+        assertEquals(listOf("apply ${open.decisionId}", "applied ${open.decisionId}"), calls)
+    }
+
+    @Test
+    fun noApplyBeforeTheCvIsApproved() {
+        showSaved(SavedUiState.Ready(listOf(withCv(CvStage.READY))))
+
+        compose.onNodeWithText(text(R.string.apply_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun toApplyShowsTheReadyJobsFirst() {
+        val ready = withCv(CvStage.APPROVED).copy(decisionId = 14, title = "Cloud support")
+        showSaved(SavedUiState.Ready(listOf(open, ready)))
+
+        // The ready one is drawn above the other.
+        val readyTop = compose.onNodeWithText(ready.title).fetchSemanticsNode().boundsInRoot.top
+        val openTop = compose.onNodeWithText(open.title).fetchSemanticsNode().boundsInRoot.top
+        assertTrue(readyTop < openTop)
     }
 
     @Test
@@ -263,6 +286,7 @@ class SavedScreenTest {
         val approved = withCv(CvStage.APPROVED)
         showSaved(SavedUiState.Ready(listOf(approved), marking = setOf(approved.decisionId)))
 
+        compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
         compose.onNodeWithText(text(R.string.saved_mark_applied)).assertIsNotEnabled()
     }
 

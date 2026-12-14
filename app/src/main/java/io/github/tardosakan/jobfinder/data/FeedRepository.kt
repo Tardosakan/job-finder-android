@@ -1,6 +1,8 @@
 package io.github.tardosakan.jobfinder.data
 
 import io.github.tardosakan.jobfinder.data.network.AddedInDto
+import io.github.tardosakan.jobfinder.data.network.ApplyDetailsInDto
+import io.github.tardosakan.jobfinder.data.network.ApplyKitDto
 import io.github.tardosakan.jobfinder.data.network.CvAfterLikeInDto
 import io.github.tardosakan.jobfinder.data.network.DecisionInDto
 import io.github.tardosakan.jobfinder.data.network.FactDto
@@ -17,9 +19,14 @@ import io.github.tardosakan.jobfinder.data.network.MyJobsDto
 import io.github.tardosakan.jobfinder.data.network.PayInDto
 import io.github.tardosakan.jobfinder.data.network.ReasonDto
 import io.github.tardosakan.jobfinder.data.network.RequirementDto
+import io.github.tardosakan.jobfinder.data.network.RouteInDto
 import io.github.tardosakan.jobfinder.data.network.SavedCvDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
+import io.github.tardosakan.jobfinder.data.network.SettingsDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
+import io.github.tardosakan.jobfinder.model.ApplyDetails
+import io.github.tardosakan.jobfinder.model.ApplyKit
+import io.github.tardosakan.jobfinder.model.ApplyRoute
 import io.github.tardosakan.jobfinder.model.CvStage
 import io.github.tardosakan.jobfinder.model.CvState
 import io.github.tardosakan.jobfinder.model.DistanceBand
@@ -30,6 +37,7 @@ import io.github.tardosakan.jobfinder.model.FilterState
 import io.github.tardosakan.jobfinder.model.Filters
 import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.JobDetail
+import io.github.tardosakan.jobfinder.model.KitField
 import io.github.tardosakan.jobfinder.model.Level
 import io.github.tardosakan.jobfinder.model.NextRun
 import io.github.tardosakan.jobfinder.model.PayPeriod
@@ -114,6 +122,14 @@ class FeedRepository(private val api: FeedApi) {
     suspend fun setPayPeriod(pay: PayPeriod): PayPeriod =
         PayPeriod.of(api.savePay(PayInDto(pay.wire)).payPeriod)
 
+    /** The apply details (Settings → Apply details). */
+    suspend fun applyDetails(): ApplyDetails = api.settings().toApplyDetails()
+
+    /** Saves [details]; the answer is what the server now has. */
+    suspend fun setApplyDetails(details: ApplyDetails): ApplyDetails = api
+        .saveApplyDetails(ApplyDetailsInDto(details.salary, details.start, details.signOff))
+        .toApplyDetails()
+
     /** One job in full; a 404 `HttpException` when it is no longer in the feed. */
     suspend fun job(id: Long): JobDetail = api.job(id).toJobDetail().also { jobsSeen[id] = it }
 
@@ -139,6 +155,13 @@ class FeedRepository(private val api: FeedApi) {
      * A 404 or 409 `HttpException` when it is no longer saved.
      */
     suspend fun markApplied(decisionId: Long): String = api.applied(decisionId).applied
+
+    /** Everything Apply needs for saved decision [decisionId]; a 404 `HttpException` when gone. */
+    suspend fun applyKit(decisionId: Long): ApplyKit = api.applyKit(decisionId).toApplyKit()
+
+    /** Picks decision [decisionId]'s [route] by hand (`null`: the app picks); the kit after. */
+    suspend fun setRoute(decisionId: Long, route: ApplyRoute?): ApplyKit =
+        api.route(decisionId, RouteInDto(route?.wire)).toApplyKit()
 
     /** Asks for a tailored CV for saved decision [decisionId] ("Make CV", "Try again"). */
     suspend fun makeCv(decisionId: Long) = api.makeCv(decisionId)
@@ -215,8 +238,25 @@ fun SavedRowDto.toSavedJob(): SavedJob = SavedJob(
         "queued", "working" -> Reading.READING
         "failed" -> Reading.FAILED
         else -> null
-    }
+    },
+    route = ApplyRoute.of(route)
 )
+
+/** The kit as the app's own [ApplyKit]; a route the app doesn't know is [ApplyRoute.FORM]. */
+fun ApplyKitDto.toApplyKit(): ApplyKit = ApplyKit(
+    decisionId = decisionId,
+    route = ApplyRoute.of(route),
+    chosen = chosen,
+    url = url,
+    email = email?.takeIf { it.isNotBlank() },
+    subject = subject,
+    body = body,
+    tailoredId = tailoredId,
+    pdfName = pdfName,
+    fields = fields.map { KitField(it.key, it.label, it.value) }
+)
+
+fun SettingsDto.toApplyDetails(): ApplyDetails = ApplyDetails(applySalary, applyStart, applySignOff)
 
 /** A saved job's CV as the app's own [CvState]; a stage the app doesn't know is [CvStage.NONE]. */
 fun SavedCvDto.toCvState(): CvState = CvState(

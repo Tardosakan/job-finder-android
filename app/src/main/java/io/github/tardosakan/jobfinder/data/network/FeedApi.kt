@@ -62,6 +62,15 @@ interface FeedApi {
     suspend fun saveCvAfterLike(@Body body: CvAfterLikeInDto): SettingsDto
 
     /**
+     * Saves the three apply details (only those fields).
+     *
+     * @throws retrofit2.HttpException 422 when one is longer than 200 characters.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @POST("api/settings")
+    suspend fun saveApplyDetails(@Body body: ApplyDetailsInDto): SettingsDto
+
+    /**
      * The account's jobs in My searches.
      *
      * @throws java.io.IOException when the server can't be reached.
@@ -150,6 +159,27 @@ interface FeedApi {
     @Headers("Content-Type: application/json")
     @POST("api/decisions/{id}/applied")
     suspend fun applied(@Path("id") decisionId: Long): AppliedDto
+
+    /**
+     * Everything Apply needs for saved decision [decisionId]: its route, the email, the CV, the
+     * answers to copy.
+     *
+     * @throws retrofit2.HttpException 404 when it isn't this account's like.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @GET("api/decisions/{id}/apply")
+    suspend fun applyKit(@Path("id") decisionId: Long): ApplyKitDto
+
+    /**
+     * Picks decision [decisionId]'s route by hand (`null` in [body]: the app picks again);
+     * the answer is the kit with the new route.
+     *
+     * @throws retrofit2.HttpException 404 when it isn't this account's like, 422 for a route
+     *   the server doesn't know.
+     * @throws java.io.IOException when the server can't be reached.
+     */
+    @POST("api/decisions/{id}/route")
+    suspend fun route(@Path("id") decisionId: Long, @Body body: RouteInDto): ApplyKitDto
 
     /**
      * Asks the worker for a tailored CV for saved decision [decisionId] ("Make CV", and

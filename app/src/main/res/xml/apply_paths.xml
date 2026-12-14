@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the FileProvider shares: only Apply's CV for the mail app, in the cache. -->
+<paths>
+    <cache-path
+        name="apply"
+        path="apply/" />
+</paths>

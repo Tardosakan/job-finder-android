@@ -13,14 +13,18 @@ import io.github.tardosakan.jobfinder.model.Stage
  * @property empty what the tab says when it has no jobs.
  */
 enum class SavedTab(@StringRes val label: Int, @StringRes val empty: Int) {
-    /** Not applied yet: open, or the ad closed. */
+    /** Not applied yet: open, or the ad closed; the apply queue's order ([applyQueue]). */
     TO_APPLY(R.string.saved_tab_to_apply, R.string.saved_tab_to_apply_empty),
 
     /** Marked applied (by hand, or by the "you applied" email). */
     APPLIED(R.string.saved_group_applied, R.string.saved_tab_applied_empty);
 
-    /** This tab's jobs from [jobs], in the server's order (it sends no applied date). */
-    fun jobsOf(jobs: List<SavedJob>): List<SavedJob> = jobs.filter {
-        (it.stage == Stage.APPLIED) == (this == APPLIED)
+    /**
+     * This tab's jobs from [jobs]: To apply as the apply queue, Applied in the server's order
+     * (it sends no applied date).
+     */
+    fun jobsOf(jobs: List<SavedJob>): List<SavedJob> {
+        val mine = jobs.filter { (it.stage == Stage.APPLIED) == (this == APPLIED) }
+        return if (this == TO_APPLY) applyQueue(mine) else mine
     }
 }

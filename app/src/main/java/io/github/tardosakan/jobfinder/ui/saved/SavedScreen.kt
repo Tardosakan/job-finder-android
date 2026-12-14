@@ -68,8 +68,9 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
  * row tap gives its job to [onOpen]; its "Mark applied" gives the decision id to
  * [onMarkApplied]; its CV button gives the decision id to [onMakeCv] or the CV's id to
  * [onCheckCv]; an added job's Try again, Edit and Remove give its decision id to
- * [onReadAgain], [onEditHeading] (with the typed title and company) and [onRemove]. The
- * state's notice shows as a snackbar; [onNoticeShown] hears when it went.
+ * [onReadAgain], [onEditHeading] (with the typed title and company) and [onRemove]; a
+ * ready job's Apply gives the job to [onApply]. The state's notice shows as a snackbar;
+ * [onNoticeShown] hears when it went.
  */
 @OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox
 @Composable
@@ -87,7 +88,8 @@ fun SavedScreen(
     modifier: Modifier = Modifier,
     onReadAgain: (Long) -> Unit = {},
     onEditHeading: (Long, String, String) -> Unit = { _, _, _ -> },
-    onRemove: (Long) -> Unit = {}
+    onRemove: (Long) -> Unit = {},
+    onApply: (SavedJob) -> Unit = {}
 ) {
     val ready = state as? SavedUiState.Ready
     val jobs = ready?.jobs.orEmpty()
@@ -195,7 +197,8 @@ fun SavedScreen(
                             onEditHeading = { title, company ->
                                 onEditHeading(job.decisionId, title, company)
                             },
-                            onRemove = { onRemove(job.decisionId) }
+                            onRemove = { onRemove(job.decisionId) },
+                            onApply = { onApply(job) }
                         )
                         HorizontalDivider()
                     }

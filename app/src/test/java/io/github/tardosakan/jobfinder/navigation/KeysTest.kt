@@ -20,6 +20,21 @@ class KeysTest {
     }
 
     @Test
+    fun openApplySitsOnSaved() {
+        val backStack = mutableListOf<NavKey>(FeedKey, SavedKey)
+        backStack.openApply(11, "Rendszergazda")
+        assertEquals(listOf(FeedKey, SavedKey, ApplyKey(11, "Rendszergazda")), backStack)
+    }
+
+    @Test
+    fun aSecondApplyTapOpensNoSecond() {
+        val backStack = mutableListOf<NavKey>(FeedKey, SavedKey)
+        backStack.openApply(11)
+        backStack.openApply(12)
+        assertEquals(listOf(FeedKey, SavedKey, ApplyKey(11)), backStack)
+    }
+
+    @Test
     fun openAddJobSitsOnSaved() {
         val backStack = mutableListOf<NavKey>(FeedKey, SavedKey)
         backStack.openAddJob()

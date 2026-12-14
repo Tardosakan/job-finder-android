@@ -32,6 +32,8 @@ import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.files.PICKER_AUTHORITY
 import io.github.tardosakan.jobfinder.ui.SettingsViewModel
 import io.github.tardosakan.jobfinder.ui.add.AddJobRoute
+import io.github.tardosakan.jobfinder.ui.apply.ApplyJobRoute
+import io.github.tardosakan.jobfinder.ui.apply.ApplyViewModel
 import io.github.tardosakan.jobfinder.ui.cv.CheckCvRoute
 import io.github.tardosakan.jobfinder.ui.cv.CheckCvViewModel
 import io.github.tardosakan.jobfinder.ui.cv.CvItemRoute
@@ -49,6 +51,7 @@ import io.github.tardosakan.jobfinder.ui.feed.FeedViewModel
 import io.github.tardosakan.jobfinder.ui.feed.canDecide
 import io.github.tardosakan.jobfinder.ui.filters.FiltersRoute
 import io.github.tardosakan.jobfinder.ui.filters.FiltersViewModel
+import io.github.tardosakan.jobfinder.ui.me.ApplyDetailsViewModel
 import io.github.tardosakan.jobfinder.ui.me.CvAutoViewModel
 import io.github.tardosakan.jobfinder.ui.me.LanguageViewModel
 import io.github.tardosakan.jobfinder.ui.me.MeRoute
@@ -97,6 +100,8 @@ fun AppNav(
     val language: LanguageViewModel = hiltViewModel()
     // Out here as well, so a save outlives Settings as Pay's does.
     val cvAuto: CvAutoViewModel = hiltViewModel()
+    // Out here as well, so a save outlives Settings as Pay's does.
+    val applyDetails: ApplyDetailsViewModel = hiltViewModel()
     // A new language: the server's own words (salaries, ages, reasons, the run) follow it.
     val reloadWords = {
         feed.refresh(quiet = true)
@@ -196,6 +201,7 @@ fun AppNav(
                                         onBack = { backStack.close(SavedKey) },
                                         onAdd = { backStack.openAddJob() },
                                         onCheckCv = { backStack.openCheckCv(it) },
+                                        onApply = { backStack.openApply(it.decisionId, it.title) },
                                         // An added job opens its detail (it may have no link); a found one
                                         // its ad in the browser.
                                         onOpen = { job ->
@@ -275,6 +281,19 @@ fun AppNav(
                                     onOpenPdf = { openPdf(key.tailoredId) }
                                 )
                             }
+                            entry<ApplyKey> { key ->
+                                val apply =
+                                    hiltViewModel<ApplyViewModel, ApplyViewModel.Factory>(
+                                        creationCallback = { it.create(key.decisionId) }
+                                    )
+                                ApplyJobRoute(
+                                    apply,
+                                    title = key.title,
+                                    onBack = { backStack.close(key) },
+                                    // Saved loads again as it shows: the job is under Applied now.
+                                    onDone = { backStack.close(key) }
+                                )
+                            }
                             entry<SearchesKey> {
                                 // Made in this entry's store: each visit loads afresh.
                                 val searches: SearchesViewModel = hiltViewModel()
@@ -289,6 +308,7 @@ fun AppNav(
                                 LaunchedEffect(Unit) {
                                     pay.load()
                                     cvAuto.load()
+                                    applyDetails.load()
                                     language.load(reloadWords)
                                 }
                                 SettingsRoute(
@@ -296,6 +316,7 @@ fun AppNav(
                                     cvAuto,
                                     pay,
                                     language,
+                                    applyDetails,
                                     // A new pay choice: the kept Feed reloads its salaries quietly.
                                     onPayChanged = { feed.refresh(quiet = true) },
                                     onLanguageChanged = reloadWords,

@@ -51,6 +51,13 @@ data object AddJobKey : NavKey
 data class CheckCvKey(val tailoredId: Long) : NavKey
 
 /**
+ * Apply for saved decision [decisionId]: on top of Saved, so Back (and marking it applied)
+ * goes to Saved. [title] is the job's, shown while the kit (which has none) loads.
+ */
+@Serializable
+data class ApplyKey(val decisionId: Long, val title: String = "") : NavKey
+
+/**
  * One job's detail. Only the [id] travels: the detail loads its own job. [fromSaved]: opened
  * from Saved (a job added by hand), so it has no "Not for me" / "Interested" bar.
  */
@@ -138,6 +145,16 @@ private fun MutableList<NavKey>.openOnFeed(key: NavKey) {
 fun MutableList<NavKey>.openFromMe(key: NavKey) {
     if (lastOrNull() == key) return
     openOnFeed(key)
+}
+
+/**
+ * Opens Apply for saved decision [decisionId] with Saved under it: `[Feed, Saved, Apply]`.
+ * A fast second tap (on this or another row) adds nothing.
+ */
+fun MutableList<NavKey>.openApply(decisionId: Long, title: String = "") {
+    if (lastOrNull() is ApplyKey) return
+    openOnFeed(SavedKey)
+    add(ApplyKey(decisionId, title))
 }
 
 /**

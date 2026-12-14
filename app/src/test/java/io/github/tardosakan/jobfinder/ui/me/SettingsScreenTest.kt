@@ -7,8 +7,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tardosakan.jobfinder.R
+import io.github.tardosakan.jobfinder.model.ApplyDetails
 import io.github.tardosakan.jobfinder.model.PayPeriod
 import io.github.tardosakan.jobfinder.ui.setScreen
 import io.github.tardosakan.jobfinder.ui.text
@@ -29,7 +31,9 @@ class SettingsScreenTest {
     private fun showSettings(
         pay: PayUiState = PayUiState(PayPeriod.MONTH),
         language: LanguageUiState = LanguageUiState("hu"),
-        cvAuto: CvAutoUiState = CvAutoUiState(true)
+        cvAuto: CvAutoUiState = CvAutoUiState(true),
+        applyDetails: ApplyDetailsUiState =
+            ApplyDetailsUiState(ApplyDetails(salary = "650 000 Ft"), loaded = true)
     ) {
         compose.setScreen {
             SettingsScreen(
@@ -43,7 +47,10 @@ class SettingsScreenTest {
                 onPay = { calls += "pay $it" },
                 language = language,
                 onLanguage = { calls += "language $it" },
-                onBack = { calls += "back" }
+                onBack = { calls += "back" },
+                applyDetails = applyDetails,
+                onApplyDetail = { detail, value -> calls += "detail $detail $value" },
+                onSaveApplyDetails = { calls += "save details" }
             )
         }
     }
@@ -156,5 +163,34 @@ class SettingsScreenTest {
         showSettings(cvAuto = CvAutoUiState(unreachable = true))
 
         compose.onNodeWithText(text(R.string.me_yes)).assertDoesNotExist()
+    }
+
+    @Test
+    fun applyDetailsShowTheirBoxesAndSave() {
+        showSettings()
+
+        compose.onNodeWithText(text(R.string.apply_details)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("650 000 Ft").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.apply_sign_off)).performScrollTo()
+            .performTextInput("Minta Péter")
+        compose.onNodeWithText(text(R.string.apply_save)).performScrollTo().performClick()
+
+        assertEquals(listOf("detail SIGN_OFF Minta Péter", "save details"), calls)
+    }
+
+    @Test
+    fun savedApplyDetailsSaySo() {
+        showSettings(
+            applyDetails = ApplyDetailsUiState(ApplyDetails(), loaded = true, saved = true)
+        )
+
+        compose.onNodeWithText(text(R.string.apply_saved)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun applyDetailsWithNoAnswerShowNoBoxes() {
+        showSettings(applyDetails = ApplyDetailsUiState(unreachable = true))
+
+        compose.onNodeWithText(text(R.string.apply_save)).assertDoesNotExist()
     }
 }

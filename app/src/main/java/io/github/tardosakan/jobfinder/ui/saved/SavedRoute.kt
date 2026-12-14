@@ -11,7 +11,8 @@ import io.github.tardosakan.jobfinder.ui.status.StatusViewModel
  * Saved with its [viewModel]: watches the state (only while the app is visible) and hands
  * it to [SavedScreen], which only draws. A tapped row's job goes to [onOpen]; the top
  * bar's Back arrow calls [onBack], its "＋ Add job" [onAdd]; a CV's "Check CV" or "View CV"
- * gives its id to [onCheckCv]. The run status comes from
+ * gives its id to [onCheckCv]; a ready job's Apply gives the job to [onApply]. The run
+ * status comes from
  * [statusViewModel]: asked again when Saved opens and on a pull.
  */
 @Composable
@@ -21,7 +22,8 @@ fun SavedRoute(
     onBack: () -> Unit,
     onOpen: (SavedJob) -> Unit,
     onCheckCv: (Long) -> Unit,
-    onAdd: () -> Unit
+    onAdd: () -> Unit,
+    onApply: (SavedJob) -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val status by statusViewModel.status.collectAsStateWithLifecycle()
@@ -48,6 +50,7 @@ fun SavedRoute(
         onAdd = onAdd,
         onReadAgain = viewModel::readAgain,
         onEditHeading = viewModel::editHeading,
-        onRemove = viewModel::remove
+        onRemove = viewModel::remove,
+        onApply = onApply
     )
 }
