@@ -204,7 +204,7 @@ internal class FakeFeedApi(
         addedError?.let { throw it }
     }
 
-    override suspend fun removeAdded(decisionId: Long) {
+    override suspend fun removeSaved(decisionId: Long) {
         removed += decisionId
         addedError?.let { throw it }
     }

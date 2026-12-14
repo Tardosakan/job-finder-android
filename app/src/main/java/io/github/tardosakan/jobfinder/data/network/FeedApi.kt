@@ -265,14 +265,16 @@ interface FeedApi {
     suspend fun readAgain(@Path("id") decisionId: Long)
 
     /**
-     * Removes added job [decisionId] with its text and CV. No body, as [readAgain].
+     * Removes saved job [decisionId] from Saved, with its CV: a found job's like becomes a
+     * pass (it doesn't come back to the Feed), a job added by hand is deleted whole. No
+     * body, as [readAgain].
      *
      * @throws retrofit2.HttpException 404 when it is gone, 409 when it was applied to.
      * @throws java.io.IOException when the server can't be reached.
      */
     @Headers("Content-Type: application/json")
-    @POST("api/added/{id}/remove")
-    suspend fun removeAdded(@Path("id") decisionId: Long)
+    @POST("api/decisions/{id}/remove")
+    suspend fun removeSaved(@Path("id") decisionId: Long)
 }
 
 // The server may add fields the app doesn't know yet; they must not break it.

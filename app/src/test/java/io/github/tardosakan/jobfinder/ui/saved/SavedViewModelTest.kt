@@ -301,7 +301,9 @@ class SavedViewModelTest {
 
     @Test
     fun removeTakesTheRowOut() = runTest(rule.dispatcher) {
+        // b is a found job (not added): Remove works for it too.
         val viewModel = loaded()
+        assertFalse(b.added)
 
         viewModel.remove(2)
         advanceUntilIdle()

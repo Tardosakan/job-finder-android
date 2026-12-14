@@ -111,11 +111,9 @@ class SavedScreenTest {
 
     @Test
     fun markAppliedSendsTheDecisionId() {
-        showSaved(SavedUiState.Ready(listOf(open, closed)))
+        showSaved(SavedUiState.Ready(listOf(open)))
 
-        // Under the open job's ⋮ (no CV yet: Make CV is its main button); the closed job
-        // can't be applied to, so it has no ⋮ at all.
-        compose.onAllNodesWithContentDescription(text(R.string.saved_more)).assertCountEquals(1)
+        // Under the open job's ⋮ (no CV yet: Make CV is its main button).
         compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
         compose.onNodeWithText(text(R.string.saved_mark_applied)).performClick()
 
@@ -357,10 +355,43 @@ class SavedScreenTest {
 
     @Test
     fun noMenuWhenThereIsNothingMoreToDo() {
-        // A found job whose ad closed has nothing under ⋮; an added one can be edited.
-        showSaved(SavedUiState.Ready(listOf(added, closed)))
+        // An applied found job with no CV has nothing under ⋮ (no Remove once applied).
+        val applied = closed.copy(stage = Stage.APPLIED, applied = "Applied 22 Oct")
+        showSaved(SavedUiState.Ready(listOf(applied)))
+        compose.onNodeWithText(text(R.string.saved_group_applied, 1)).performClick()
 
-        compose.onAllNodesWithContentDescription(text(R.string.saved_more)).assertCountEquals(1)
+        compose.onAllNodesWithContentDescription(text(R.string.saved_more)).assertCountEquals(0)
+    }
+
+    @Test
+    fun foundJobNotAppliedOffersRemove() {
+        // Its ad closed: Remove is all its ⋮ holds; it asks in a found job's words.
+        showSaved(SavedUiState.Ready(listOf(closed)))
+
+        compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
+        compose.onNodeWithText(text(R.string.saved_edit)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.saved_mark_applied)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.saved_remove)).performClick()
+        compose.onNodeWithText(text(R.string.saved_remove_found_confirm)).assertExists()
+        compose.onNodeWithText(text(R.string.saved_remove_confirm)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.saved_remove)).performClick() // the dialog's button
+
+        assertEquals(listOf("remove 12"), calls)
+    }
+
+    @Test
+    fun noRemoveForAnAppliedFoundJob() {
+        // Its approved CV keeps the ⋮ (View CV), but there is no Remove in it.
+        val applied = withCv(
+            CvStage.APPROVED
+        ).copy(stage = Stage.APPLIED, applied = "Applied 22 Oct")
+        showSaved(SavedUiState.Ready(listOf(applied)))
+        compose.onNodeWithText(text(R.string.saved_group_applied, 1)).performClick()
+
+        compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
+
+        compose.onNodeWithText(text(R.string.saved_view_cv)).assertExists()
+        compose.onNodeWithText(text(R.string.saved_remove)).assertDoesNotExist()
     }
 
     @Test
@@ -382,6 +413,7 @@ class SavedScreenTest {
         compose.onNodeWithContentDescription(text(R.string.saved_more)).performClick()
         compose.onNodeWithText(text(R.string.saved_remove)).performClick()
         compose.onNodeWithText(text(R.string.saved_remove_confirm)).assertExists()
+        compose.onNodeWithText(text(R.string.saved_remove_found_confirm)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.saved_cancel)).performClick()
         assertEquals(emptyList<String>(), calls)
 

@@ -186,8 +186,11 @@ class FeedRepository(private val api: FeedApi) {
     suspend fun setHeading(decisionId: Long, title: String, company: String?) =
         api.heading(decisionId, HeadingInDto(title, company?.takeIf { it.isNotBlank() }))
 
-    /** Removes added job [decisionId]; a 409 `HttpException` when it was applied to. */
-    suspend fun removeAdded(decisionId: Long) = api.removeAdded(decisionId)
+    /**
+     * Removes saved job [decisionId] (found or added) from Saved; a 409 `HttpException`
+     * when it was applied to.
+     */
+    suspend fun removeSaved(decisionId: Long) = api.removeSaved(decisionId)
 
     /** The latest run (`null` before the first) and when the next one starts. */
     suspend fun status(): Status = api.status().toStatus()

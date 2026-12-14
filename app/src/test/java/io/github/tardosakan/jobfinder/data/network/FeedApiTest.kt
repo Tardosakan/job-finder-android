@@ -339,8 +339,8 @@ class FeedApiTest {
         answer("", code = 204)
         answer("", code = 204)
         api.readAgain(9)
-        api.removeAdded(9)
-        for (path in listOf("/api/added/9/read", "/api/added/9/remove")) {
+        api.removeSaved(9)
+        for (path in listOf("/api/added/9/read", "/api/decisions/9/remove")) {
             val request = server.takeRequest()
             assertEquals("POST", request.method)
             assertEquals(path, request.target)

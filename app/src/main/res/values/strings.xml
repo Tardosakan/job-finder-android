@@ -92,6 +92,7 @@
     <string name="saved_edit">Edit</string>
     <string name="saved_remove">Remove</string>
     <string name="saved_remove_confirm">Remove this job? Its text and CV go too.</string>
+    <string name="saved_remove_found_confirm">Remove this job from Saved? Its CV goes too, and it won\'t come back to the Feed.</string>
     <string name="saved_cancel">Cancel</string>
     <string name="added_title_label">Job title</string>
     <string name="added_company_label">Company</string>

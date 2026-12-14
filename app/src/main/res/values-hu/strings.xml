@@ -96,6 +96,7 @@
     <string name="saved_edit">Szerkesztés</string>
     <string name="saved_remove">Törlés</string>
     <string name="saved_remove_confirm">Törlöd ezt az állást? A szövege és az önéletrajza is törlődik.</string>
+    <string name="saved_remove_found_confirm">Törlöd a mentettek közül? Az önéletrajza is törlődik, és nem jön vissza a hírfolyamba.</string>
     <string name="saved_cancel">Mégse</string>
     <string name="added_title_label">Munkakör</string>
     <string name="added_company_label">Cég</string>

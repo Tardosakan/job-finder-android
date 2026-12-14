@@ -67,9 +67,9 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
  * jobs says what goes there). Pull down to call [onRefresh]; a
  * row tap gives its job to [onOpen]; its "Mark applied" gives the decision id to
  * [onMarkApplied]; its CV button gives the decision id to [onMakeCv] or the CV's id to
- * [onCheckCv]; an added job's Try again, Edit and Remove give its decision id to
- * [onReadAgain], [onEditHeading] (with the typed title and company) and [onRemove]; a
- * ready job's Apply gives the job to [onApply]. The state's notice shows as a snackbar;
+ * [onCheckCv]; an added job's Try again and Edit give its decision id to [onReadAgain] and
+ * [onEditHeading] (with the typed title and company); any not applied job's Remove gives
+ * it to [onRemove]; a ready job's Apply gives the job to [onApply]. The state's notice shows as a snackbar;
  * [onNoticeShown] hears when it went.
  */
 @OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox

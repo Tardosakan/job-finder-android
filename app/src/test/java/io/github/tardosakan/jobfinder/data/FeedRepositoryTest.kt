@@ -370,7 +370,7 @@ class FeedRepositoryTest {
     fun readAgainAndRemovePassThrough() = runTest {
         val api = FakeFeedApi()
         FeedRepository(api).readAgain(4)
-        FeedRepository(api).removeAdded(5)
+        FeedRepository(api).removeSaved(5)
         assertEquals(listOf(4L), api.readAgain)
         assertEquals(listOf(5L), api.removed)
     }

@@ -56,7 +56,7 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
  * with the CV's id), Apply once the CV is approved ([onApply]: the Apply screen), Make CV
  * or Try again ([onMakeCv]), or Try again after a failed read ([onReadAgain]). Under ⋮:
  * Mark applied for every open job ([onMarkApplied]; while [marking], it waits, disabled),
- * View CV, and for a job added by hand Edit ([onEditHeading], from [HeadingDialog]) and
+ * View CV, for a job added by hand Edit ([onEditHeading], from [HeadingDialog]), and
  * Remove ([onRemove], after a confirm; not for an applied job). No ⋮ when there is nothing
  * in it.
  */
@@ -237,8 +237,9 @@ private fun MainButton(
 /**
  * The row's ⋮ and its menu: Mark applied (any open job: Apply's own screen asks too, but
  * an application sent another way is marked here), View CV (once
- * approved), and for an added job Edit (opens [HeadingDialog]) and Remove (asks first; not
- * once applied: the server would refuse). Nothing at all when the menu would be empty.
+ * approved), for an added job Edit (opens [HeadingDialog]), and Remove for every job not
+ * applied (asks first, in words for a found or an added job; once applied the server would
+ * refuse). Nothing at all when the menu would be empty.
  */
 @Composable
 private fun RowMenu(
@@ -251,12 +252,12 @@ private fun RowMenu(
 ) {
     val mark = job.stage == Stage.OPEN
     val cvId = job.cv.tailoredId.takeIf { job.cvDone() }
-    val remove = job.added && job.stage != Stage.APPLIED
+    val remove = job.stage != Stage.APPLIED
     var open by remember { mutableStateOf(false) }
     // Saveable: turning the phone keeps a dialog open (each row keyed by its decision id).
     var editing by rememberSaveable { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
-    if (!mark && cvId == null && !job.added) return
+    if (!mark && cvId == null && !job.added && !remove) return
     Box {
         IconButton(onClick = { open = true }) {
             Icon(
@@ -316,9 +317,12 @@ private fun RowMenu(
         )
     }
     if (confirming) {
+        // A found job leaves Saved (its like becomes a pass); an added one is deleted whole.
+        val ask =
+            if (job.added) R.string.saved_remove_confirm else R.string.saved_remove_found_confirm
         AlertDialog(
             onDismissRequest = { confirming = false },
-            text = { Text(stringResource(R.string.saved_remove_confirm)) },
+            text = { Text(stringResource(ask)) },
             confirmButton = {
                 TextButton(
                     onClick = {

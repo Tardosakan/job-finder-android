@@ -64,7 +64,7 @@ class SavedViewModel @Inject constructor(
     private var loadAgainLoud = false
     private var polling: Job? = null
 
-    // Added jobs removed during this visit: a load that started before the removal still
+    // Jobs removed during this visit: a load that started before the removal still
     // has them, and a removed job never comes back (the server deleted it).
     private val removed = mutableSetOf<Long>()
 
@@ -231,11 +231,12 @@ class SavedViewModel @Inject constructor(
         addedAction(decisionId) { it.setHeading(decisionId, title.trim(), company.trim()) }
 
     /**
-     * Removes added job [decisionId] (the ⋮ menu's Remove, after its confirm). Its row goes
-     * once the server said yes; a 409 (applied meanwhile) says so and keeps it.
+     * Removes saved job [decisionId], found or added (the ⋮ menu's Remove, after its
+     * confirm). Its row goes once the server said yes; a 409 (applied meanwhile) says so and
+     * keeps it.
      */
     fun remove(decisionId: Long) = addedAction(decisionId) {
-        it.removeAdded(decisionId)
+        it.removeSaved(decisionId)
         removed += decisionId
         editReady { ready ->
             ready.copy(
@@ -248,7 +249,7 @@ class SavedViewModel @Inject constructor(
     }
 
     /**
-     * Runs [action] for added job [decisionId], then loads again quietly. A 404 (gone
+     * Runs [action] for saved job [decisionId] (an added job's, or Remove), then loads again quietly. A 404 (gone
      * meanwhile) takes the row out with [SavedNotice.NotSaved]; a 409 is
      * [SavedNotice.RemoveApplied] (Remove: applied meanwhile), or with [busyIsFine] (Try
      * again: already being read) only a reload; anything else [SavedNotice.ActionFailed].

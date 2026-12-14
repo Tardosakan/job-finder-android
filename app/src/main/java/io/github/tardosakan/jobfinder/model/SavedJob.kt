@@ -19,7 +19,7 @@ enum class Reading { READING, FAILED }
  * @property appliedBy who marked it applied: `"email"` (a "you applied" email), `"hand"`, or
  *   `null` (not applied, marked before the server remembered, or an older server).
  * @property company the employer, `null` when the ad names none.
- * @property added pasted by hand ("Add a job"): it has the ⋮ menu (Edit, Remove).
+ * @property added pasted by hand ("Add a job"): its ⋮ menu has Edit, and its Remove deletes it whole.
  * @property reading for an added job, while the worker reads it or after that failed;
  *   `null` once read (and for every found job).
  * @property route how Apply sends it (the apply queue's order).

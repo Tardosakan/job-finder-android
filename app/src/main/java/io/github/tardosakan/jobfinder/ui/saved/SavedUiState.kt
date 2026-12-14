@@ -40,7 +40,7 @@ enum class SavedNotice {
     /** "Make CV" was refused or failed (no network, a CV already being made). */
     MakeCvFailed,
 
-    /** An added job's Try again, Edit or Remove failed (no network, a server error). */
+    /** An added job's Try again or Edit, or a Remove, failed (no network, a server error). */
     ActionFailed,
 
     /** Remove was refused (409): an applied job stays. */
