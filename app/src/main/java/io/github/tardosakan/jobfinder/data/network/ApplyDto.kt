@@ -32,10 +32,18 @@ data class ApplyKitDto(
 /**
  * One answer of the kit (`KitFieldOut`): [key] is `name`, `email`, `phone`, `salary`,
  * `start`, `start_date`, … [note] says where a worked-out value comes from; "" for none
- * (and from an older server).
+ * (and from an older server). The salary also has [headline] (the net, shown big) and
+ * [reference] (the KSH figure); "" otherwise and from an older server.
  */
 @Serializable
-data class KitFieldDto(val key: String, val label: String, val value: String, val note: String = "")
+data class KitFieldDto(
+    val key: String,
+    val label: String,
+    val value: String,
+    val note: String = "",
+    val headline: String = "",
+    val reference: String = ""
+)
 
 /**
  * `POST /api/decisions/{id}/route`'s body. [route] `null` lets the app pick again; it is

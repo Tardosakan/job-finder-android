@@ -280,10 +280,21 @@ private fun Answers(fields: List<KitField>) {
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Text(field.value, style = MaterialTheme.typography.bodyMedium)
-                    if (field.note.isNotEmpty()) {
+                    if (field.headline.isNotEmpty()) {
+                        Text(field.headline, style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text(
+                        field.value,
+                        style =
+                            if (field.headline.isNotEmpty()) {
+                                MaterialTheme.typography.bodySmall
+                            } else {
+                                MaterialTheme.typography.bodyMedium
+                            }
+                    )
+                    listOf(field.note, field.reference).filter { it.isNotEmpty() }.forEach {
                         Text(
-                            field.note,
+                            it,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -354,8 +365,10 @@ internal val sampleKit = ApplyKit(
         KitField(
             "salary",
             "Expected salary",
-            "650 000 Ft",
-            "Above most of 6 similar ads (top quarter)"
+            "700 000 Ft bruttó/hó",
+            "Pályakezdő becslés a KSH-átlagból",
+            headline = "≈ 470 000 Ft nettó/hó",
+            reference = "KSH 2025, rendszergazda: 937 570 Ft (30 év alatt: 711 002 Ft)"
         )
     )
 )

@@ -317,7 +317,7 @@
     <string name="apply_saved">Mentve</string>
     <string name="apply_salary_suggest">Állásonként javasolt</string>
     <string name="apply_salary_fixed">Mindig a saját összegem</string>
-    <string name="apply_salary_hint">Állásonként: a hirdetés sávjának felső része, vagy a legtöbb hasonló hirdetésnél magasabb. Kevés adatnál a saját összeged.</string>
+    <string name="apply_salary_hint">Állásonként: a hirdetés sávjának felső része, a hasonló hirdetések, vagy a KSH-átlagból pályakezdő becslés. Kevés adatnál a saját összeged.</string>
     <string name="apply_salary_figure">Saját összeg</string>
     <string name="apply_start_now">Azonnal</string>
     <string name="apply_start_notice">Felmondási idő</string>

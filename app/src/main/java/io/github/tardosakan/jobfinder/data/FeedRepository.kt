@@ -269,7 +269,9 @@ fun ApplyKitDto.toApplyKit(): ApplyKit = ApplyKit(
     body = body,
     tailoredId = tailoredId,
     pdfName = pdfName,
-    fields = fields.map { KitField(it.key, it.label, it.value, it.note) }
+    fields = fields.map {
+        KitField(it.key, it.label, it.value, it.note, it.headline, it.reference)
+    }
 )
 
 /**

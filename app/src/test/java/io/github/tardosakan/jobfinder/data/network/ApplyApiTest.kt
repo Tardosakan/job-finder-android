@@ -144,6 +144,18 @@ class ApplyApiTest {
             """{"key": "start_date", "label": "Kezdés", "value": "2026.12.15."}"""
         )
         assertEquals("", dto.note)
+        assertEquals("", dto.headline)
+        assertEquals("", dto.reference)
+    }
+
+    @Test
+    fun aSalaryFieldBringsItsHeadlineAndReference() {
+        val dto = apiJson.decodeFromString<KitFieldDto>(
+            """{"key": "salary", "label": "Bér", "value": "700 000 Ft bruttó/hó",
+               "headline": "≈ 470 000 Ft nettó/hó", "reference": "KSH 2025"}"""
+        )
+        assertEquals("≈ 470 000 Ft nettó/hó", dto.headline)
+        assertEquals("KSH 2025", dto.reference)
     }
 
     @Test

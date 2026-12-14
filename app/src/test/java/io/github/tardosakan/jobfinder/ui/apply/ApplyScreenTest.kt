@@ -58,6 +58,15 @@ class ApplyScreenTest {
     }
 
     @Test
+    fun theSalaryShowsTheNetAndTheKshReference() {
+        showApply(ApplyUiState(sampleKit))
+
+        compose.onNodeWithText("≈ 470 000 Ft nettó/hó").assertExists()
+        compose.onNodeWithText("KSH 2025, rendszergazda: 937 570 Ft (30 év alatt: 711 002 Ft)")
+            .assertExists()
+    }
+
+    @Test
     fun aRouteTapAsksForIt() {
         showApply(ApplyUiState(sampleKit))
 
@@ -131,7 +140,7 @@ class ApplyScreenTest {
     fun aFieldsNoteShowsUnderItsValue() {
         showApply(ApplyUiState(sampleKit))
 
-        compose.onNodeWithText("Above most of 6 similar ads (top quarter)").performScrollTo()
+        compose.onNodeWithText("Pályakezdő becslés a KSH-átlagból").performScrollTo()
             .assertIsDisplayed()
     }
 
