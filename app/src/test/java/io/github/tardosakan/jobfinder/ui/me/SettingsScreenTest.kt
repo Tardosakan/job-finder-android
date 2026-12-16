@@ -249,16 +249,16 @@ class SettingsScreenTest {
                 )
             )
         }
-        val words = text(R.string.apply_start_text)
+        val words = text(R.string.apply_start_words)
         val weeks = text(R.string.apply_start_weeks)
         val firstDay = text(R.string.apply_start_first_day)
-        // The words box's label, besides the choice's own "My own words".
-        compose.onAllNodesWithText(words).assertCountEquals(2)
+        // The words box.
+        compose.onAllNodesWithText(words).assertCountEquals(1)
         compose.onNodeWithText(weeks).assertDoesNotExist()
 
         mode = StartMode.NOTICE
         compose.onNodeWithText(weeks).performScrollTo().assertIsDisplayed()
-        compose.onAllNodesWithText(words).assertCountEquals(1)
+        compose.onAllNodesWithText(words).assertCountEquals(0)
         compose.onNodeWithText(firstDay).assertDoesNotExist()
 
         mode = StartMode.DATE
@@ -270,7 +270,7 @@ class SettingsScreenTest {
         mode = StartMode.NOW
         compose.onNodeWithText(firstDay).assertDoesNotExist()
         compose.onNodeWithText(weeks).assertDoesNotExist()
-        compose.onAllNodesWithText(words).assertCountEquals(1)
+        compose.onAllNodesWithText(words).assertCountEquals(0)
     }
 
     @Test

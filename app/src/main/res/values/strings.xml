@@ -148,7 +148,7 @@
     <string name="me_light">Light</string>
     <string name="me_notifications">Notifications</string>
     <string name="me_settings">Settings</string>
-    <string name="me_settings_sub">Notifications, pay, language, CVs for jobs, apply details</string>
+    <string name="me_settings_sub">Notifications, CVs for jobs, pay, language, apply details</string>
     <string name="pay_title">Pay</string>
     <string name="pay_label">Show pay as</string>
     <string name="pay_hour">Hour</string>
@@ -282,7 +282,7 @@
     <string name="searches_keyword">Start typing a job</string>
     <string name="searches_no_match">No job in the list starts like that.</string>
     <string name="searches_remove">Remove %1$s</string>
-    <string name="searches_empty">No jobs yet. Start typing one, e.g. “rendszergazda”.</string>
+    <string name="searches_empty">No jobs yet. Start typing one, e.g. “system administrator”.</string>
     <string name="searches_next_run">New jobs bring their first ads after the next night run.</string>
     <string name="searches_failed">Couldn\'t save. Try again.</string>
     <!-- Apply (one-tap apply) and Settings → Apply details -->
@@ -327,8 +327,9 @@
     <string name="apply_salary_figure">Your figure</string>
     <string name="apply_start_now">Now</string>
     <string name="apply_start_notice">Notice</string>
-    <string name="apply_start_date">From a date</string>
-    <string name="apply_start_text">My own words</string>
+    <string name="apply_start_date">Date</string>
+    <string name="apply_start_text">Other</string>
+    <string name="apply_start_words">My own words</string>
     <string name="apply_start_hint">Worked out per job, in the ad\'s language, with the real date.</string>
     <string name="apply_start_weeks">Weeks of notice</string>
     <string name="apply_start_weeks_bad">0 to 26 weeks</string>

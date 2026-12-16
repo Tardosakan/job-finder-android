@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -157,11 +159,13 @@ fun SettingsScreen(
             SectionLabel(R.string.me_notifications)
             SettingsCard {
                 OnOff(R.string.me_morning, morning, onMorning)
+                NextSetting()
                 OnOff(R.string.me_applied, applied, onApplied)
             }
             SectionLabel(R.string.me_cv_for_jobs)
             SettingsCard {
                 ServerYesNo(R.string.me_cv_auto, R.string.me_cv_auto_sub, cvAuto, onCvAuto)
+                NextSetting()
                 ServerYesNo(
                     R.string.me_auto_approve,
                     R.string.me_auto_approve_sub,
@@ -256,6 +260,7 @@ private fun ApplyDetailsPart(
     Muted(R.string.apply_salary_hint)
     // Always shown: Suggest falls back on it when there's too little data.
     DetailBox(R.string.apply_salary_figure, details.salary) { onType(ApplyDetail.SALARY, it) }
+    NextSetting()
     Text(stringResource(R.string.apply_start), style = MaterialTheme.typography.bodyMedium)
     ChoiceSwitch(
         choices = StartMode.entries,
@@ -275,7 +280,7 @@ private fun ApplyDetailsPart(
 
         StartMode.DATE -> DayPicker(details.startDate, onStartDate)
 
-        StartMode.TEXT -> DetailBox(R.string.apply_start_text, details.start) {
+        StartMode.TEXT -> DetailBox(R.string.apply_start_words, details.start) {
             onType(ApplyDetail.START, it)
         }
     }
@@ -428,6 +433,10 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
+/** More room before the next setting of a card than between a setting's own parts. */
+@Composable
+private fun NextSetting() = Spacer(Modifier.height(4.dp))
+
 /** "Not saved", in the error colour, under a choice the server didn't take. */
 @Composable
 private fun NotSaved() {
@@ -454,11 +463,12 @@ private fun OnOff(@StringRes name: Int, on: Boolean, onSelect: (Boolean) -> Unit
     ChoiceSwitch(
         choices = listOf(true, false),
         selected = on,
-        icon = { if (it) R.drawable.ic_check else R.drawable.ic_close },
+        icon = { null },
         label = {
             if (it) stringResource(R.string.me_on) else stringResource(R.string.me_off)
         },
-        onSelect = onSelect
+        onSelect = onSelect,
+        modifier = Modifier.fillMaxWidth()
     )
 }
 
@@ -482,11 +492,12 @@ private fun ServerYesNo(
         ChoiceSwitch(
             choices = listOf(true, false),
             selected = on,
-            icon = { if (it) R.drawable.ic_check else R.drawable.ic_close },
+            icon = { null },
             label = {
                 if (it) stringResource(R.string.me_yes) else stringResource(R.string.me_no)
             },
-            onSelect = onSelect
+            onSelect = onSelect,
+            modifier = Modifier.fillMaxWidth()
         )
     }
     Muted(hint)
