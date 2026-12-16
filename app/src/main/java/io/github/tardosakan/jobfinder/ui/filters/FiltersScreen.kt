@@ -69,8 +69,8 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
  * The Filters screen for one [state]: the top bar (Back for [onBack], "Filters"; no Me
  * button, Me is on the Feed), the "Filled in from your CV" banner with "Looks
  * right" ([onLooksRight]) while the form waits for its check, how many jobs are hidden now,
- * then the form's four sections: Where, My level, Languages I speak, Hide titles
- * with. A chip's ✕ calls [onRemoveChip], a field's Add [onAddChip]; Remote [onRemoteOk], a
+ * then the form's five sections: Where, My level, Languages I speak, Hide titles
+ * with, Student jobs (its switch [onHideStudents]; its words only while it is on). A chip's ✕ calls [onRemoveChip], a field's Add [onAddChip]; Remote [onRemoteOk], a
  * level [onLevel], the years [onMaxYears]. Each change is saved at once; nothing can change
  * while one saves. Pull down to call [onRefresh].
  */
@@ -84,6 +84,7 @@ fun FiltersScreen(
     onAddChip: (ChipList, String) -> Unit = { _, _ -> },
     onRemoveChip: (ChipList, String) -> Unit = { _, _ -> },
     onRemoteOk: (Boolean) -> Unit = {},
+    onHideStudents: (Boolean) -> Unit = {},
     onLevel: (Level) -> Unit = {},
     onMaxYears: (Int?) -> Unit = {},
     onLooksRight: () -> Unit = {}
@@ -93,7 +94,15 @@ fun FiltersScreen(
     val message = filtersMessageRes(state)
     val pull = rememberPullToRefreshState()
     val actions =
-        FormActions(onAddChip, onRemoveChip, onRemoteOk, onLevel, onMaxYears, onLooksRight)
+        FormActions(
+            addChip = onAddChip,
+            removeChip = onRemoveChip,
+            remoteOk = onRemoteOk,
+            hideStudents = onHideStudents,
+            level = onLevel,
+            maxYears = onMaxYears,
+            looksRight = onLooksRight
+        )
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -136,12 +145,13 @@ private class FormActions(
     val addChip: (ChipList, String) -> Unit,
     val removeChip: (ChipList, String) -> Unit,
     val remoteOk: (Boolean) -> Unit,
+    val hideStudents: (Boolean) -> Unit,
     val level: (Level) -> Unit,
     val maxYears: (Int?) -> Unit,
     val looksRight: () -> Unit
 )
 
-/** The banner (only while the form waits for its check), the hidden count, the four sections. */
+/** The banner (only while the form waits for its check), the hidden count, the five sections. */
 private fun LazyListScope.form(ready: FiltersUiState.Ready, actions: FormActions) {
     val form = ready.filters.form
     val enabled = !ready.saving
@@ -153,7 +163,7 @@ private fun LazyListScope.form(ready: FiltersUiState.Ready, actions: FormActions
     item(key = "where") {
         Section(R.string.filters_where, failed(FormSection.WHERE)) {
             Chips(ChipList.PLACES, form.places, R.string.filters_new_place, enabled, actions)
-            RemoteOk(form.remoteOk, enabled, actions.remoteOk)
+            SwitchRow(R.string.filters_remote_ok, form.remoteOk, enabled, actions.remoteOk)
         }
     }
     item(key = "level") {
@@ -184,6 +194,26 @@ private fun LazyListScope.form(ready: FiltersUiState.Ready, actions: FormActions
                 enabled,
                 actions
             )
+        }
+    }
+    item(key = "students") {
+        Section(R.string.filters_students, failed(FormSection.STUDENTS)) {
+            SwitchRow(
+                R.string.filters_hide_students,
+                form.hideStudents,
+                enabled,
+                actions.hideStudents
+            )
+            if (form.hideStudents) {
+                Muted(stringResource(R.string.filters_student_words))
+                Chips(
+                    ChipList.STUDENT_WORDS,
+                    form.studentWords,
+                    R.string.filters_new_student_word,
+                    enabled,
+                    actions
+                )
+            }
         }
     }
     item(key = "note") {
@@ -323,9 +353,14 @@ private fun Chips(
     }
 }
 
-/** "Remote is OK": the whole row toggles ([onChange]). */
+/** A switch with its [label] ("Remote is OK"): the whole row toggles ([onChange]). */
 @Composable
-private fun RemoteOk(on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchRow(
+    @StringRes label: Int,
+    on: Boolean,
+    enabled: Boolean,
+    onChange: (Boolean) -> Unit
+) {
     Row(
         modifier =
             Modifier
@@ -340,7 +375,7 @@ private fun RemoteOk(on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit)
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            stringResource(R.string.filters_remote_ok),
+            stringResource(label),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge
         )
@@ -476,7 +511,9 @@ private val sampleFilters =
                 level = Level.JUNIOR,
                 maxYears = 3,
                 languages = listOf("hungarian", "english"),
-                hideTitles = listOf("senior", "diákmunka")
+                hideTitles = listOf("senior", "diákmunka"),
+                hideStudents = true,
+                studentWords = listOf("gyakornok*", "intern")
             )
     )
 

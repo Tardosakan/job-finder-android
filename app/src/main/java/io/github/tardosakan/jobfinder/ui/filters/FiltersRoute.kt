@@ -18,6 +18,7 @@ fun FiltersRoute(viewModel: FiltersViewModel, onBack: () -> Unit) {
         onAddChip = viewModel::addChip,
         onRemoveChip = viewModel::removeChip,
         onRemoteOk = viewModel::setRemoteOk,
+        onHideStudents = viewModel::setHideStudents,
         onLevel = viewModel::pickLevel,
         onMaxYears = viewModel::setMaxYears,
         onLooksRight = viewModel::confirm

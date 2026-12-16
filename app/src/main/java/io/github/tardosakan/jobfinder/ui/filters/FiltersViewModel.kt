@@ -113,6 +113,12 @@ class FiltersViewModel @Inject constructor(
         if (form.remoteOk != on) saveForm(form.copy(remoteOk = on), FormSection.WHERE)
     }
 
+    /** The "Hide student jobs and internships" switch; its words stay when it goes off. */
+    fun setHideStudents(on: Boolean) {
+        val form = form() ?: return
+        if (form.hideStudents != on) saveForm(form.copy(hideStudents = on), FormSection.STUDENTS)
+    }
+
     /**
      * A tap on the [level] button ([levelAfterTap]: the picked one unpicks, Entry and Junior
      * go together). Medior and Senior drop the years limit (the server would too).
@@ -196,10 +202,12 @@ fun FilterForm.chips(list: ChipList): List<String> = when (list) {
     ChipList.PLACES -> places
     ChipList.LANGUAGES -> languages
     ChipList.HIDE_TITLES -> hideTitles
+    ChipList.STUDENT_WORDS -> studentWords
 }
 
 private fun FilterForm.withChips(list: ChipList, chips: List<String>): FilterForm = when (list) {
     ChipList.PLACES -> copy(places = chips)
     ChipList.LANGUAGES -> copy(languages = chips)
     ChipList.HIDE_TITLES -> copy(hideTitles = chips)
+    ChipList.STUDENT_WORDS -> copy(studentWords = chips)
 }

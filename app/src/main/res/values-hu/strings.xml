@@ -138,6 +138,10 @@
     <string name="filters_new_language">Nyelv</string>
     <string name="filters_hide_titles">Rejtsd el, ha a címben szerepel</string>
     <string name="filters_new_title_word">Szó a címben</string>
+    <string name="filters_students">Diákmunka</string>
+    <string name="filters_hide_students">Diákmunka és gyakornoki állás elrejtése</string>
+    <string name="filters_student_words">Akkor is elrejtjük, ha a címben vagy a cégnévben szerepel valamelyik szó. A szó végén a * bármilyen végződést enged.</string>
+    <string name="filters_new_student_word">Szó a címben vagy a cégnévben</string>
     <string name="filters_add">Hozzáad</string>
     <string name="filters_remove">%1$s törlése</string>
     <string name="filters_next_run">Egy lazább szűrő által visszaengedett állás lehet, hogy csak a következő reggeli futás után jelenik meg.</string>

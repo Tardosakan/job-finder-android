@@ -57,10 +57,11 @@ enum class FilterState {
 }
 
 /**
- * The person's filters: the four sections of the Filters screen (the server's `FormOut`).
+ * The person's filters: the five sections of the Filters screen (the server's `FormOut`).
  *
  * @property places towns and counties ("Pest megye") as one list of chips.
  * @property languages English lowercase names ("english"), as the server keeps them.
+ * @property studentWords with [hideStudents], a title or company with one of them is hidden too.
  * @property maxYears "Hide jobs that ask for N+ years"; only with Entry, Junior or both.
  */
 data class FilterForm(
@@ -69,7 +70,9 @@ data class FilterForm(
     val level: Level? = null,
     val maxYears: Int? = null,
     val languages: List<String> = emptyList(),
-    val hideTitles: List<String> = emptyList()
+    val hideTitles: List<String> = emptyList(),
+    val hideStudents: Boolean = false,
+    val studentWords: List<String> = emptyList()
 )
 
 /**

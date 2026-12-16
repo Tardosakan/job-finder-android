@@ -35,14 +35,16 @@ enum class FormSection {
     WHERE,
     LEVEL,
     LANGUAGES,
-    HIDE_TITLES
+    HIDE_TITLES,
+    STUDENTS
 }
 
-/** The form's three chip lists, each in its [section]. */
+/** The form's four chip lists, each in its [section]. */
 enum class ChipList(val section: FormSection) {
     PLACES(FormSection.WHERE),
     LANGUAGES(FormSection.LANGUAGES),
-    HIDE_TITLES(FormSection.HIDE_TITLES)
+    HIDE_TITLES(FormSection.HIDE_TITLES),
+    STUDENT_WORDS(FormSection.STUDENTS)
 }
 
 /**

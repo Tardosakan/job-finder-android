@@ -36,7 +36,9 @@ class FiltersViewModelTest {
         level = "junior",
         maxYears = 3,
         languages = listOf("english"),
-        hideTitles = listOf("senior")
+        hideTitles = listOf("senior"),
+        hideStudents = false,
+        studentWords = listOf("intern")
     )
 
     private fun dto(hidden: Int, state: String = "confirmed") = FiltersDto(hidden, state, formDto)
@@ -166,6 +168,23 @@ class FiltersViewModelTest {
         assertTrue(api.savedForms.isEmpty())
         viewModel.setRemoteOk(true)
         assertEquals(true, form(viewModel).remoteOk)
+    }
+
+    @Test
+    fun studentJobsToggleAndKeepTheirWords() = runTest(rule.dispatcher) {
+        val viewModel = loaded()
+        viewModel.setHideStudents(false) // already off: nothing to send
+        advanceUntilIdle()
+        assertTrue(api.savedForms.isEmpty())
+        viewModel.setHideStudents(true)
+        advanceUntilIdle()
+        viewModel.addChip(ChipList.STUDENT_WORDS, "stage")
+        advanceUntilIdle()
+        viewModel.setHideStudents(false)
+        advanceUntilIdle()
+        assertEquals(listOf(true, true, false), api.savedForms.map { it.hideStudents })
+        assertEquals(listOf("intern", "stage"), form(viewModel).studentWords)
+        assertEquals(listOf("senior"), form(viewModel).hideTitles)
     }
 
     @Test

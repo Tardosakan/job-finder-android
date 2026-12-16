@@ -395,7 +395,9 @@ fun FormDto.toForm(): FilterForm = FilterForm(
     level = Level.of(level),
     maxYears = maxYears,
     languages = languages,
-    hideTitles = hideTitles
+    hideTitles = hideTitles,
+    hideStudents = hideStudents,
+    studentWords = studentWords
 )
 
 /** The form as the server takes it (`FormIn`). */
@@ -405,5 +407,7 @@ fun FilterForm.toDto(): FormDto = FormDto(
     level = level?.wire,
     maxYears = maxYears,
     languages = languages,
-    hideTitles = hideTitles
+    hideTitles = hideTitles,
+    hideStudents = hideStudents,
+    studentWords = studentWords
 )

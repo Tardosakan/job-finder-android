@@ -158,7 +158,9 @@ class FeedApiTest {
                         level = "junior",
                         maxYears = 3,
                         languages = listOf("english"),
-                        hideTitles = listOf("senior")
+                        hideTitles = listOf("senior"),
+                        hideStudents = true,
+                        studentWords = listOf("intern")
                     )
             ),
             api.filters()
@@ -201,7 +203,9 @@ class FeedApiTest {
             level = null,
             maxYears = null,
             languages = listOf("english"),
-            hideTitles = emptyList()
+            hideTitles = emptyList(),
+            hideStudents = false,
+            studentWords = emptyList()
         )
         api.saveForm(form)
         val request = server.takeRequest()
@@ -211,7 +215,8 @@ class FeedApiTest {
         // Every field, the empty ones and the nulls too: the server needs each one.
         assertEquals(
             """{"places":["Szeged"],"remote_ok":false,"level":null,""" +
-                """"max_years":null,"languages":["english"],"hide_titles":[]}""",
+                """"max_years":null,"languages":["english"],"hide_titles":[],""" +
+                """"hide_students":false,"student_words":[]}""",
             request.body!!.utf8()
         )
     }
@@ -408,7 +413,8 @@ class FeedApiTest {
             {"hidden_now": 9, "rules": [], "off": [], "state": "filled",
              "form": {"places": ["Szeged", "Pest megye"], "remote_ok": true,
                       "level": "junior", "max_years": 3,
-                      "languages": ["english"], "hide_titles": ["senior"]}}
+                      "languages": ["english"], "hide_titles": ["senior"],
+                      "hide_students": true, "student_words": ["intern"]}}
             """.trimIndent()
 
         val JOB_JSON =

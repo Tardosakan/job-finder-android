@@ -479,7 +479,9 @@ class FeedRepositoryTest {
         level = "junior",
         maxYears = 3,
         languages = listOf("english"),
-        hideTitles = listOf("senior")
+        hideTitles = listOf("senior"),
+        hideStudents = true,
+        studentWords = listOf("intern")
     )
 
     private val form = FilterForm(
@@ -488,7 +490,9 @@ class FeedRepositoryTest {
         level = Level.JUNIOR,
         maxYears = 3,
         languages = listOf("english"),
-        hideTitles = listOf("senior")
+        hideTitles = listOf("senior"),
+        hideStudents = true,
+        studentWords = listOf("intern")
     )
 
     @Test

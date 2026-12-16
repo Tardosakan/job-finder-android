@@ -75,6 +75,7 @@ class FiltersScreenTest {
                 onAddChip = { list, text -> calls += "add $list $text" },
                 onRemoveChip = { list, text -> calls += "remove $list $text" },
                 onRemoteOk = { calls += "remote $it" },
+                onHideStudents = { calls += "students $it" },
                 onLevel = { calls += "level $it" },
                 onMaxYears = { calls += "years $it" },
                 onLooksRight = { calls += "looks right" }
@@ -97,7 +98,7 @@ class FiltersScreenTest {
     }
 
     @Test
-    fun theFourSectionsInOrderWithoutJobTypes() {
+    fun theFiveSectionsInOrderWithoutJobTypes() {
         show()
 
         seen(plural(R.plurals.filters_hidden_now, 12))
@@ -106,7 +107,8 @@ class FiltersScreenTest {
                 R.string.filters_where,
                 R.string.filters_level,
                 R.string.filters_languages,
-                R.string.filters_hide_titles
+                R.string.filters_hide_titles,
+                R.string.filters_students
             ).map { text(it) }
         // Scrolled down to each: the one before is above it, or already scrolled away.
         for ((earlier, later) in headings.zipWithNext()) {
@@ -245,6 +247,28 @@ class FiltersScreenTest {
         seen(text(R.string.filters_level_senior))
         compose.onNodeWithText(text(R.string.filters_level_senior)).performClick()
         assertEquals(listOf("remote false", "level SENIOR"), calls)
+    }
+
+    @Test
+    fun studentWordsShowOnlyWhileTheSwitchIsOn() {
+        show(form.copy(studentWords = listOf("intern")))
+
+        seen(text(R.string.filters_hide_students))
+        compose.onNodeWithText("intern").assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.filters_hide_students)).performClick()
+        assertEquals(listOf("students true"), calls)
+    }
+
+    @Test
+    fun studentWordsAreAddedAndRemoved() {
+        show(form.copy(hideStudents = true, studentWords = listOf("intern")))
+
+        seen("intern")
+        compose
+            .onNodeWithContentDescription(text(R.string.filters_remove, "intern"))
+            .performClick()
+        type(R.string.filters_new_student_word, "stage")
+        assertEquals(listOf("remove STUDENT_WORDS intern", "add STUDENT_WORDS stage"), calls)
     }
 
     @Test

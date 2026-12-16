@@ -134,6 +134,10 @@
     <string name="filters_new_language">Language</string>
     <string name="filters_hide_titles">Hide titles with</string>
     <string name="filters_new_title_word">Word in the title</string>
+    <string name="filters_students">Student jobs</string>
+    <string name="filters_hide_students">Hide student jobs and internships</string>
+    <string name="filters_student_words">Also hidden when the title or company has one of these words. A * at the end allows any ending.</string>
+    <string name="filters_new_student_word">Word in the title or company</string>
     <string name="filters_add">Add</string>
     <string name="filters_remove">Remove %1$s</string>
     <string name="filters_next_run">A job that a looser filter lets back in may only show after the next morning run.</string>

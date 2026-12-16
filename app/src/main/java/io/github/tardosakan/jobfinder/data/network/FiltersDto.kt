@@ -26,5 +26,7 @@ data class FormDto(
     val level: String?,
     @SerialName("max_years") val maxYears: Int?,
     val languages: List<String>,
-    @SerialName("hide_titles") val hideTitles: List<String>
+    @SerialName("hide_titles") val hideTitles: List<String>,
+    @SerialName("hide_students") val hideStudents: Boolean,
+    @SerialName("student_words") val studentWords: List<String>
 )
