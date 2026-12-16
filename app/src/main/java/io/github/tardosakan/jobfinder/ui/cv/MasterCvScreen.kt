@@ -79,7 +79,7 @@ fun MasterCvScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            state.requests.forEach { request -> RequestLine(request, onRetryMirror) }
+            state.shownRequests.forEach { request -> RequestLine(request, onRetryMirror) }
             state.notes.forEach {
                 Text(
                     it,

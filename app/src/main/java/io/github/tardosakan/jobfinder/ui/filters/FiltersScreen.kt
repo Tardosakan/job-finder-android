@@ -159,6 +159,9 @@ private fun LazyListScope.form(ready: FiltersUiState.Ready, actions: FormActions
     if (ready.filters.state == FilterState.FILLED) {
         item(key = "check") { CheckBanner(enabled, failed(FormSection.CHECK), actions.looksRight) }
     }
+    ready.filters.draftNote?.let { note ->
+        item(key = "draft") { Muted(note, Modifier.padding(16.dp)) }
+    }
     item(key = "hidden") { HiddenNow(ready.filters.hiddenNow) }
     item(key = "where") {
         Section(R.string.filters_where, failed(FormSection.WHERE)) {
@@ -174,14 +177,17 @@ private fun LazyListScope.form(ready: FiltersUiState.Ready, actions: FormActions
     }
     item(key = "languages") {
         Section(R.string.filters_languages, failed(FormSection.LANGUAGES)) {
-            // The server keeps "english"; the chip says "English".
+            // The server keeps "english"; the chip says "English", or "angol" in Hungarian.
             Chips(
                 ChipList.LANGUAGES,
                 form.languages,
                 R.string.filters_new_language,
                 enabled,
                 actions,
-                show = { word -> word.replaceFirstChar { it.titlecase() } }
+                show = { word ->
+                    ready.filters.languageLabels[word]
+                        ?: word.replaceFirstChar { it.titlecase() }
+                }
             )
         }
     }

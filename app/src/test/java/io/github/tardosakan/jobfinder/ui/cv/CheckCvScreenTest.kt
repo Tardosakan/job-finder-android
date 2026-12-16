@@ -100,6 +100,13 @@ class CheckCvScreenTest {
     }
 
     @Test
+    fun redMarkNamesItsWords() {
+        show(cv(marks = listOf(mark(Zone.RED).copy(detail = "Splunk, 2019", notes = emptyList()))))
+
+        compose.onNodeWithText("Splunk, 2019").assertExists()
+    }
+
+    @Test
     fun problemsListedAtTop() {
         show(cv(problems = listOf("The CV is 3 pages; at most 2.")))
 

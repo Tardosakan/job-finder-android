@@ -144,7 +144,11 @@ private fun FieldInput(
                         RadioButton(selected = text == choice, onClick = {
                             onText(field.path, choice)
                         })
-                        Text(choice.ifEmpty { stringResource(R.string.cv_choice_none) })
+                        Text(
+                            field.choiceText(choice).ifEmpty {
+                                stringResource(R.string.cv_choice_none)
+                            }
+                        )
                     }
                 }
             }

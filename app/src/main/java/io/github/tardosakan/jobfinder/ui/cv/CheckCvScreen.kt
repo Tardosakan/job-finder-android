@@ -202,6 +202,11 @@ private fun MarkLine(mark: Mark, editable: Boolean, onConfirm: (String) -> Unit)
             color = colour,
             style = MaterialTheme.typography.labelLarge
         )
+        // A red mark's words ("Splunk, 2019"), as the web shows them; a yellow one's are
+        // in its notes.
+        if (red && mark.detail.isNotEmpty()) {
+            Text(mark.detail, style = MaterialTheme.typography.bodySmall)
+        }
         mark.notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
         if (!red && !mark.confirmed && editable) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {

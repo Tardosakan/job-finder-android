@@ -209,7 +209,8 @@ private fun CvFieldDto.toField(): CvField = CvField(
     value = value.toFieldValue(),
     choices = choices,
     flag = flag,
-    marks = marks.map { it.toMark() }
+    marks = marks.map { it.toMark() },
+    choiceLabels = choiceLabels
 )
 
 /** A JSON value as a [FieldValue]: a list, a boolean, a string, or [FieldValue.Empty]. */

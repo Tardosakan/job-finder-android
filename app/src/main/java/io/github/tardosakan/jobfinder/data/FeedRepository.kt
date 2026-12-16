@@ -386,8 +386,13 @@ private fun localStart(iso: String): LocalDateTime? = try {
 }
 
 /** The filters as the app's own [Filters]. */
-fun FiltersDto.toFilters(): Filters =
-    Filters(hiddenNow = hiddenNow, state = FilterState.of(state), form = form.toForm())
+fun FiltersDto.toFilters(): Filters = Filters(
+    hiddenNow = hiddenNow,
+    state = FilterState.of(state),
+    form = form.toForm(),
+    draftNote = draftNote,
+    languageLabels = languageLabels
+)
 
 fun FormDto.toForm(): FilterForm = FilterForm(
     places = places,

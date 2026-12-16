@@ -65,7 +65,11 @@ fun FieldEditor(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(selected = text == choice, onClick = { text = choice })
-                            Text(choice.ifEmpty { stringResource(R.string.cv_choice_none) })
+                            Text(
+                                field.choiceText(choice).ifEmpty {
+                                    stringResource(R.string.cv_choice_none)
+                                }
+                            )
                         }
                     }
 

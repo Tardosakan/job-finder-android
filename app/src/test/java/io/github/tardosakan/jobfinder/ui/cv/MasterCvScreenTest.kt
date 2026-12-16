@@ -83,9 +83,20 @@ class MasterCvScreenTest {
         show(MasterCvUiState(loading = false, cvs = both, language = "hu"))
 
         compose.onNodeWithText("Skills hu").assertExists()
-        compose.onNodeWithText("EN").performClick()
+        compose.onNodeWithText(text(R.string.cv_language_en)).performClick()
 
         assertEquals(listOf("language en"), calls)
+    }
+
+    @Test
+    fun readyLineGoesOnceEveryCvIsApproved() {
+        val read = CvRequest(1, "cv_import", "done", false, "Your CV is read: check it below.")
+        val failed = read.copy(id = 2, status = "failed", message = "No text in it")
+        val state = MasterCvUiState(cvs = both, requests = listOf(read, failed))
+
+        assertEquals(listOf(read, failed), state.shownRequests)
+        val approved = state.copy(cvs = both.map { it.copy(status = "approved") })
+        assertEquals(listOf(failed), approved.shownRequests)
     }
 
     @Test

@@ -98,6 +98,23 @@ class FiltersScreenTest {
     }
 
     @Test
+    fun languagesAndTheDraftNoteAreInTheServersWords() {
+        val filters = Filters(
+            0,
+            FilterState.EMPTY,
+            form,
+            draftNote = "A szűrők kitöltése folyamatban…",
+            languageLabels = mapOf("english" to "angol")
+        )
+        compose.setScreen {
+            FiltersScreen(FiltersUiState.Ready(filters), onRefresh = {}, onBack = {})
+        }
+
+        seen("A szűrők kitöltése folyamatban…")
+        seen("angol")
+    }
+
+    @Test
     fun theFiveSectionsInOrderWithoutJobTypes() {
         show()
 

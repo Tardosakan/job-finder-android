@@ -75,7 +75,8 @@ data class CvItemDto(
 
 /**
  * One field. [value] is a string, a list of strings, a boolean or null, by [kind]
- * (`"text"`, `"area"`, `"lines"`, `"check"`, `"choice"`).
+ * (`"text"`, `"area"`, `"lines"`, `"check"`, `"choice"`). [choiceLabels] are [choices] in the
+ * account's language; empty from a server before 2026-12-16.
  */
 @Serializable
 data class CvFieldDto(
@@ -84,6 +85,7 @@ data class CvFieldDto(
     val kind: String,
     val value: JsonElement = JsonNull,
     val choices: List<String> = emptyList(),
+    @SerialName("choice_labels") val choiceLabels: List<String> = emptyList(),
     val flag: String? = null,
     val marks: List<MarkDto> = emptyList()
 )

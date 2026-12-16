@@ -79,5 +79,13 @@ data class FilterForm(
  * The Filters screen: how many jobs the filters hide now, the form and where it is.
  *
  * @property hiddenNow jobs hidden right now (one can be hidden by several rules).
+ * @property draftNote how the fill-in from the CV is going, in the server's words; `null`: no news.
+ * @property languageLabels how each of the form's languages reads ("english" → "angol").
  */
-data class Filters(val hiddenNow: Int, val state: FilterState, val form: FilterForm)
+data class Filters(
+    val hiddenNow: Int,
+    val state: FilterState,
+    val form: FilterForm,
+    val draftNote: String? = null,
+    val languageLabels: Map<String, String> = emptyMap()
+)

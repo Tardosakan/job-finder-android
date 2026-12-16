@@ -29,4 +29,11 @@ data class MasterCvUiState(
 
     /** A request still running: the screen says so, and loads again soon. */
     val working: Boolean get() = requests.any { it.open }
+
+    /**
+     * The requests with a line: "Your CV is read: check it below" goes once nothing is left
+     * to check (every CV approved); one still running or failed always shows.
+     */
+    val shownRequests: List<CvRequest>
+        get() = requests.filter { it.status != "done" || cvs.any { cv -> cv.status == "draft" } }
 }

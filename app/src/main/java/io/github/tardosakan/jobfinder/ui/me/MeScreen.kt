@@ -91,7 +91,7 @@ fun MeScreen(
             )
             MeItem(R.drawable.ic_person, R.string.me_photo, R.string.me_photo_sub, onPhoto)
             MeItem(
-                R.drawable.ic_notifications,
+                R.drawable.ic_settings,
                 R.string.me_settings,
                 R.string.me_settings_sub,
                 onSettings

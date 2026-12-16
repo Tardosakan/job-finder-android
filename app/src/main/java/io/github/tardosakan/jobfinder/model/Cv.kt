@@ -36,6 +36,7 @@ data class Mark(
  * One field of a CV, as the server labels it.
  *
  * @property choices for [FieldKind.CHOICE]: "" (none) first.
+ * @property choiceLabels [choices] as the person reads them, one for one; may be empty.
  * @property flag the master CV's highlight (unsure, dates that don't add up); `null`: none.
  */
 data class CvField(
@@ -45,8 +46,13 @@ data class CvField(
     val value: FieldValue,
     val choices: List<String> = emptyList(),
     val flag: String? = null,
-    val marks: List<Mark> = emptyList()
-)
+    val marks: List<Mark> = emptyList(),
+    val choiceLabels: List<String> = emptyList()
+) {
+    /** How [choice] reads ("advanced" → "Haladó"); the choice itself without a label. */
+    fun choiceText(choice: String): String =
+        choiceLabels.getOrNull(choices.indexOf(choice)) ?: choice
+}
 
 /** One item of a section (a job, a school, a skill); [head] and [sub] name it. */
 data class CvItem(
