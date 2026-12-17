@@ -25,6 +25,8 @@
     <string name="detail_open_ad">Megnyitás: %1$s</string>
     <string name="detail_key_tasks">Fő feladatok</string>
     <string name="detail_not_read">A hirdetés még nincs beolvasva: csak a kártya adatai látszanak.</string>
+    <string name="detail_in_short">Röviden</string>
+    <string name="detail_sent_cv">Az elküldött önéletrajz</string>
     <string name="detail_requirements">Elvárások</string>
     <string name="detail_why">Miért van itt</string>
     <string name="detail_no_reasons">Nincs egyező beállítás</string>
@@ -62,6 +64,9 @@
     <string name="saved_tab_to_apply">Jelentkezésre vár · %1$d</string>
     <string name="saved_tab_to_apply_empty">Nincs több teendő: minden mentett állásra jelentkeztél.</string>
     <string name="saved_tab_applied_empty">Még nem jelentkeztél sehova. A Jelentkeztem gombbal jelölt állás ide kerül.</string>
+    <string name="saved_search">Keresés állás vagy cég szerint</string>
+    <string name="saved_search_clear">Keresés törlése</string>
+    <string name="saved_search_none">Nincs ilyen állás a jelentkezéseid között.</string>
     <string name="saved_group_applied">Jelentkeztél · %1$d</string>
     <string name="saved_closed">A hirdetés lezárult</string>
     <string name="saved_make_cv">Önéletrajz készítése</string>

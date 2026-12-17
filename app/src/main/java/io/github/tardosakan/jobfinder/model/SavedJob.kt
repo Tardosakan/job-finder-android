@@ -22,6 +22,8 @@ enum class Reading { READING, FAILED }
  * @property added pasted by hand ("Add a job"): its ⋮ menu has Edit, and its Remove deletes it whole.
  * @property reading for an added job, while the worker reads it or after that failed;
  *   `null` once read (and for every found job).
+ * @property search what Applied's search looks in: the titles in both languages and the
+ *   company, lower case without accents; "" from an older server.
  * @property route how Apply sends it (the apply queue's order).
  */
 data class SavedJob(
@@ -38,5 +40,6 @@ data class SavedJob(
     val company: String? = null,
     val added: Boolean = false,
     val reading: Reading? = null,
-    val route: ApplyRoute = ApplyRoute.FORM
+    val route: ApplyRoute = ApplyRoute.FORM,
+    val search: String = ""
 )

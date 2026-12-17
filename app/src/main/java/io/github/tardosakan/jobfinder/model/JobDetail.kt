@@ -14,6 +14,7 @@ import io.github.tardosakan.jobfinder.ui.feed.ScoreSign
  *   line ("Salary not posted") when the ad names none.
  * @property keyTasks empty until the server's AI has read the ad.
  * @property reasons the "Why this score" lines; they add up to [score].
+ * @property applied only for a job applied to.
  * @property url the ad on its site; [site] is that site's name ("profession.hu").
  */
 data class JobDetail(
@@ -28,7 +29,24 @@ data class JobDetail(
     val requirements: List<Requirement>,
     val reasons: List<Reason>,
     val url: String,
-    val site: String
+    val site: String,
+    val applied: AppliedDetail? = null
+)
+
+/**
+ * What an applied job's detail adds, for when the company calls.
+ *
+ * @property applied "Applied 21 Oct".
+ * @property company what the company does, from the ad (or that the ad doesn't say);
+ *   `null` until the server wrote it, as [job] is.
+ * @property job what the job is, in a sentence or two.
+ * @property tailoredId the CV that was sent, `null` when none was made.
+ */
+data class AppliedDetail(
+    val applied: String,
+    val company: String?,
+    val job: String?,
+    val tailoredId: Long?
 )
 
 /**

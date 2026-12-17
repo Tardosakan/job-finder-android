@@ -15,6 +15,7 @@ data class SavedDto(val jobs: List<SavedRowDto>)
  * @property appliedBy `"email"`, `"hand"`, or `null` (not applied, or an older server).
  * @property added pasted by hand (false from an older server).
  * @property reading an added job being read: `"queued"`, `"working"`, `"failed"`, or `null`.
+ * @property search what Applied's search looks in, folded ("" from an older server).
  * @property route how Apply sends it: `"email"`, `"quick"` or `"form"` (an older server: form).
  */
 @Serializable
@@ -32,7 +33,8 @@ data class SavedRowDto(
     val company: String? = null,
     val added: Boolean = false,
     val reading: String? = null,
-    val route: String = "form"
+    val route: String = "form",
+    val search: String = ""
 )
 
 /**

@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,7 +57,9 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderType
  * One job's detail for [state], as the web app's detail view: a top bar with Back, then the
  * job's score, facts, salary, tasks, requirements and "Why this score" and a button to the
  * ad, scrolling. [onRetry] loads it again after a failed load. A loaded job has a bar at the
- * bottom when [canDecide]: "Not for me" and "Interested" go to [onDecide].
+ * bottom when [canDecide]: "Not for me" and "Interested" go to [onDecide]. A job applied to
+ * shows what to know when the company calls instead of "Why it's here": the date, "In
+ * short", and a button that gives the sent CV's id to [onViewCv].
  */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar
 @Composable
@@ -67,6 +70,7 @@ fun JobDetailScreen(
     onDecide: (Swipe) -> Unit,
     modifier: Modifier = Modifier,
     canDecide: Boolean = true,
+    onViewCv: (Long) -> Unit = {},
     known: KnownTitle? = null
 ) {
     // Opens a link in the phone's browser.
@@ -123,7 +127,8 @@ fun JobDetailScreen(
             is JobDetailUiState.Ready -> JobDetailBody(
                 job = state.job,
                 contentPadding = padding,
-                onOpenAd = { uriHandler.openUri(state.job.url) }
+                onOpenAd = { uriHandler.openUri(state.job.url) },
+                onViewCv = onViewCv
             )
         }
     }
@@ -161,13 +166,23 @@ private fun Centered(padding: PaddingValues, content: @Composable () -> Unit) {
 
 /** The job itself, scrolling. No maxLines anywhere: long texts wrap, never cut off. */
 @Composable
-private fun JobDetailBody(job: JobDetail, contentPadding: PaddingValues, onOpenAd: () -> Unit) {
+private fun JobDetailBody(
+    job: JobDetail,
+    contentPadding: PaddingValues,
+    onOpenAd: () -> Unit,
+    onViewCv: (Long) -> Unit
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { Head(job) }
+        val inShort = listOfNotNull(job.applied?.company, job.applied?.job)
+        if (inShort.isNotEmpty()) {
+            section(R.string.detail_in_short)
+            items(inShort) { text -> Padded { Text(text) } }
+        }
         section(R.string.detail_key_tasks)
         if (job.keyTasks.isEmpty()) {
             item { Note(stringResource(R.string.detail_not_read)) }
@@ -187,12 +202,28 @@ private fun JobDetailBody(job: JobDetail, contentPadding: PaddingValues, onOpenA
                 }
             }
         }
-        section(R.string.detail_why)
-        if (job.reasons.isEmpty()) {
-            item { Note(stringResource(R.string.detail_no_reasons)) }
-        } else {
-            // The words only: the weights are the ranking's own business.
-            items(job.reasons) { reason -> ReasonLine(reason.text, scoreColor(reason.sign)) }
+        if (job.applied == null) {
+            section(R.string.detail_why)
+            if (job.reasons.isEmpty()) {
+                item { Note(stringResource(R.string.detail_no_reasons)) }
+            } else {
+                // The words only: the weights are the ranking's own business.
+                items(job.reasons) { reason ->
+                    ReasonLine(reason.text, scoreColor(reason.sign))
+                }
+            }
+        }
+        job.applied?.tailoredId?.let { id ->
+            item {
+                Padded {
+                    FilledTonalButton(
+                        onClick = { onViewCv(id) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.detail_sent_cv))
+                    }
+                }
+            }
         }
         // A job added by hand without a link has no ad to open.
         if (job.url.isNotBlank()) {
@@ -226,6 +257,13 @@ private fun Head(job: JobDetail) {
             )
             if (job.company != null) {
                 Text(text = job.company, style = MaterialTheme.typography.titleSmall)
+            }
+            job.applied?.let {
+                Text(
+                    text = it.applied,
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
             for (fact in job.facts) {
                 Text(

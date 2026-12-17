@@ -12,12 +12,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -37,11 +41,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -64,7 +70,7 @@ import io.github.tardosakan.jobfinder.ui.theme.JobFinderTheme
  * "＋ Add job" button for [onAdd]), the run's status line ([status]; none while `null`), a message line
  * when there is one, then the jobs of one [SavedTab]: To apply or Applied, two tabs under
  * the top bar with their counts, one [SavedRow] each (or the empty block; a tab with no
- * jobs says what goes there). Pull down to call [onRefresh]; a
+ * jobs says what goes there). Applied has a search box ([searchSaved]). Pull down to call [onRefresh]; a
  * row tap gives its job to [onOpen]; its "Mark applied" gives the decision id to
  * [onMarkApplied]; its CV button gives the decision id to [onMakeCv] or the CV's id to
  * [onCheckCv]; an added job's Try again and Edit give its decision id to [onReadAgain] and
@@ -98,7 +104,11 @@ fun SavedScreen(
     val message = savedMessageRes(state)
     val pull = rememberPullToRefreshState()
     var tab by rememberSaveable { mutableStateOf(SavedTab.TO_APPLY) }
-    val shown = tab.jobsOf(jobs)
+    // Saveable: still typed after a look at a job's detail.
+    var query by rememberSaveable { mutableStateOf("") }
+    val ofTab = tab.jobsOf(jobs)
+    val searching = tab == SavedTab.APPLIED && ofTab.isNotEmpty()
+    val shown = if (searching) searchSaved(ofTab, query) else ofTab
     val snackbar = remember { SnackbarHostState() }
     val notice = ready?.notice
     // Looked up here: stringResource only works while drawing, not inside the effect.
@@ -132,6 +142,7 @@ fun SavedScreen(
                     }
                 )
                 if (jobs.isNotEmpty()) SavedTabs(tab, jobs) { tab = it }
+                if (searching) SearchField(query) { query = it }
             }
         }
     ) { contentPadding ->
@@ -176,7 +187,9 @@ fun SavedScreen(
                 if (ready != null && jobs.isNotEmpty() && shown.isEmpty()) {
                     item {
                         Text(
-                            text = stringResource(tab.empty),
+                            text = stringResource(
+                                if (searching) R.string.saved_search_none else tab.empty
+                            ),
                             modifier = Modifier.padding(16.dp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -227,6 +240,32 @@ private fun SavedTabs(tab: SavedTab, jobs: List<SavedJob>, onTab: (SavedTab) -> 
             )
         }
     }
+}
+
+/** Applied's search box: the typed [query], ✕ to clear it; each change goes to [onQuery]. */
+@Composable
+private fun SearchField(query: String, onQuery: (String) -> Unit) {
+    val focus = LocalFocusManager.current
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQuery,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        label = { Text(stringResource(R.string.saved_search)) },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQuery("") }) {
+                    Icon(
+                        painterResource(R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.saved_search_clear)
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        // The list is filtered already: Search only closes the keyboard.
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() })
+    )
 }
 
 /** No saved job yet: what Saved is for. */

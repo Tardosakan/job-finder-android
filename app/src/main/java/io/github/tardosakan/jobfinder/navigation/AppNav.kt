@@ -30,6 +30,7 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.files.PICKER_AUTHORITY
+import io.github.tardosakan.jobfinder.model.Stage
 import io.github.tardosakan.jobfinder.ui.SettingsViewModel
 import io.github.tardosakan.jobfinder.ui.add.AddJobRoute
 import io.github.tardosakan.jobfinder.ui.apply.ApplyJobRoute
@@ -205,10 +206,10 @@ fun AppNav(
                                         onAdd = { backStack.openAddJob() },
                                         onCheckCv = { backStack.openCheckCv(it) },
                                         onApply = { backStack.openApply(it.decisionId, it.title) },
-                                        // An added job opens its detail (it may have no link); a found one
-                                        // its ad in the browser.
+                                        // A job applied to (the company may call) or added by hand (it may
+                                        // have no link) opens its detail; another one its ad in the browser.
                                         onOpen = { job ->
-                                            if (job.added) {
+                                            if (job.added || job.stage == Stage.APPLIED) {
                                                 backStack.openJob(job.postingId, fromSaved = true)
                                             } else {
                                                 openUrl(job.url)
@@ -239,6 +240,7 @@ fun AppNav(
                                     known = known,
                                     canDecide = !key.fromSaved && feedState.canDecide(),
                                     onBack = { backStack.close(key) },
+                                    onViewCv = { backStack.openCheckCv(it) },
                                     // Only the tap that closes the detail decides: a fast second tap
                                     // would get "already decided" and hide the Undo.
                                     onDecide = { swipe ->

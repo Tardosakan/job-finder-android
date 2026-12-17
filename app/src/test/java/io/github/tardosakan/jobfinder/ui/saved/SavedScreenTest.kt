@@ -519,4 +519,25 @@ class SavedScreenTest {
         compose.onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
             .assertCountEquals(0)
     }
+
+    @Test
+    fun appliedCanBeSearched() {
+        val first = open.copy(stage = Stage.APPLIED, applied = "Applied 22 Oct")
+        val second = closed.copy(stage = Stage.APPLIED, applied = "Applied 21 Oct")
+        showSaved(SavedUiState.Ready(listOf(first, second)))
+        // To apply has no search box.
+        compose.onNodeWithText(text(R.string.saved_search)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.saved_group_applied, 2)).performClick()
+
+        compose.onNodeWithText(text(R.string.saved_search)).performTextInput("backend")
+
+        compose.onNodeWithText(second.title).assertIsDisplayed()
+        compose.onNodeWithText(first.title).assertDoesNotExist()
+
+        compose.onNodeWithContentDescription(text(R.string.saved_search_clear)).performClick()
+        compose.onNodeWithText(first.title).assertIsDisplayed()
+
+        compose.onNodeWithText(text(R.string.saved_search)).performTextInput("zzzz")
+        compose.onNodeWithText(text(R.string.saved_search_none)).assertIsDisplayed()
+    }
 }

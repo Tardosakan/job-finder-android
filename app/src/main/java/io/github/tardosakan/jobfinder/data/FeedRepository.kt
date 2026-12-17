@@ -25,6 +25,7 @@ import io.github.tardosakan.jobfinder.data.network.SavedCvDto
 import io.github.tardosakan.jobfinder.data.network.SavedRowDto
 import io.github.tardosakan.jobfinder.data.network.SettingsDto
 import io.github.tardosakan.jobfinder.data.network.StatusDto
+import io.github.tardosakan.jobfinder.model.AppliedDetail
 import io.github.tardosakan.jobfinder.model.ApplyDetails
 import io.github.tardosakan.jobfinder.model.ApplyKit
 import io.github.tardosakan.jobfinder.model.ApplyRoute
@@ -255,7 +256,8 @@ fun SavedRowDto.toSavedJob(): SavedJob = SavedJob(
         "failed" -> Reading.FAILED
         else -> null
     },
-    route = ApplyRoute.of(route)
+    route = ApplyRoute.of(route),
+    search = search
 )
 
 /** The kit as the app's own [ApplyKit]; a route the app doesn't know is [ApplyRoute.FORM]. */
@@ -337,7 +339,8 @@ fun JobDetailDto.toJobDetail(): JobDetail = JobDetail(
     requirements = requirements.map { it.toRequirement() },
     reasons = reasons.map { it.toReason() },
     url = url,
-    site = site
+    site = site,
+    applied = applied?.let { AppliedDetail(it.applied, it.company, it.job, it.tailoredId) }
 )
 
 fun FactDto.toFact(): Fact = Fact(text, warn, icon)

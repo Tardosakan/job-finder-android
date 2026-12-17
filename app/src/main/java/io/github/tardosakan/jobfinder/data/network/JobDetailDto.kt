@@ -20,7 +20,17 @@ data class JobDetailDto(
     val requirements: List<RequirementDto>,
     val reasons: List<ReasonDto>,
     val url: String,
-    val site: String
+    val site: String,
+    val applied: AppliedDetailDto? = null
+)
+
+/** What an applied job's detail adds (the server's `AppliedJobOut`); see `AppliedDetail`. */
+@Serializable
+data class AppliedDetailDto(
+    val applied: String,
+    val company: String? = null,
+    val job: String? = null,
+    @SerialName("tailored_id") val tailoredId: Long? = null
 )
 
 /** One of the job's facts (the server's `FactOut`); [icon] is "" from a server before 10a. */

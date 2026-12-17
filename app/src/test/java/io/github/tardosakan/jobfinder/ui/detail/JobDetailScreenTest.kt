@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.sampleJobDetail
+import io.github.tardosakan.jobfinder.model.AppliedDetail
 import io.github.tardosakan.jobfinder.ui.SKELETON_TAG
 import io.github.tardosakan.jobfinder.ui.isHeading
 import io.github.tardosakan.jobfinder.ui.setScreen
@@ -47,6 +48,7 @@ class JobDetailScreenTest {
                 onRetry = { calls += "retry" },
                 onDecide = { calls += "decide $it" },
                 canDecide = canDecide,
+                onViewCv = { calls += "cv $it" },
                 known = known
             )
         }
@@ -161,5 +163,33 @@ class JobDetailScreenTest {
         showDetail(JobDetailUiState.Loading, known = KnownTitle(101, "Rendszergazda"))
         compose.onNodeWithText("Rendszergazda").assertIsDisplayed()
         compose.onAllNodesWithTag(SKELETON_TAG).assertCountEquals(1)
+    }
+
+    @Test
+    fun anAppliedJobShowsWhatToKnowForTheCall() {
+        val applied = AppliedDetail("Applied 21 Oct", "A made-up agency.", "Helping users.", 7)
+        showDetail(JobDetailUiState.Ready(job.copy(applied = applied)), canDecide = false)
+
+        compose.onNodeWithText("Applied 21 Oct").assertIsDisplayed()
+        val list = compose.onNode(hasScrollAction())
+        list.performScrollToNode(hasText("A made-up agency."))
+        list.performScrollToNode(hasText("Helping users."))
+        val sent = text(R.string.detail_sent_cv)
+        list.performScrollToNode(hasText(sent))
+        compose.onNodeWithText(sent).performClick()
+
+        assertEquals(listOf("cv 7"), calls)
+        assertThrows(AssertionError::class.java) {
+            list.performScrollToNode(hasText(text(R.string.detail_why)))
+        }
+    }
+
+    @Test
+    fun anAppliedJobWithoutItsTextHasNoInShort() {
+        val applied = AppliedDetail("Applied 21 Oct", null, null, null)
+        showDetail(JobDetailUiState.Ready(job.copy(applied = applied)), canDecide = false)
+
+        compose.onNodeWithText(text(R.string.detail_in_short)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.detail_sent_cv)).assertDoesNotExist()
     }
 }
