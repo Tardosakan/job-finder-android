@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.data.FeedRepository
-import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,8 +12,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.SerializationException
-import retrofit2.HttpException
 
 /**
  * Settings → Language.
@@ -54,7 +51,7 @@ class LanguageViewModel @Inject constructor(
         viewModelScope.launch {
             saves.withLock {
                 val untouched = { since == latest && !state.value.notSaved }
-                attempt("Couldn't load the language", onFail = {
+                errorLog.attempt("Couldn't load the language", onFail = {
                     // No answer: show the language the app has (it may have changed).
                     if (untouched()) state.value = LanguageUiState(appLanguage.current())
                 }) {
@@ -86,28 +83,13 @@ class LanguageViewModel @Inject constructor(
         val ticket = ++latest
         viewModelScope.launch {
             saves.withLock {
-                attempt("Couldn't save the language", onFail = {
+                errorLog.attempt("Couldn't save the language", onFail = {
                     if (ticket == latest) state.value = LanguageUiState(tag, notSaved = true)
                 }) {
                     repository.setLanguage(tag)
                     if (ticket == latest) onSaved()
                 }
             }
-        }
-    }
-
-    private suspend fun attempt(message: String, onFail: () -> Unit, block: suspend () -> Unit) {
-        try {
-            block()
-        } catch (e: IOException) {
-            errorLog.log(message, e)
-            onFail()
-        } catch (e: HttpException) {
-            errorLog.log(message, e)
-            onFail()
-        } catch (e: SerializationException) {
-            errorLog.log(message, e)
-            onFail()
         }
     }
 }

@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.data.FeedRepository
-import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,8 +12,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.SerializationException
-import retrofit2.HttpException
 
 /**
  * A Yes | No of Settings → CVs for jobs (the automatic CV, the automatic approval).
@@ -57,7 +54,7 @@ abstract class ServerSwitchViewModel(
     fun load() {
         val repository = repository ?: return
         viewModelScope.launch {
-            attempt("Couldn't load $what", onFail = {
+            errorLog.attempt("Couldn't load $what", onFail = {
                 state.value = CvAutoUiState(unreachable = true)
             }) {
                 val on = repository.read()
@@ -75,7 +72,7 @@ abstract class ServerSwitchViewModel(
         val ticket = ++latest
         viewModelScope.launch {
             saves.withLock {
-                attempt("Couldn't save $what", onFail = {
+                errorLog.attempt("Couldn't save $what", onFail = {
                     if (ticket == latest) state.value = CvAutoUiState(onServer, notSaved = true)
                 }) {
                     val saved = repository.write(on)
@@ -83,21 +80,6 @@ abstract class ServerSwitchViewModel(
                     if (ticket == latest) state.value = CvAutoUiState(saved)
                 }
             }
-        }
-    }
-
-    private suspend fun attempt(message: String, onFail: () -> Unit, block: suspend () -> Unit) {
-        try {
-            block()
-        } catch (e: IOException) {
-            errorLog.log(message, e)
-            onFail()
-        } catch (e: HttpException) {
-            errorLog.log(message, e)
-            onFail()
-        } catch (e: SerializationException) {
-            errorLog.log(message, e)
-            onFail()
         }
     }
 }

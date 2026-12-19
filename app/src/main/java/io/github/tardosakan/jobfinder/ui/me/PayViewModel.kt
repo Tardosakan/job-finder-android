@@ -6,7 +6,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tardosakan.jobfinder.ErrorLog
 import io.github.tardosakan.jobfinder.data.FeedRepository
 import io.github.tardosakan.jobfinder.model.PayPeriod
-import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,8 +13,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.SerializationException
-import retrofit2.HttpException
 
 /**
  * Settings → Pay.
@@ -56,7 +53,7 @@ class PayViewModel @Inject constructor(
     fun load() {
         if (repository == null) return
         viewModelScope.launch {
-            attempt("Couldn't load the pay choice", onFail = {
+            errorLog.attempt("Couldn't load the pay choice", onFail = {
                 state.value = PayUiState(unreachable = true)
             }) {
                 val pay = repository.payPeriod()
@@ -77,7 +74,7 @@ class PayViewModel @Inject constructor(
         val ticket = ++latest
         viewModelScope.launch {
             saves.withLock {
-                attempt("Couldn't save the pay choice", onFail = {
+                errorLog.attempt("Couldn't save the pay choice", onFail = {
                     if (ticket == latest) state.value = PayUiState(onServer, notSaved = true)
                 }) {
                     val saved = repository.setPayPeriod(pay)
@@ -88,21 +85,6 @@ class PayViewModel @Inject constructor(
                     }
                 }
             }
-        }
-    }
-
-    private suspend fun attempt(message: String, onFail: () -> Unit, block: suspend () -> Unit) {
-        try {
-            block()
-        } catch (e: IOException) {
-            errorLog.log(message, e)
-            onFail()
-        } catch (e: HttpException) {
-            errorLog.log(message, e)
-            onFail()
-        } catch (e: SerializationException) {
-            errorLog.log(message, e)
-            onFail()
         }
     }
 }
