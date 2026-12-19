@@ -125,32 +125,7 @@ fun CardStack(
         ) {
             // A Box draws its children on top of each other: the last one is on top.
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                if (next != null) {
-                    JobCard(
-                        next,
-                        onClick = null,
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                // Only a picture behind the top card: TalkBack skips it.
-                                .clearAndSetSemantics {}
-                                .graphicsLayer {
-                                    // At rest a little smaller, and moved down so its bottom
-                                    // edge shows 8 dp below the top card's. It grows into
-                                    // place as the top card is dragged: full size from the
-                                    // deciding line on, so the next top card doesn't jump.
-                                    val grown = maxOf(
-                                        nextCardProgress(offset.value, width),
-                                        behind.value
-                                    )
-                                    val scale = lerp(NEXT_CARD_SCALE, 1f, grown)
-                                    scaleX = scale
-                                    scaleY = scale
-                                    translationY =
-                                        lerp(size.height * 0.025f + 8.dp.toPx(), 0f, grown)
-                                }
-                    )
-                }
+                if (next != null) NextCard(next, offset, behind, width = { width })
                 JobCard(
                     top,
                     onClick = { onJobClick(top.id) },
@@ -200,40 +175,98 @@ fun CardStack(
                                 rotationZ = tiltFor(offset.value / density.density)
                             }
                             // TalkBack: decide without dragging.
-                            .semantics {
-                                customActions =
-                                    listOf(
-                                        CustomAccessibilityAction(likeText) {
-                                            fly(Swipe.LIKE)
-                                            true
-                                        },
-                                        CustomAccessibilityAction(passText) {
-                                            fly(Swipe.PASS)
-                                            true
-                                        }
-                                    )
-                            }
+                            .decideActions(likeText, passText, ::fly)
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(onClick = { fly(Swipe.PASS) }, modifier = Modifier.weight(1f)) {
-                    Text(passText)
+            DecideBar(
+                passText,
+                likeText,
+                canUndo = canUndo,
+                onPass = { fly(Swipe.PASS) },
+                onUndo = onUndo,
+                onLike = { fly(Swipe.LIKE) }
+            )
+        }
+    }
+}
+
+/**
+ * The card behind the top one: only a picture (TalkBack skips it). At rest a little smaller,
+ * and moved down so its bottom edge shows 8 dp below the top card's. It grows into place as
+ * the top card is dragged ([offset] of the top card's [width]): full size from the deciding
+ * line on, so the next top card doesn't jump; [behind] keeps it full size after an Undo.
+ * Both are read only while drawing, so a drag doesn't compose it again.
+ */
+@Composable
+private fun NextCard(
+    job: Job,
+    offset: Animatable<Float, *>,
+    behind: Animatable<Float, *>,
+    width: () -> Float
+) {
+    JobCard(
+        job,
+        onClick = null,
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .clearAndSetSemantics {}
+                .graphicsLayer {
+                    val grown = maxOf(nextCardProgress(offset.value, width()), behind.value)
+                    val scale = lerp(NEXT_CARD_SCALE, 1f, grown)
+                    scaleX = scale
+                    scaleY = scale
+                    translationY = lerp(size.height * 0.025f + 8.dp.toPx(), 0f, grown)
                 }
-                // Always here, so the bar doesn't jump; off with nothing to undo.
-                OutlinedIconButton(onClick = onUndo, enabled = canUndo) {
-                    Icon(
-                        painterResource(R.drawable.ic_undo),
-                        contentDescription = stringResource(R.string.notice_undo)
-                    )
-                }
-                Button(onClick = { fly(Swipe.LIKE) }, modifier = Modifier.weight(1f)) {
-                    Text(likeText)
-                }
+    )
+}
+
+/** TalkBack's two actions on the top card: [likeText] and [passText] give [fly] the swipe. */
+private fun Modifier.decideActions(
+    likeText: String,
+    passText: String,
+    fly: (Swipe) -> Unit
+): Modifier = semantics {
+    customActions =
+        listOf(
+            CustomAccessibilityAction(likeText) {
+                fly(Swipe.LIKE)
+                true
+            },
+            CustomAccessibilityAction(passText) {
+                fly(Swipe.PASS)
+                true
             }
+        )
+}
+
+/** "Not for me" / Undo / "Interested" under the cards; Undo is off unless [canUndo]. */
+@Composable
+private fun DecideBar(
+    passText: String,
+    likeText: String,
+    canUndo: Boolean,
+    onPass: () -> Unit,
+    onUndo: () -> Unit,
+    onLike: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedButton(onClick = onPass, modifier = Modifier.weight(1f)) {
+            Text(passText)
+        }
+        // Always here, so the bar doesn't jump; off with nothing to undo.
+        OutlinedIconButton(onClick = onUndo, enabled = canUndo) {
+            Icon(
+                painterResource(R.drawable.ic_undo),
+                contentDescription = stringResource(R.string.notice_undo)
+            )
+        }
+        Button(onClick = onLike, modifier = Modifier.weight(1f)) {
+            Text(likeText)
         }
     }
 }
