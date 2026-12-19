@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ButtonDefaults
@@ -53,6 +54,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.tardosakan.jobfinder.R
 import io.github.tardosakan.jobfinder.data.sampleJobs
+import io.github.tardosakan.jobfinder.model.Job
 import io.github.tardosakan.jobfinder.model.NextRun
 import io.github.tardosakan.jobfinder.model.RunLevel
 import io.github.tardosakan.jobfinder.model.RunStatus
@@ -103,62 +105,25 @@ fun FeedScreen(
     sort: FeedSort = FeedSort.SCORE,
     onSort: (FeedSort) -> Unit = {}
 ) {
-    val jobs = (state as? FeedUiState.Ready)?.jobs.orEmpty()
+    val ready = state as? FeedUiState.Ready
+    val jobs = ready?.jobs.orEmpty()
     // The first load shows the shimmer's placeholders, not the spinner.
-    val spinning = state is FeedUiState.Ready && state.refreshing
+    val spinning = ready?.refreshing == true
     val message = messageRes(state)
     val pull = rememberPullToRefreshState()
     val snackbar = remember { SnackbarHostState() }
-    val notice = (state as? FeedUiState.Ready)?.notice
-    // Looked up here: stringResource only works while drawing, not inside the effect.
-    val noticeText = notice?.let { stringResource(noticeRes(it)) }
-    val undoText = stringResource(R.string.notice_undo)
-    // Runs again whenever the notice changes; the snackbar waits inside it until it goes.
     // The cards have their own Undo button, while a card is left to put it under.
-    val undoButton = view == FeedView.CARDS && jobs.isNotEmpty()
-    LaunchedEffect(notice) {
-        if (notice == null || noticeText == null) return@LaunchedEffect
-        val undo = offersUndo(notice)
-        // Over the cards it would cover the Undo button, which already says it all.
-        if (undo && undoButton) {
-            onNoticeShown(notice)
-            return@LaunchedEffect
-        }
-        // Our own clock, not Short/Long: the phone's accessibility settings can stretch
-        // those (with an action) until the snackbar seems to never go. A timeout cancels
-        // showSnackbar, which takes the snackbar down.
-        val result =
-            withTimeoutOrNull(SNACKBAR_MS) {
-                snackbar.showSnackbar(
-                    message = noticeText,
-                    actionLabel = if (undo) undoText else null,
-                    duration = SnackbarDuration.Indefinite
-                )
-            }
-        if (result == SnackbarResult.ActionPerformed) onUndo()
-        onNoticeShown(notice)
-    }
+    ShowNotice(
+        notice = ready?.notice,
+        undoButton = view == FeedView.CARDS && jobs.isNotEmpty(),
+        snackbar = snackbar,
+        onUndo = onUndo,
+        onNoticeShown = onNoticeShown
+    )
     val direction = LocalLayoutDirection.current
-    val ready = state as? FeedUiState.Ready
     Scaffold(
         modifier = modifier,
-        topBar = {
-            TopBar(
-                title = stringResource(R.string.feed_title),
-                sub = ready?.let {
-                    pluralStringResource(R.plurals.feed_to_decide, it.toDecide(), it.toDecide())
-                },
-                actions = {
-                    IconButton(onClick = onSaved, modifier = Modifier.originOf(SavedKey, 24.dp)) {
-                        Icon(
-                            painterResource(R.drawable.ic_saved),
-                            contentDescription = stringResource(R.string.saved_title)
-                        )
-                    }
-                    MeButton(run = status?.run, onClick = onMe)
-                }
-            )
-        }
+        topBar = { FeedTopBar(ready, status, onSaved, onMe) }
     ) { contentPadding ->
         PullToRefreshBox(
             isRefreshing = spinning,
@@ -186,23 +151,10 @@ fun FeedScreen(
                             end = contentPadding.calculateEndPadding(direction)
                         )
             ) {
-                ChoiceSwitch(
-                    choices = FeedView.entries,
-                    selected = view,
-                    icon = {
-                        when (it) {
-                            FeedView.CARDS -> R.drawable.ic_cards
-                            FeedView.LIST -> R.drawable.ic_list
-                        }
-                    },
-                    label = {
-                        when (it) {
-                            FeedView.CARDS -> stringResource(R.string.feed_view_cards)
-                            FeedView.LIST -> stringResource(R.string.feed_view_list)
-                        }
-                    },
-                    onSelect = onView,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp)
+                ViewSwitch(
+                    view,
+                    onView,
+                    Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp)
                 )
                 if (status != null) StatusBar(statusLine(status.run))
                 if (message != null) {
@@ -228,34 +180,8 @@ fun FeedScreen(
                         item { EmptyFeed(ready.hidden, status?.nextRun, onFilters) }
                     }
                     when (view) {
-                        FeedView.CARDS -> if (jobs.isNotEmpty()) {
-                            // One item as big as the list itself: the cards fill the screen,
-                            // and a vertical drag on them still reaches the refresh.
-                            item {
-                                CardStack(
-                                    jobs,
-                                    onJobClick = onJobClick,
-                                    onDecide = onDecide,
-                                    modifier = Modifier.fillParentMaxSize(),
-                                    canUndo = canUndo,
-                                    onUndo = onUndo
-                                )
-                            }
-                        }
-
-                        FeedView.LIST -> {
-                            if (jobs.isNotEmpty()) item { SortChips(sort, onSort) }
-                            item { Spacer(Modifier.height(8.dp)) }
-                            // The key tells rows apart when the list changes (decided jobs go).
-                            items(jobs, key = { it.id }) { job ->
-                                // animateItem: the rows below a decided one slide up into
-                                // its place instead of jumping. Row and line move together.
-                                Column(Modifier.animateItem()) {
-                                    JobRow(job, onClick = { onJobClick(job.id) })
-                                    HorizontalDivider()
-                                }
-                            }
-                        }
+                        FeedView.CARDS -> cardItems(jobs, onJobClick, onDecide, canUndo, onUndo)
+                        FeedView.LIST -> listItems(jobs, onJobClick, sort, onSort)
                     }
                 }
             }
@@ -266,6 +192,138 @@ fun FeedScreen(
                         .align(Alignment.BottomCenter)
                         .padding(bottom = contentPadding.calculateBottomPadding())
             )
+        }
+    }
+}
+
+/**
+ * Shows [notice] in [snackbar] for [SNACKBAR_MS], with Undo for a Like or a Pass ([onUndo]),
+ * then tells [onNoticeShown]. While the cards' own Undo button shows ([undoButton]) a Like or
+ * a Pass shows nothing: the snackbar would cover that button, which already says it all.
+ */
+@Composable
+private fun ShowNotice(
+    notice: Notice?,
+    undoButton: Boolean,
+    snackbar: SnackbarHostState,
+    onUndo: () -> Unit,
+    onNoticeShown: (Notice) -> Unit
+) {
+    // Looked up here: stringResource only works while drawing, not inside the effect.
+    val noticeText = notice?.let { stringResource(noticeRes(it)) }
+    val undoText = stringResource(R.string.notice_undo)
+    // Runs again whenever the notice changes; the snackbar waits inside it until it goes.
+    LaunchedEffect(notice) {
+        if (notice == null || noticeText == null) return@LaunchedEffect
+        val undo = offersUndo(notice)
+        if (undo && undoButton) {
+            onNoticeShown(notice)
+            return@LaunchedEffect
+        }
+        // Our own clock, not Short/Long: the phone's accessibility settings can stretch
+        // those (with an action) until the snackbar seems to never go. A timeout cancels
+        // showSnackbar, which takes the snackbar down.
+        val result =
+            withTimeoutOrNull(SNACKBAR_MS) {
+                snackbar.showSnackbar(
+                    message = noticeText,
+                    actionLabel = if (undo) undoText else null,
+                    duration = SnackbarDuration.Indefinite
+                )
+            }
+        if (result == SnackbarResult.ActionPerformed) onUndo()
+        onNoticeShown(notice)
+    }
+}
+
+/** "Feed", how many to decide ([ready]), the Saved button and the round Me button. */
+@Composable
+private fun FeedTopBar(
+    ready: FeedUiState.Ready?,
+    status: Status?,
+    onSaved: () -> Unit,
+    onMe: () -> Unit
+) {
+    TopBar(
+        title = stringResource(R.string.feed_title),
+        sub = ready?.let {
+            pluralStringResource(R.plurals.feed_to_decide, it.toDecide(), it.toDecide())
+        },
+        actions = {
+            IconButton(onClick = onSaved, modifier = Modifier.originOf(SavedKey, 24.dp)) {
+                Icon(
+                    painterResource(R.drawable.ic_saved),
+                    contentDescription = stringResource(R.string.saved_title)
+                )
+            }
+            MeButton(run = status?.run, onClick = onMe)
+        }
+    )
+}
+
+/** The Cards | List switch: [view] selected, a tap calls [onView]. */
+@Composable
+private fun ViewSwitch(view: FeedView, onView: (FeedView) -> Unit, modifier: Modifier) {
+    ChoiceSwitch(
+        choices = FeedView.entries,
+        selected = view,
+        icon = {
+            when (it) {
+                FeedView.CARDS -> R.drawable.ic_cards
+                FeedView.LIST -> R.drawable.ic_list
+            }
+        },
+        label = {
+            when (it) {
+                FeedView.CARDS -> stringResource(R.string.feed_view_cards)
+                FeedView.LIST -> stringResource(R.string.feed_view_list)
+            }
+        },
+        onSelect = onView,
+        modifier = modifier
+    )
+}
+
+/**
+ * Cards: the [jobs] as one [CardStack], an item as big as the list itself (the cards fill
+ * the screen, and a vertical drag on them still reaches the refresh). None: nothing.
+ */
+private fun LazyListScope.cardItems(
+    jobs: List<Job>,
+    onJobClick: (Long) -> Unit,
+    onDecide: (Long, Swipe) -> Unit,
+    canUndo: Boolean,
+    onUndo: () -> Unit
+) {
+    if (jobs.isEmpty()) return
+    item {
+        CardStack(
+            jobs,
+            onJobClick = onJobClick,
+            onDecide = onDecide,
+            modifier = Modifier.fillParentMaxSize(),
+            canUndo = canUndo,
+            onUndo = onUndo
+        )
+    }
+}
+
+/** List: the sort chips (when there are [jobs]), then one [JobRow] per job. */
+private fun LazyListScope.listItems(
+    jobs: List<Job>,
+    onJobClick: (Long) -> Unit,
+    sort: FeedSort,
+    onSort: (FeedSort) -> Unit
+) {
+    if (jobs.isNotEmpty()) item { SortChips(sort, onSort) }
+    item { Spacer(Modifier.height(8.dp)) }
+    // The key tells rows apart when the list changes (decided jobs go).
+    items(jobs, key = { it.id }) { job ->
+        // animateItem: the rows below a decided one slide up into its place instead of
+        // jumping. Row and line move together.
+        Column(Modifier.animateItem()) {
+            JobRow(job, onClick = { onJobClick(job.id) })
+            HorizontalDivider()
         }
     }
 }
