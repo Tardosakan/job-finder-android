@@ -110,14 +110,7 @@ fun SavedScreen(
     val searching = tab == SavedTab.APPLIED && ofTab.isNotEmpty()
     val shown = if (searching) searchSaved(ofTab, query) else ofTab
     val snackbar = remember { SnackbarHostState() }
-    val notice = ready?.notice
-    // Looked up here: stringResource only works while drawing, not inside the effect.
-    val noticeText = notice?.let { stringResource(savedNoticeRes(it)) }
-    LaunchedEffect(notice) {
-        if (notice == null || noticeText == null) return@LaunchedEffect
-        snackbar.showSnackbar(noticeText)
-        onNoticeShown(notice)
-    }
+    ShowSavedNotice(ready?.notice, snackbar, onNoticeShown)
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -125,21 +118,7 @@ fun SavedScreen(
                 TopBar(
                     title = stringResource(R.string.saved_title),
                     onBack = onBack,
-                    actions = {
-                        FilledTonalButton(
-                            onClick = onAdd,
-                            modifier = Modifier.padding(end = 8.dp),
-                            contentPadding = ButtonDefaults.ButtonWithIconContentPadding
-                        ) {
-                            Icon(
-                                painterResource(R.drawable.ic_add),
-                                contentDescription = null,
-                                modifier = Modifier.size(ButtonDefaults.IconSize)
-                            )
-                            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                            Text(stringResource(R.string.saved_add))
-                        }
-                    }
+                    actions = { AddJobButton(onAdd) }
                 )
                 if (jobs.isNotEmpty()) SavedTabs(tab, jobs) { tab = it }
                 if (searching) SearchField(query) { query = it }
@@ -172,28 +151,12 @@ fun SavedScreen(
                         )
                     }
                 }
-                if (message != null) {
-                    item {
-                        Text(
-                            text = stringResource(message),
-                            modifier = Modifier.padding(16.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                if (message != null) item { MutedLine(message) }
                 if (ready != null && jobs.isEmpty()) {
                     item { EmptySaved() }
                 }
                 if (ready != null && jobs.isNotEmpty() && shown.isEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(
-                                if (searching) R.string.saved_search_none else tab.empty
-                            ),
-                            modifier = Modifier.padding(16.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    item { MutedLine(if (searching) R.string.saved_search_none else tab.empty) }
                 }
                 // animateItem on each keyed item: a job marked applied leaves this tab, and
                 // the rows around it slide to close the gap.
@@ -226,6 +189,50 @@ fun SavedScreen(
             )
         }
     }
+}
+
+/** Shows [notice] as a snackbar, then tells [onNoticeShown]. */
+@Composable
+private fun ShowSavedNotice(
+    notice: SavedNotice?,
+    snackbar: SnackbarHostState,
+    onNoticeShown: (SavedNotice) -> Unit
+) {
+    // Looked up here: stringResource only works while drawing, not inside the effect.
+    val noticeText = notice?.let { stringResource(savedNoticeRes(it)) }
+    LaunchedEffect(notice) {
+        if (notice == null || noticeText == null) return@LaunchedEffect
+        snackbar.showSnackbar(noticeText)
+        onNoticeShown(notice)
+    }
+}
+
+/** The top bar's "＋ Add job" button. */
+@Composable
+private fun AddJobButton(onAdd: () -> Unit) {
+    FilledTonalButton(
+        onClick = onAdd,
+        modifier = Modifier.padding(end = 8.dp),
+        contentPadding = ButtonDefaults.ButtonWithIconContentPadding
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_add),
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize)
+        )
+        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+        Text(stringResource(R.string.saved_add))
+    }
+}
+
+/** A grey line of text: a message, or what an empty tab is for. */
+@Composable
+private fun MutedLine(@StringRes text: Int) {
+    Text(
+        text = stringResource(text),
+        modifier = Modifier.padding(16.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 /** The two tabs with their counts ([SavedTab]); a tap on one calls [onTab]. */
