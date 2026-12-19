@@ -31,6 +31,7 @@ import io.github.tardosakan.jobfinder.model.CvField
 import io.github.tardosakan.jobfinder.model.CvItem
 import io.github.tardosakan.jobfinder.model.CvRequest
 import io.github.tardosakan.jobfinder.model.FieldValue
+import io.github.tardosakan.jobfinder.model.MasterCv
 import io.github.tardosakan.jobfinder.ui.ChoiceSwitch
 import io.github.tardosakan.jobfinder.ui.TopBar
 
@@ -97,49 +98,7 @@ fun MasterCvScreen(
 
                 state.shown == null -> Text(stringResource(R.string.cv_none))
 
-                else -> {
-                    val cv = state.shown!!
-                    Text(
-                        stringResource(
-                            if (cv.status ==
-                                "draft"
-                            ) {
-                                R.string.cv_status_draft
-                            } else {
-                                R.string.cv_status_approved
-                            }
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    CvSections(
-                        cv.sections,
-                        state.open,
-                        onToggle,
-                        footer = { section ->
-                            if (section.blank != null) {
-                                TextButton(onClick = { onAdd(section.name) }) {
-                                    Icon(
-                                        painterResource(R.drawable.ic_add),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Text(
-                                        stringResource(R.string.cv_add),
-                                        Modifier.padding(start = 8.dp)
-                                    )
-                                }
-                            }
-                        }
-                    ) { item ->
-                        val section = cv.sections.first { item in it.items }
-                        ItemRow(item) { onEditItem(section.name, item.path) }
-                    }
-                    if (cv.status == "draft") {
-                        Button(onClick = onApprove, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.cv_approve))
-                        }
-                    }
-                }
+                else -> ShownCv(state.shown!!, state.open, onToggle, onAdd, onEditItem, onApprove)
             }
             if (!state.loading && !state.noServer) {
                 OutlinedButton(
@@ -150,6 +109,51 @@ fun MasterCvScreen(
                     Text(stringResource(R.string.cv_upload))
                 }
             }
+        }
+    }
+}
+
+/**
+ * The shown [cv]: draft or approved, its sections ([open] one, [onToggle] opens one), each
+ * item with Edit ([onEditItem]), a list section's Add ([onAdd]); a draft ends with Approve.
+ */
+@Composable
+private fun ShownCv(
+    cv: MasterCv,
+    open: String?,
+    onToggle: (String) -> Unit,
+    onAdd: (String) -> Unit,
+    onEditItem: (section: String, path: String) -> Unit,
+    onApprove: () -> Unit
+) {
+    val draft = cv.status == "draft"
+    Text(
+        stringResource(if (draft) R.string.cv_status_draft else R.string.cv_status_approved),
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    CvSections(
+        cv.sections,
+        open,
+        onToggle,
+        footer = { section ->
+            if (section.blank != null) {
+                TextButton(onClick = { onAdd(section.name) }) {
+                    Icon(
+                        painterResource(R.drawable.ic_add),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(stringResource(R.string.cv_add), Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+    ) { item ->
+        val section = cv.sections.first { item in it.items }
+        ItemRow(item) { onEditItem(section.name, item.path) }
+    }
+    if (draft) {
+        Button(onClick = onApprove, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.cv_approve))
         }
     }
 }
